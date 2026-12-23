@@ -2889,9 +2889,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (n < 1000) return { c1: '#06b6d4', c2: '#f43f5e', c3: '#fde047', glow: '0 0 14px rgba(244,63,94,0.65)', cls: '', tag: 'Loang Cầu vồng' };
       return { c1: '#ff0080', c2: '#00f0ff', c3: '#ffea00', glow: '0 0 14px rgba(255,0,128,0.7)', cls: 'streak-flame-1000', tag: 'Huyền thoại 1000+' };
     }
-    function renderStreakFlameSvg(count) {
-      const m = getStreakFlameMeta(count);
-      const gid = 'sfg_' + Math.floor(Math.max(0, Number(count) || 0) / 100);
+    function renderStreakFlameSvg(count, forceGray) {
+      const m = forceGray ? getStreakFlameMeta(0) : getStreakFlameMeta(count);
+      const gid = forceGray ? 'sfg_gray' : 'sfg_' + Math.floor(Math.max(0, Number(count) || 0) / 100);
       return `<svg class="w-7 h-7 shrink-0 ${m.cls}" viewBox="0 0 32 32" fill="none" style="${m.glow !== 'none' ? `filter: drop-shadow(${m.glow});` : ''}" aria-hidden="true">
         <defs>
           <linearGradient id="${gid}" x1="6" y1="30" x2="26" y2="4" gradientUnits="userSpaceOnUse">
@@ -2904,9 +2904,22 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         <path d="M15.8 18.2c.2 2.1-1.3 3.2-1.9 4.5-.5 1-.4 2.5.4 3.4.7.8 1.8 1.2 2.9 1.2 1.8 0 3.2-1.5 3.2-3.4 0-2.1-1.5-3.9-4.6-5.7z" fill="#ffffff" fill-opacity="0.45" />
       </svg>`;
     }
+    // Mỗi tài khoản chỉ được thắp phần của chính mình: Mango = builekimquyen1973@gmail.com, Xí Quách = trinhnguyenhv0541208@gmail.com
+    const STREAK_ACCOUNT_BY_WHO = { mango: 'builekimquyen1973@gmail.com', xiquach: 'trinhnguyenhv0541208@gmail.com' };
+    function getStreakMyWho() {
+      const email = String(window.__appEmail || '').toLowerCase();
+      if (email === STREAK_ACCOUNT_BY_WHO.mango) return 'mango';
+      if (email === STREAK_ACCOUNT_BY_WHO.xiquach) return 'xiquach';
+      return '';
+    }
     function toggleStreakReady(who) {
       const todayIso = getLiveTodayParts().iso;
       syncStreakExpiry(todayIso);
+      const myWho = getStreakMyWho();
+      if (myWho && myWho !== who) {
+        showToast(`Chỉ tài khoản ${getNick(myWho)} (${STREAK_ACCOUNT_BY_WHO[myWho]}) mới thắp được phần của mình!`, '🔒');
+        return;
+      }
       if (!streakData.readyByDate || typeof streakData.readyByDate !== 'object') streakData.readyByDate = {};
       if (!streakData.readyByDate[todayIso]) streakData.readyByDate[todayIso] = { xiquach: false, mango: false };
       const dayObj = streakData.readyByDate[todayIso];
@@ -2917,8 +2930,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       dayObj[who] = !dayObj[who];
       saveStreakData();
       render();
-      if (dayObj.xiquach && dayObj.mango) {
-        showToast('Cả 2 đã Ready! Bấm “Thắp sáng chuỗi !!!” nhé 🔥', '✨');
+      if (dayObj.xiquach && dayObj.mango && streakData.lastLitDate !== todayIso) {
+        streakData.current = (Number(streakData.current) || 0) + 1;
+        streakData.best = Math.max(Number(streakData.best) || 0, streakData.current);
+        streakData.lastLitDate = todayIso;
+        if (!streakData.history) streakData.history = {};
+        streakData.history[todayIso] = true;
+        saveStreakData();
+        render();
+        showToast(`🔥 Cả 2 đã thắp! Chuỗi sáng lên ngày thứ ${streakData.current}!`, '🔥');
       } else if (dayObj[who]) {
         const other = who === 'mango' ? getNick('xiquach') : getNick('mango');
         showToast(`Đã Ready! Chờ ${other} Ready rồi cùng thắp sáng chuỗi nhé!`, '<span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-emerald-500 shadow-sm shrink-0"><svg viewBox="0 0 16 16" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>');
@@ -2933,7 +2953,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       }
       const dayObj = (streakData.readyByDate && streakData.readyByDate[todayIso]) || { xiquach: false, mango: false };
       if (!dayObj.xiquach || !dayObj.mango) {
-        showToast('Cả 2 cần bấm Ready trước khi thắp sáng chuỗi nhé!', '🚀');
+        showToast('Cả 2 cần cùng thắp chuỗi trước khi chuỗi sáng nhé!', '🚀');
         return;
       }
       streakData.current = (Number(streakData.current) || 0) + 1;
@@ -3070,12 +3090,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             const isLit = streakData.current > 0;
             const bothReady = Boolean(dayObj.xiquach && dayObj.mango);
             const litToday = streakData.lastLitDate === todayIso;
+            const myWho = getStreakMyWho();
+            const canPressXiq = !myWho || myWho === 'xiquach';
+            const canPressMango = !myWho || myWho === 'mango';
             return `
               <div class="px-4 py-3 bg-white border-b theme-border">
-                <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2 rounded-full bg-[#fff7ef] border border-[#fde2c4] shadow-[0_1px_2px_rgba(180,83,9,0.05)]">
+                <div class="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2 rounded-full ${litToday ? 'bg-[#fff7ef] border-[#fde2c4]' : 'bg-slate-100 border-slate-300'} shadow-[0_1px_2px_rgba(180,83,9,0.05)]">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    ${renderStreakFlameSvg(streakData.current)}
-                    <span class="font-cute font-extrabold text-sm sm:text-base text-[#9a3412] whitespace-nowrap">Chuỗi check lịch: ${streakData.current} ngày</span>
+                    ${renderStreakFlameSvg(streakData.current, !litToday)}
+                    <span class="font-cute font-extrabold text-sm sm:text-base ${litToday ? 'text-[#9a3412]' : 'text-slate-500'} whitespace-nowrap">Chuỗi check lịch: ${streakData.current} ngày</span>
+                    ${litToday ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-extrabold whitespace-nowrap">Đã sáng 🔥</span>` : `<span class="px-2 py-0.5 rounded-full bg-slate-300 text-slate-600 text-[10px] font-extrabold whitespace-nowrap">${bothReady ? 'Đủ 2 người thắp' : ((dayObj.xiquach || dayObj.mango) ? 'Thiếu 1 người thắp' : 'Chưa ai thắp')}</span>`}
                     ${getStreakFlameMeta(streakData.current).tag ? `<span class="px-2 py-0.5 rounded-full bg-white/90 border border-black/10 text-[10px] font-extrabold text-slate-700 whitespace-nowrap">${getStreakFlameMeta(streakData.current).tag}</span>` : ''}
                     ${isLit && missed > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${missed >= 3 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'} whitespace-nowrap">Lỡ ${missed}/5</span>` : ''}
                     <span title="Số lượt phục hồi chuỗi còn lại trong tháng này" class="px-2 py-0.5 rounded-full bg-sky-100/90 border border-sky-200 text-sky-800 text-[10px] font-extrabold whitespace-nowrap">🛡️ ${streakData.restoresLeft}/5</span>
@@ -3100,20 +3124,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         <span>Thắp sáng chuỗi !!!</span>
                       </button>
                     ` : `
-                      <button type="button" data-streak-ready="xiquach" title="${esc(getNick('xiquach'))} bấm Ready"
-                        class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${dayObj.xiquach ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white'}">
-                        <span>${dayObj.xiquach ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🚀'}</span>
-                        <span>${esc(getNick('xiquach'))} Ready!</span>
+                      <button type="button" data-streak-ready="xiquach" ${canPressXiq ? '' : 'disabled'} title="${canPressXiq ? esc(getNick('xiquach')) + ' thắp chuỗi' : 'Chỉ tài khoản Xí Quách (trinhnguyenhv0541208@gmail.com) mới thắp được phần này'}"
+                        class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${!canPressXiq ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : (dayObj.xiquach ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white')}">
+                        <span>${!canPressXiq ? '🔒' : (dayObj.xiquach ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🔥')}</span>
+                        <span>${esc(getNick('xiquach'))} ${canPressXiq ? 'thắp' : 'thắp 🔒'}</span>
                       </button>
-                      <button type="button" data-streak-ready="mango" title="${esc(getNick('mango'))} bấm Ready"
-                        class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${dayObj.mango ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white'}">
-                        <span>${dayObj.mango ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🚀'}</span>
-                        <span>${esc(getNick('mango'))} Ready!</span>
+                      <button type="button" data-streak-ready="mango" ${canPressMango ? '' : 'disabled'} title="${canPressMango ? esc(getNick('mango')) + ' thắp chuỗi' : 'Chỉ tài khoản Mango (builekimquyen1973@gmail.com) mới thắp được phần này'}"
+                        class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${!canPressMango ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : (dayObj.mango ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white')}">
+                        <span>${!canPressMango ? '🔒' : (dayObj.mango ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🔥')}</span>
+                        <span>${esc(getNick('mango'))} ${canPressMango ? 'thắp' : 'thắp 🔒'}</span>
                       </button>
                     `)}
                   </div>
                 </div>
-                ${litToday ? `<div class="text-center text-[11px] font-bold text-emerald-700 mt-1.5">🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày — mai nhớ Ready tiếp nha!</div>` : ''}
+                ${litToday ? `<div class="text-center text-[11px] font-bold text-emerald-700 mt-1.5">🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày — mai nhớ thắp tiếp nha!</div>` : `<div class="text-center text-[11px] font-bold text-slate-400 mt-1.5">${bothReady ? 'Đã đủ 2 người thắp — bấm “Thắp sáng chuỗi” để chuỗi sáng lên 🔥' : ((dayObj.xiquach || dayObj.mango) ? 'Mới có 1 người thắp hôm nay — chuỗi còn xám, chờ người còn lại thắp nữa mới sáng' : 'Hôm nay chưa ai thắp — chuỗi đang xám. Cả 2 cùng thắp mới sáng nhé!')}${myWho ? ` Bạn đang thắp với tư cách ${esc(getNick(myWho))}.` : ''}</div>`}
               </div>
             `;
           })()}
@@ -11856,6 +11880,7 @@ WebPRiffParser dominikhlbg@gmail.com
   }
 
   onAuthStateChanged(auth, (user) => {
+    window.__appEmail = user?.email || "";
     if (user) {
       if (ALLOWED_EMAILS.includes(user.email)) {
         gate.style.display = "none";
