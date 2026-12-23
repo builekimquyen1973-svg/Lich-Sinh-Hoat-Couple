@@ -2965,6 +2965,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       render();
       showToast(`🔥 Đã thắp sáng chuỗi ngày thứ ${streakData.current}!`, '🔥');
     }
+    // Firebase báo tài khoản đang đăng nhập -> vẽ lại để khóa nút thắp của người còn lại
+    document.addEventListener('app-email-changed', () => { try { render(); } catch (e) {} });
     document.addEventListener('click', (e) => {
       const resBtn = e.target.closest('[data-streak-restore]');
       if (resBtn) { restoreStreakNow(); return; }
@@ -11881,6 +11883,7 @@ WebPRiffParser dominikhlbg@gmail.com
 
   onAuthStateChanged(auth, (user) => {
     window.__appEmail = user?.email || "";
+    window.dispatchEvent(new CustomEvent("app-email-changed"));
     if (user) {
       if (ALLOWED_EMAILS.includes(user.email)) {
         gate.style.display = "none";
