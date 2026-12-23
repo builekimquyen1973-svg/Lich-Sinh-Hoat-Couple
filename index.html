@@ -7648,12 +7648,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
     }
 
-    if (typeof escapeHtml !== 'function') {
-  window.escapeHtml = function (text) {
-    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-    return String(text ?? '').replace(/[&<>"']/g, (m) => map[m]);
-  };
-function openSettingsModal() {
+    function openSettingsModal() {
       const cfg = loadPrivacyLock();
       const autoOpts = [
         { v: 0, l: 'Khi tải lại hoặc bấm Khóa' },
