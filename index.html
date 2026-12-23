@@ -480,6 +480,8 @@
     .subtab-3d-left-1 { transform: rotateY(14deg) scale(0.92); opacity: 0.78; z-index: 2; }
     .subtab-3d-right-1 { transform: rotateY(-14deg) scale(0.92); opacity: 0.78; z-index: 2; }
     .subtab-3d-left-2 { transform: rotateY(22deg) scale(0.84); opacity: 0.56; z-index: 1; }
+    @keyframes streakLitFlicker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    .lit { animation: streakLitFlicker 1.6s ease-in-out infinite; }
     @keyframes streakRainbowFlash {
       0%   { filter: hue-rotate(0deg) saturate(1.8) brightness(1.08); transform: scale(1); }
       25%  { filter: hue-rotate(90deg) saturate(2.0) brightness(1.22); transform: scale(1.12); }
@@ -2807,7 +2809,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return String(todayIso || getLiveTodayParts().iso).slice(0, 7);
     }
     function defaultStreakData() {
-      return { current: 0, best: 0, lastLitDate: '', history: {}, readyByDate: {}, lastLostStreak: 0, restoreMonth: getCurrentMonthKey(), restoresLeft: 5 };
+      return { current: 0, best: 0, lastLitDate: '', history: {}, readyByDate: {}, lastLostStreak: 0, restoreMonth: getCurrentMonthKey(), restoresLeft: 5, restoreUsed: 0, restoreMax: 5 };
     }
     function loadStreakData() {
       try {
@@ -2820,7 +2822,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
     let streakData = loadStreakData();
     function saveStreakData() {
-      try { calendarStorage.setItem(STREAK_KEY, JSON.stringify(streakData)); } catch (e) {}
+      try {
+        const rMax = Number(streakData.restoreMax) || 5;
+        streakData.restoreUsed = Math.max(0, Math.min(rMax, rMax - (Number(streakData.restoresLeft) || 0)));
+        calendarStorage.setItem(STREAK_KEY, JSON.stringify(streakData));
+      } catch (e) {}
     }
     function diffDaysIso(isoA, isoB) {
       if (!isoA || !isoB) return 0;
@@ -2833,61 +2839,79 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (streakData.restoreMonth !== mKey) {
         streakData.restoreMonth = mKey;
         streakData.restoresLeft = 5;
+        streakData.restoreUsed = 0;
         saveStreakData();
       }
       if (typeof streakData.restoresLeft !== 'number' || Number.isNaN(streakData.restoresLeft)) {
         streakData.restoresLeft = 5;
       }
+      if (typeof streakData.restoreUsed !== 'number' || Number.isNaN(streakData.restoreUsed)) {
+        streakData.restoreUsed = Math.max(0, Math.min(5, 5 - streakData.restoresLeft));
+      }
+      if (typeof streakData.restoreMax !== 'number' || streakData.restoreMax <= 0) {
+        streakData.restoreMax = 5;
+      }
     }
     function syncStreakExpiry(todayIso) {
       ensureMonthlyRestores(todayIso);
-      if (!streakData.lastLitDate || streakData.current <= 0) return 0;
+      if (!streakData.lastLitDate) return 0;
       const gap = diffDaysIso(streakData.lastLitDate, todayIso);
       const missed = Math.max(0, gap - 1);
-      if (missed >= 5) {
-        streakData.lastLostStreak = streakData.current;
-        streakData.current = 0;
-        saveStreakData();
-        return missed;
-      }
       return missed;
     }
     function restoreStreakNow() {
       const todayIso = getLiveTodayParts().iso;
       ensureMonthlyRestores(todayIso);
+      const restoreMax = Number(streakData.restoreMax) || 5;
       if (streakData.restoresLeft <= 0) {
-        showToast('Tháng này đã dùng hết 5/5 lượt phục hồi rồi!', '⚠️');
-        return;
-      }
-      if (!streakData.lastLostStreak || streakData.lastLostStreak <= 0) {
-        showToast('Hiện không có chuỗi bị mất để phục hồi!', 'ℹ️');
+        showToast(`Tháng này đã dùng hết ${restoreMax}/${restoreMax} lượt phục hồi rồi!`, '⚠️');
         return;
       }
       const d = new Date(todayIso + 'T00:00:00');
       d.setDate(d.getDate() - 1);
       const yestIso = toIso(d.getFullYear(), d.getMonth(), d.getDate());
-      streakData.current = streakData.lastLostStreak;
-      streakData.lastLostStreak = 0;
+      if (!streakData.history) streakData.history = {};
+      // Trường hợp cũ: chuỗi đã bị reset về 0 trước đây -> khôi phục lại số ngày đã mất
+      if (streakData.lastLostStreak > 0 && streakData.current <= 0) {
+        streakData.current = streakData.lastLostStreak;
+        streakData.lastLostStreak = 0;
+        streakData.lastLitDate = yestIso;
+        streakData.history[yestIso] = true;
+        streakData.restoresLeft = Math.max(0, streakData.restoresLeft - 1);
+        saveStreakData();
+        render();
+        showToast(`🛡️ Đã phục hồi chuỗi ${streakData.current} ngày! (còn ${streakData.restoresLeft}/${restoreMax} lượt tháng này)`, '🛡️');
+        return;
+      }
+      // Bù ngày bị hụt gần nhất (hôm qua): giữ nguyên số ngày chuỗi hiện tại, không reset về 0
+      const gap = diffDaysIso(streakData.lastLitDate, todayIso);
+      if (!streakData.lastLitDate || gap < 2) {
+        showToast('Hiện không có ngày nào bị hụt để phục hồi!', 'ℹ️');
+        return;
+      }
+      streakData.history[yestIso] = true;
       streakData.lastLitDate = yestIso;
       streakData.restoresLeft = Math.max(0, streakData.restoresLeft - 1);
       saveStreakData();
       render();
-      showToast(`🛡️ Đã phục hồi chuỗi ${streakData.current} ngày! (còn ${streakData.restoresLeft}/5 lượt tháng này)`, '🛡️');
+      showToast(`🛡️ Đã bù ngày hụt ${yestIso}! Giữ nguyên chuỗi ${streakData.current} ngày (còn ${streakData.restoresLeft}/${restoreMax} lượt tháng này)`, '🛡️');
     }
     function getStreakFlameMeta(count) {
       const n = Math.max(0, Number(count) || 0);
       if (n === 0) return { c1: '#cbd5e1', c2: '#94a3b8', c3: '#e2e8f0', glow: 'none', cls: '', tag: '' };
-      if (n < 100) return { c1: '#ea580c', c2: '#f97316', c3: '#fde047', glow: '0 0 8px rgba(249,115,22,0.45)', cls: '', tag: '' };
-      if (n < 200) return { c1: '#6d28d9', c2: '#9333ea', c3: '#d8b4fe', glow: '0 0 10px rgba(147,51,234,0.55)', cls: '', tag: 'Tím' };
-      if (n < 300) return { c1: '#16a34a', c2: '#4ade80', c3: '#bef264', glow: '0 0 12px rgba(74,222,128,0.75)', cls: '', tag: 'Xanh dạ quang' };
-      if (n < 400) return { c1: '#db2777', c2: '#f43f5e', c3: '#fbcfe8', glow: '0 0 12px rgba(236,72,153,0.7)', cls: '', tag: 'Hồng rực' };
-      if (n < 500) return { c1: '#0369a1', c2: '#0ea5e9', c3: '#7dd3fc', glow: '0 0 12px rgba(14,165,233,0.75)', cls: '', tag: 'Xanh biển rực' };
-      if (n < 600) return { c1: '#2563eb', c2: '#a855f7', c3: '#ef4444', glow: '0 0 12px rgba(239,68,68,0.55)', cls: '', tag: 'Loang Xanh-Đỏ' };
-      if (n < 700) return { c1: '#7e22ce', c2: '#ec4899', c3: '#facc15', glow: '0 0 12px rgba(250,204,21,0.55)', cls: '', tag: 'Loang Tím-Vàng' };
-      if (n < 800) return { c1: '#ec4899', c2: '#14b8a6', c3: '#67e8f9', glow: '0 0 12px rgba(20,184,166,0.6)', cls: '', tag: 'Loang Hồng-Ngọc' };
-      if (n < 900) return { c1: '#f97316', c2: '#e11d48', c3: '#7c3aed', glow: '0 0 12px rgba(124,58,237,0.6)', cls: '', tag: 'Loang Cam-Tím' };
-      if (n < 1000) return { c1: '#06b6d4', c2: '#f43f5e', c3: '#fde047', glow: '0 0 14px rgba(244,63,94,0.65)', cls: '', tag: 'Loang Cầu vồng' };
-      return { c1: '#ff0080', c2: '#00f0ff', c3: '#ffea00', glow: '0 0 14px rgba(255,0,128,0.7)', cls: 'streak-flame-1000', tag: 'Huyền thoại 1000+' };
+      if (n < 100) return { c1: '#ff6a00', c2: '#ff9500', c3: '#ffbe0b', glow: '0 0 8px rgba(255,106,0,0.45)', cls: 'lit', tag: 'Lửa Khởi Đầu' };
+      if (n < 200) return { c1: '#ff007f', c2: '#ff7b54', c3: '#b5179e', glow: '0 0 10px rgba(255,0,127,0.55)', cls: 'lit', tag: 'Lửa Hoàng Hôn' };
+      if (n < 300) return { c1: '#00f5d4', c2: '#00bbf9', c3: '#4361ee', glow: '0 0 12px rgba(0,187,249,0.65)', cls: 'lit', tag: 'Lửa Băng Lam' };
+      if (n < 400) return { c1: '#38ef7d', c2: '#11998e', c3: '#a855f7', glow: '0 0 12px rgba(56,239,125,0.6)', cls: 'lit', tag: 'Lửa Cực Quang' };
+      if (n < 500) return { c1: '#7209b7', c2: '#f72585', c3: '#4cc9f0', glow: '0 0 12px rgba(247,37,133,0.6)', cls: 'lit', tag: 'Lửa Tinh Vân' };
+      return { c1: '#ff007f', c2: '#ffbe0b', c3: '#00f5d4', glow: '0 0 16px rgba(255,0,127,0.7)', cls: 'lit streak-flame-1000', tag: 'Lửa Huyền Thoại' };
+    }
+    function getStreakNextTierText(count) {
+      const n = Math.max(0, Number(count) || 0);
+      if (n <= 0) return '';
+      if (n >= 500) return 'Đã đạt cấp lửa Huyền Thoại!';
+      const nextTier = (Math.floor(n / 100) + 1) * 100;
+      return `Còn ${nextTier - n} ngày nữa lên cấp lửa tiếp theo`;
     }
     function renderStreakFlameSvg(count, forceGray) {
       const m = forceGray ? getStreakFlameMeta(0) : getStreakFlameMeta(count);
@@ -2930,15 +2954,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       dayObj[who] = !dayObj[who];
       saveStreakData();
       render();
-      if (dayObj.xiquach && dayObj.mango && streakData.lastLitDate !== todayIso) {
-        streakData.current = (Number(streakData.current) || 0) + 1;
-        streakData.best = Math.max(Number(streakData.best) || 0, streakData.current);
-        streakData.lastLitDate = todayIso;
-        if (!streakData.history) streakData.history = {};
-        streakData.history[todayIso] = true;
-        saveStreakData();
-        render();
-        showToast(`🔥 Cả 2 đã thắp! Chuỗi sáng lên ngày thứ ${streakData.current}!`, '🔥');
+      if (dayObj.xiquach && dayObj.mango) {
+        showToast('Cả 2 đã Ready! Bấm “Thắp sáng chuỗi !!!” nhé 🔥', '✨');
       } else if (dayObj[who]) {
         const other = who === 'mango' ? getNick('xiquach') : getNick('mango');
         showToast(`Đã Ready! Chờ ${other} Ready rồi cùng thắp sáng chuỗi nhé!`, '<span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-emerald-500 shadow-sm shrink-0"><svg viewBox="0 0 16 16" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>');
@@ -3104,16 +3121,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     ${litToday ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-extrabold whitespace-nowrap">Đã sáng 🔥</span>` : `<span class="px-2 py-0.5 rounded-full bg-slate-300 text-slate-600 text-[10px] font-extrabold whitespace-nowrap">${bothReady ? 'Đủ 2 người thắp' : ((dayObj.xiquach || dayObj.mango) ? 'Thiếu 1 người thắp' : 'Chưa ai thắp')}</span>`}
                     ${getStreakFlameMeta(streakData.current).tag ? `<span class="px-2 py-0.5 rounded-full bg-white/90 border border-black/10 text-[10px] font-extrabold text-slate-700 whitespace-nowrap">${getStreakFlameMeta(streakData.current).tag}</span>` : ''}
                     ${isLit && missed > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${missed >= 3 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'} whitespace-nowrap">Lỡ ${missed}/5</span>` : ''}
-                    <span title="Số lượt phục hồi chuỗi còn lại trong tháng này" class="px-2 py-0.5 rounded-full bg-sky-100/90 border border-sky-200 text-sky-800 text-[10px] font-extrabold whitespace-nowrap">🛡️ ${streakData.restoresLeft}/5</span>
+                    <span title="Số lượt phục hồi chuỗi còn lại trong tháng này" class="px-2 py-0.5 rounded-full bg-sky-100/90 border border-sky-200 text-sky-800 text-[10px] font-extrabold whitespace-nowrap">🛡️ ${streakData.restoresLeft}/${streakData.restoreMax || 5}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    ${(!isLit && streakData.lastLostStreak > 0 && streakData.restoresLeft > 0) ? `
-                      <button type="button" data-streak-restore="1" title="Phục hồi lại chuỗi ${streakData.lastLostStreak} ngày (dùng 1/5 lượt tháng này)"
+                    ${(!litToday && (missed > 0 || streakData.lastLostStreak > 0) && streakData.restoresLeft > 0) ? `
+                      <button type="button" data-streak-restore="1" title="Bù ngày bị hụt, dùng 1 lượt phục hồi tháng này (còn ${streakData.restoresLeft}/${streakData.restoreMax || 5})"
                         class="h-8 px-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95">
                         <span>🛡️</span>
-                        <span>Phục hồi (${streakData.lastLostStreak} ngày)</span>
+                        <span>Phục hồi (${missed > 0 ? missed : streakData.lastLostStreak} ngày)</span>
                       </button>
-                    ` : ''}
+                    ` : (!litToday && missed > 0 && streakData.restoresLeft <= 0 ? `<span class="h-8 px-3 rounded-full bg-slate-200 text-slate-500 text-xs font-extrabold flex items-center gap-1" title="Đã dùng hết ${streakData.restoreMax || 5}/${streakData.restoreMax || 5} lượt phục hồi tháng này">🛡️ Hết lượt phục hồi</span>` : '')}
                     ${litToday ? `
                       <span class="h-8 px-4 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
                         <span>🔥</span>
@@ -3126,20 +3143,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         <span>Thắp sáng chuỗi !!!</span>
                       </button>
                     ` : `
-                      <button type="button" data-streak-ready="xiquach" ${canPressXiq ? '' : 'disabled'} title="${canPressXiq ? esc(getNick('xiquach')) + ' thắp chuỗi' : 'Chỉ tài khoản Xí Quách (trinhnguyenhv0541208@gmail.com) mới thắp được phần này'}"
+                      <button type="button" data-streak-ready="xiquach" ${canPressXiq ? '' : 'disabled'} title="${canPressXiq ? esc(getNick('xiquach')) + ' bấm Ready!' : 'Chỉ tài khoản Xí Quách (trinhnguyenhv0541208@gmail.com) mới bấm Ready được phần này'}"
                         class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${!canPressXiq ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : (dayObj.xiquach ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white')}">
                         <span>${!canPressXiq ? '🔒' : (dayObj.xiquach ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🔥')}</span>
-                        <span>${esc(getNick('xiquach'))} ${canPressXiq ? 'thắp' : 'thắp 🔒'}</span>
+                        <span>${esc(getNick('xiquach'))} ${canPressXiq ? 'Ready!' : 'Ready! 🔒'}</span>
                       </button>
-                      <button type="button" data-streak-ready="mango" ${canPressMango ? '' : 'disabled'} title="${canPressMango ? esc(getNick('mango')) + ' thắp chuỗi' : 'Chỉ tài khoản Mango (builekimquyen1973@gmail.com) mới thắp được phần này'}"
+                      <button type="button" data-streak-ready="mango" ${canPressMango ? '' : 'disabled'} title="${canPressMango ? esc(getNick('mango')) + ' bấm Ready!' : 'Chỉ tài khoản Mango (builekimquyen1973@gmail.com) mới bấm Ready được phần này'}"
                         class="h-8 px-3.5 rounded-full text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 ${!canPressMango ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : (dayObj.mango ? 'bg-emerald-500 text-white' : 'bg-[#ec4899] hover:bg-[#db2777] text-white')}">
                         <span>${!canPressMango ? '🔒' : (dayObj.mango ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/25 shrink-0"><svg viewBox="0 0 16 16" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span>' : '🔥')}</span>
-                        <span>${esc(getNick('mango'))} ${canPressMango ? 'thắp' : 'thắp 🔒'}</span>
+                        <span>${esc(getNick('mango'))} ${canPressMango ? 'Ready!' : 'Ready! 🔒'}</span>
                       </button>
                     `)}
                   </div>
                 </div>
-                ${litToday ? `<div class="text-center text-[11px] font-bold text-emerald-700 mt-1.5">🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày — mai nhớ thắp tiếp nha!</div>` : `<div class="text-center text-[11px] font-bold text-slate-400 mt-1.5">${bothReady ? 'Đã đủ 2 người thắp — bấm “Thắp sáng chuỗi” để chuỗi sáng lên 🔥' : ((dayObj.xiquach || dayObj.mango) ? 'Mới có 1 người thắp hôm nay — chuỗi còn xám, chờ người còn lại thắp nữa mới sáng' : 'Hôm nay chưa ai thắp — chuỗi đang xám. Cả 2 cùng thắp mới sáng nhé!')}${myWho ? ` Bạn đang thắp với tư cách ${esc(getNick(myWho))}.` : ''}</div>`}
+                ${litToday ? `<div class="text-center text-[11px] font-bold text-emerald-700 mt-1.5">🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày — mai nhớ Ready tiếp nha!${streakData.current > 0 ? ` · ${esc(getStreakNextTierText(streakData.current))}` : ''}</div>` : `<div class="text-center text-[11px] font-bold text-slate-400 mt-1.5">${bothReady ? 'Đã đủ 2 người thắp — bấm “Thắp sáng chuỗi” để chuỗi sáng lên 🔥' : ((dayObj.xiquach || dayObj.mango) ? 'Mới có 1 người thắp hôm nay — chuỗi còn xám, chờ người còn lại thắp nữa mới sáng' : 'Hôm nay chưa ai thắp — chuỗi đang xám. Cả 2 cùng thắp mới sáng nhé!')}${myWho ? ` Bạn đang Ready với tư cách ${esc(getNick(myWho))}.` : ''}${streakData.current > 0 ? ` · ${esc(getStreakNextTierText(streakData.current))}` : ''}</div>`}
               </div>
             `;
           })()}
