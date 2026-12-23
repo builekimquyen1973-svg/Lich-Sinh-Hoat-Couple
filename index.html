@@ -702,6 +702,10 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
             <p id="appHeaderSlogan" title="Bấm để sửa slogan chung" class="text-xs sm:text-sm text-white/95 italic font-medium leading-tight mt-0.5 truncate cursor-pointer hover:underline decoration-white/70">
               “Cùng nhau lưu giữ từng khoảnh khắc nhỏ 💕”
             </p>
+            <div id="syncStatus" class="flex items-center gap-1.5 mt-1 min-w-0" title="Trạng thái đồng bộ Firebase lich-2-nguoi">
+              <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-white/60 shrink-0"></span>
+              <span id="syncStatusText" class="text-[11px] font-bold text-white/90 truncate">Chưa kết nối Firebase</span>
+            </div>
           </div>
         </div>
 
@@ -11867,20 +11871,58 @@ WebPRiffParser dominikhlbg@gmail.com
 
   let dangNhanTuCloud = false;
   let timerDongBo = null;
+  let syncPending = false;
+  const syncDotEl = document.getElementById("syncStatusDot");
+  const syncTextEl = document.getElementById("syncStatusText");
+  const syncWrapEl = document.getElementById("syncStatus");
+  function setSyncStatus(state, msg) {
+    window.__syncState = state;
+    if (!syncDotEl || !syncTextEl) return;
+    const baseCls = "w-2.5 h-2.5 rounded-full ring-2 ring-white/60 shrink-0 ";
+    if (state === "saving") syncDotEl.className = baseCls + "bg-amber-400 animate-pulse";
+    else if (state === "synced") syncDotEl.className = baseCls + "bg-emerald-400";
+    else if (state === "error") syncDotEl.className = baseCls + "bg-red-500";
+    else syncDotEl.className = baseCls + "bg-slate-300";
+    if (msg) syncTextEl.textContent = msg;
+    if (syncWrapEl) syncWrapEl.title = "Đồng bộ Firebase lich-2-nguoi: " + syncTextEl.textContent;
+  }
+  function syncTimeText(prefix) {
+    return prefix + " • " + new Date().toLocaleTimeString("vi-VN", { hour12: false });
+  }
+  window.addEventListener("offline", () => {
+    setSyncStatus("error", "Mất mạng — chưa lưu lên Firebase");
+  });
+  window.addEventListener("online", () => {
+    if (syncPending && auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
+      dayToanBoLenCloud();
+    } else if (window.__syncState === "error") {
+      setSyncStatus("idle", "Đã có mạng — chờ thay đổi mới");
+    }
+  });
 
   // Tự động bắt mọi lệnh lưu của app (kể cả calendarStorage.setItem)
   const originalSetItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
     originalSetItem.apply(this, arguments);
-    if (!dangNhanTuCloud && auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
-      clearTimeout(timerDongBo);
-      timerDongBo = setTimeout(() => {
-        dayToanBoLenCloud();
-      }, 600);
+    if (!dangNhanTuCloud) {
+      if (auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
+        syncPending = true;
+        setSyncStatus("saving", "Đang lưu lên Firebase…");
+        clearTimeout(timerDongBo);
+        timerDongBo = setTimeout(() => {
+          dayToanBoLenCloud();
+        }, 600);
+      } else if (auth.currentUser) {
+        setSyncStatus("error", "Chưa lưu lên Firebase — tài khoản chưa được cấp quyền");
+      } else {
+        setSyncStatus("error", "Chưa lưu lên Firebase — chưa đăng nhập");
+      }
     }
   };
 
   async function dayToanBoLenCloud() {
+    syncPending = true;
+    setSyncStatus("saving", "Đang lưu lên Firebase…");
     try {
       const allData = {};
       for (let i = 0; i < localStorage.length; i++) {
@@ -11892,8 +11934,11 @@ WebPRiffParser dominikhlbg@gmail.com
         updatedAt: new Date().toISOString(),
         updatedBy: auth.currentUser?.email || "unknown"
       });
+      syncPending = false;
+      setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
       console.log("✅ Đã tự động đồng bộ lên Firebase");
     } catch (e) {
+      setSyncStatus("error", "Mất mạng / Chưa lưu được — sẽ thử lại khi có mạng");
       console.error("❌ Lỗi đồng bộ:", e);
     }
   }
@@ -11905,21 +11950,32 @@ WebPRiffParser dominikhlbg@gmail.com
     if (user) {
       if (ALLOWED_EMAILS.includes(user.email)) {
         gate.style.display = "none";
+        setSyncStatus("idle", "Đã kết nối Firebase — chờ thay đổi mới");
         batDongBoRealtime();
       } else {
         statusEl.textContent = `Tài khoản ${user.email} không có quyền truy cập app này.`;
+        setSyncStatus("error", "Tài khoản này chưa được cấp quyền đồng bộ");
         signOut(auth);
       }
     } else {
       gate.style.display = "flex";
+      setSyncStatus("idle", "Chưa đăng nhập Firebase");
     }
   });
 
   function batDongBoRealtime() {
     onSnapshot(docRef, (snap) => {
+      if (!snap.exists()) {
+        if (window.__syncState !== "saving") setSyncStatus("idle", "Chưa có dữ liệu trên Firebase");
+        return;
+      }
       if (snap.exists()) {
         const data = snap.data();
         const cloudData = data.payload;
+        if (window.__syncState !== "saving") {
+          syncPending = false;
+          setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
+        }
         if (cloudData && typeof cloudData === "object") {
           let coThayDoi = false;
           dangNhanTuCloud = true;
