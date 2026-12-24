@@ -140,6 +140,14 @@
     .font-cute {
       font-family: 'Be Vietnam Pro','Quicksand','Inter','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Lich Emoji',sans-serif;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    html, body { overflow-x: hidden; overflow-x: clip; }
+    @media (max-width: 639px) {
+      [data-action="edit-slot"], [data-streak-ready], [data-streak-restore], [data-streak-light],
+      [data-spin-action], [data-couple-tab], [data-couple-cal-filter], [data-milestone-filter],
+      [data-milestone-unit], [data-milestone-add], [data-keo-approve], [data-keo-done] { min-height: 44px; }
+    }
     .card {
       background: var(--bg-card);
       border: 1px solid var(--accent-border);
@@ -2102,20 +2110,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
           </div>
 
-          <div class="overflow-x-auto scroll-x">
-            <table class="w-full min-w-[780px] border-collapse">
+          <div class="overflow-x-auto scroll-x no-scrollbar">
+            <table class="w-full min-w-[600px] sm:min-w-[780px] border-collapse">
               <thead>
-                <tr class="theme-head text-xs font-bold">
-                  <th class="py-2.5 px-3 text-center w-32 border-r border-white/20">SESSION</th>
+                <tr class="theme-head text-[10px] sm:text-xs font-bold">
+                  <th class="py-2 px-1 text-center w-16 sm:w-24 border-r border-white/20 sticky left-0 z-20" style="background:var(--table-head);">SESSION</th>
                   ${DAY_KEYS.map((dk, i) => {
                     const dw = autoWeek.days[i];
                     return `
-                    <th class="py-2.5 px-2 text-center border-r border-white/20 last:border-r-0 ${dw.isToday ? 'bg-white/25 ring-2 ring-inset ring-yellow-300' : ''}">
+                    <th class="py-1.5 px-1 text-center border-r border-white/20 last:border-r-0 ${dw.isToday ? 'bg-white/25 ring-2 ring-inset ring-yellow-300' : ''}">
                       <div class="inline-flex items-center justify-center gap-1">
                         <span>${dk}-${dw.dayNum}</span>
                         ${dw.isToday ? '<span class="w-2 h-2 rounded-full bg-rose-400 ring-2 ring-white inline-block"></span>' : ''}
                       </div>
-                      <div class="text-[10px] ${dw.isToday ? 'font-extrabold text-yellow-100' : 'font-normal opacity-85'}">${dw.isToday ? 'Hôm nay' : DAY_NAMES_EN[i]}</div>
+                      <div class="text-[8px] sm:text-[9px] ${dw.isToday ? 'font-extrabold text-yellow-100' : 'font-normal opacity-85'}">${dw.isToday ? 'Hôm nay' : DAY_NAMES_EN[i]}</div>
                     </th>`;
                   }).join('')}
                 </tr>
@@ -2123,20 +2131,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <tbody>
                 ${SESSION_META.map(sm => `
                   <tr class="border-t theme-border">
-                    <td class="${sm.cls} p-3 text-center border-r theme-border align-middle">
-                      <div class="font-extrabold text-xs sm:text-sm">${sm.label}</div>
-                      <div class="text-[10px] font-semibold mt-0.5 opacity-80">${sm.time}</div>
+                    <td class="${sm.cls} px-1 py-2 text-center border-r theme-border align-middle sticky left-0 z-10">
+                      <div class="font-extrabold text-[10px] sm:text-xs">${sm.label}</div>
+                      <div class="text-[7px] sm:text-[9px] font-semibold mt-0.5 opacity-80">${sm.time}</div>
                     </td>
                     ${DAY_KEYS.map(dk => {
                       const slot = u.timetable[dk][sm.key];
                       const st = getStatusStyle(slot.status);
                       return `
-                        <td class="p-1.5 border-r theme-border last:border-r-0 align-top">
-                          <div class="slot-card rounded-xl p-2 min-h-[78px] flex flex-col justify-between border border-black/5"
+                        <td class="p-1 sm:p-1.5 border-r theme-border last:border-r-0 align-top">
+                          <div class="slot-card rounded-xl sm:rounded-2xl p-1 sm:p-1.5 min-h-[64px] sm:min-h-[78px] flex flex-col justify-between border border-black/5"
                                style="background:${st.bg}; color:${st.text};"
                                data-action="edit-slot" data-user="${userKey}" data-day="${dk}" data-session="${sm.key}">
-                            <div class="text-[11px] font-extrabold tracking-tight">${slot.status ? esc(slot.status) : '<span class="opacity-40 font-medium">+ Thêm lịch</span>'}</div>
-                            ${slot.note ? `<div class="text-[11px] leading-snug mt-1.5 opacity-90 break-words">${esc(slot.note)}</div>` : ''}
+                            <div class="text-[9px] sm:text-[10px] font-extrabold tracking-tight">${slot.status ? esc(slot.status) : '<span class="opacity-40 font-medium">+ Thêm lịch</span>'}</div>
+                            ${slot.note ? `<div class="text-[9px] sm:text-[10px] leading-snug mt-0.5 sm:mt-1 opacity-90 break-words">${esc(slot.note)}</div>` : ''}
                           </div>
                         </td>
                       `;
@@ -3777,15 +3785,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const st1 = getStatusStyle(s1.status);
           const st2 = getStatusStyle(s2.status);
           return `
-            <div class="rounded-2xl p-2 space-y-1.5 border transition-all flex flex-col justify-between min-h-[104px] ${
+            <div class="rounded-xl sm:rounded-2xl p-1 sm:p-1.5 space-y-0.5 sm:space-y-1 border transition-all flex flex-col justify-between min-h-[84px] sm:min-h-[104px] ${
               bothFree
                 ? 'bg-emerald-50/90 border-emerald-300 ring-2 ring-emerald-200/70 shadow-sm'
                 : (dw.isToday ? 'bg-amber-50/50 border-amber-200/80' : 'bg-white border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.03)]')
             } ${coupleCalFilter === 'free' && !bothFree ? 'opacity-40' : ''}">
               <div class="space-y-1.5">
-                ${bothFree ? `<div class="inline-flex w-full items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold tracking-wide shadow-sm">💚 CÙNG RẢNH</div>` : ''}
+                ${bothFree ? `<div class="inline-flex w-full items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] sm:text-[10px] font-extrabold tracking-wide shadow-sm">💚 CÙNG RẢNH</div>` : ''}
                 ${keoLabelsHtml}
-                <button type="button" class="w-full text-left rounded-xl px-2 py-1.5 text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
+                <button type="button" class="w-full text-left rounded-xl px-1.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
                   style="background:${st1.bg}; color:${st1.text};"
                   data-action="edit-slot" data-user="xiquach" data-day="${dk}" data-session="${sm.key}">
                   <div class="flex items-start gap-1 leading-snug">
@@ -3794,7 +3802,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   </div>
                   ${s1.note ? `<div class="font-normal opacity-85 whitespace-normal break-words leading-snug mt-0.5">${esc(s1.note)}</div>` : ''}
                 </button>
-                <button type="button" class="w-full text-left rounded-xl px-2 py-1.5 text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
+                <button type="button" class="w-full text-left rounded-xl px-1.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
                   style="background:${st2.bg}; color:${st2.text};"
                   data-action="edit-slot" data-user="mango" data-day="${dk}" data-session="${sm.key}">
                   <div class="flex items-start gap-1 leading-snug">
@@ -3808,10 +3816,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           `;
         }).join('');
         return `
-          <div class="grid grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-2 items-stretch">
-            <div class="${sm.cls} sticky left-0 z-10 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center shadow-[4px_0_10px_-4px_rgba(15,23,42,0.16)] border border-black/10">
-              <div class="font-cute font-extrabold text-xs sm:text-sm leading-tight">${sm.label}</div>
-              <div class="text-[10px] font-semibold opacity-75 mt-0.5">${sm.time}</div>
+          <div class="grid grid-cols-[64px_repeat(7,minmax(118px,1fr))] sm:grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-1 sm:gap-2 items-stretch">
+            <div class="${sm.cls} sticky left-0 z-10 rounded-xl sm:rounded-2xl px-1 py-2 flex flex-col items-center justify-center text-center shadow-[4px_0_10px_-4px_rgba(15,23,42,0.16)] border border-black/10">
+              <div class="font-cute font-extrabold text-[10px] sm:text-xs leading-tight whitespace-nowrap">${sm.label}</div>
+              <div class="text-[7px] sm:text-[9px] font-semibold opacity-75 mt-0.5 whitespace-nowrap">${sm.time}</div>
             </div>
             ${cols}
           </div>
@@ -4069,24 +4077,24 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>`;
             return reminder + todayHtml + filterBar;
           })()}
-          <div class="overflow-auto max-h-[68vh] scroll-x bg-slate-50 p-3 sm:p-4 pt-0 sm:pt-0">
-            <div class="space-y-2 min-w-[1160px]">
-              <div class="sticky top-0 z-20 grid grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-2 text-center bg-slate-50 pt-3 sm:pt-4 pb-2 border-b border-slate-200/70">
-                <div class="sticky left-0 z-30 rounded-xl theme-head py-2 px-2 text-[11px] font-extrabold tracking-wider uppercase shadow-[4px_0_10px_-4px_rgba(15,23,42,0.18)] flex items-center justify-center">
+          <div class="overflow-auto max-h-[68vh] scroll-x no-scrollbar bg-slate-50 p-2 sm:p-4 pt-0 sm:pt-0">
+            <div class="space-y-1 sm:space-y-2 min-w-[880px] sm:min-w-[1160px]">
+              <div class="sticky top-0 z-20 grid grid-cols-[64px_repeat(7,minmax(118px,1fr))] sm:grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-1 sm:gap-2 text-center bg-slate-50 pt-3 sm:pt-4 pb-2 border-b border-slate-200/70">
+                <div class="sticky left-0 z-30 rounded-xl theme-head py-2 px-1 text-[10px] sm:text-xs font-extrabold tracking-wider uppercase shadow-[4px_0_10px_-4px_rgba(15,23,42,0.18)] flex items-center justify-center">
                   Buổi
                 </div>
                 ${DAY_KEYS.map((dk, i) => {
                   const dw = autoWeek.days[i];
                   const isWknd = i >= 5;
                   return `
-                    <div class="rounded-xl py-2 px-2 text-xs font-extrabold shadow-sm border ${
+                    <div class="rounded-xl py-1.5 px-1 text-[10px] sm:text-xs font-extrabold shadow-sm border ${
                       dw.isToday
                         ? 'bg-amber-100 text-amber-900 border-amber-300 ring-2 ring-amber-200'
                         : (isWknd ? 'bg-rose-50 text-rose-600 border-rose-200/80' : 'bg-white theme-text theme-border')
                     }">
                       <span>${dk}</span>
                       <span class="ml-1 opacity-75">${dw.dayNum}</span>
-                      ${dw.isToday ? '<div class="text-[9px] font-extrabold uppercase tracking-wide text-amber-700 mt-0.5">Hôm nay</div>' : ''}
+                      ${dw.isToday ? '<div class="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wide text-amber-700 mt-0.5">Hôm nay</div>' : ''}
                     </div>
                   `;
                 }).join('')}
