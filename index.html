@@ -1357,6 +1357,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       { id: 'couple', emoji: '💑', label: 'Lịch chung' },
       { id: 'chat', emoji: '💬', label: 'Nhắn tin' },
       { id: 'locket', emoji: '📸', label: 'Locket' },
+      { id: 'bonding', emoji: '💖', label: 'Góc Gắn Kết' },
       { id: 'photos', emoji: '🖼️', label: 'Kho ảnh' },
       { id: 'memories', emoji: '📖', label: 'Kỷ niệm' },
       { id: 'events', emoji: '🟢', label: 'Sự kiện hàng năm' }
@@ -4189,6 +4190,608 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         showToast(`🚨 Đã thêm cột mốc: ${title}`, '🚨');
       });
     }
+
+    // ==================== GÓC GẮN KẾT (BONDING CORNER) ====================
+    let bondingSub = 'coupons';
+    let chillFilter = 'ALL';
+    let chillPickId = '';
+    let wheelRotation = 0;
+    let wheelSpinning = false;
+    let wheelResult = null;
+    const BOND_WHEEL_ITEMS = [
+      { text: '💆 Được xoa vai 5 phút', short: 'Xoa vai', kind: 'reward' },
+      { text: '☕ Pha đồ uống cho người kia', short: 'Pha trà', kind: 'reward' },
+      { text: '🎬 Được chọn phim tối nay', short: 'Chọn phim', kind: 'reward' },
+      { text: '😈 Bị tickle 10 giây', short: 'Tickle', kind: 'penalty' },
+      { text: '🍮 Mua một món tráng miệng', short: 'Tráng miệng', kind: 'reward' },
+      { text: '🧺 Rửa bát sau bữa tối', short: 'Rửa bát', kind: 'penalty' },
+      { text: '💌 Viết một lời nhắn ngọt ngào', short: 'Thư ngọt', kind: 'reward' },
+      { text: '🙈 Không dùng điện thoại 15 phút', short: 'No điện thoại', kind: 'penalty' }
+    ];
+    const BOND_WHEEL_COLORS = ['#fda4af', '#fdba74', '#fcd34d', '#86efac', '#7dd3fc', '#c4b5fd', '#f9a8d4', '#fda4af'];
+    function ensureBonding() {
+      if (!state.bonding || typeof state.bonding !== 'object') state.bonding = { coupons: [], losses: { xiquach: 0, mango: 0 }, capsules: [], chill: [] };
+      const b = state.bonding;
+      if (!Array.isArray(b.coupons)) b.coupons = [];
+      if (!Array.isArray(b.capsules)) b.capsules = [];
+      if (!Array.isArray(b.chill)) b.chill = [];
+      if (!b.losses || typeof b.losses !== 'object') b.losses = { xiquach: 0, mango: 0 };
+      ['xiquach', 'mango'].forEach(w => { b.losses[w] = Math.max(0, Math.min(5, Number(b.losses[w]) || 0)); });
+      return b;
+    }
+    function capsuleCountdownText(remainMs) {
+      if (!(remainMs > 0)) return 'Đã mở khóa!';
+      const s = Math.floor(remainMs / 1000);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      return `${d} ngày ${pad2(h)}:${pad2(m)}:${pad2(sec)}`;
+    }
+    function couponRestoreEligible(c, myWho, losses) {
+      return !!(c && myWho && c.creator !== myWho && !c.usedBy && losses && Number(losses[myWho] || 0) >= 5);
+    }
+    function spawnHearts(anchor) {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let layer = document.getElementById('bondHeartsLayer');
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.id = 'bondHeartsLayer';
+          layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:90;';
+          document.body.appendChild(layer);
+        }
+        let rect = null;
+        try { rect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null; } catch (e) {}
+        const cx = rect ? rect.left + (rect.width || 0) / 2 : window.innerWidth / 2;
+        const cy = rect ? rect.top + (rect.height || 0) / 2 : window.innerHeight * 0.4;
+        const hearts = ['💖', '💕', '💗', '💓', '💘'];
+        for (let i = 0; i < 16; i++) {
+          const el = document.createElement('span');
+          el.textContent = hearts[i % hearts.length];
+          const sz = 16 + Math.random() * 12;
+          el.style.cssText = `position:absolute;left:${cx + (Math.random() - 0.5) * 160}px;top:${cy}px;font-size:${sz}px;line-height:1;`;
+          layer.appendChild(el);
+          const dx = Math.round((Math.random() - 0.5) * 200);
+          const dy = -(130 + Math.random() * 110);
+          const rot = Math.round((Math.random() - 0.5) * 70);
+          const dur = 1200 + Math.random() * 600;
+          const anim = el.animate([
+            { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot}deg)`, opacity: 0 }
+          ], { duration: dur, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+          if (anim && anim.finished && anim.finished.then) anim.finished.then(() => el.remove()).catch(() => el.remove());
+          else setTimeout(() => el.remove(), dur + 150);
+        }
+        if (layer._bondCleanupTimer) clearTimeout(layer._bondCleanupTimer);
+        layer._bondCleanupTimer = setTimeout(() => { try { layer.remove(); } catch (e) {} }, 2100);
+      } catch (e) {}
+    }
+    function spinBondingWheel() {
+      if (wheelSpinning) return;
+      wheelSpinning = true;
+      const idx = Math.floor(Math.random() * BOND_WHEEL_ITEMS.length);
+      const seg = 360 / BOND_WHEEL_ITEMS.length;
+      const center = idx * seg + seg / 2;
+      const targetMod = (360 - center) % 360;
+      const delta = 360 * 5 + (((targetMod - (wheelRotation % 360)) % 360) + 360) % 360;
+      wheelRotation += delta;
+      const wheelEl = document.getElementById('bondWheel');
+      if (wheelEl) wheelEl.style.transform = `rotate(${wheelRotation}deg)`;
+      const spinBtn = document.getElementById('bondSpinBtn');
+      if (spinBtn) { spinBtn.disabled = true; spinBtn.classList.add('opacity-60', 'pointer-events-none'); }
+      playSfx('randomSpin');
+      setTimeout(() => {
+        wheelSpinning = false;
+        wheelResult = BOND_WHEEL_ITEMS[idx];
+        render();
+        setTimeout(() => spawnHearts(document.getElementById('bondWheelCard')), 60);
+        showToast(`🎡 Kết quả vòng quay: ${wheelResult.text}`, wheelResult.kind === 'penalty' ? '😈' : '🎁');
+      }, 3900);
+    }
+    function reportStreakLoss() {
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (!myWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách nhé!', '🔒'); return; }
+      const b = ensureBonding();
+      if ((b.losses[myWho] || 0) >= 5) {
+        showToast('🔒 Chuỗi của bạn đang bị khóa (5/5) — hãy Đáp ứng & Khôi phục bằng phiếu của người kia nhé!', '🔒');
+        return;
+      }
+      b.losses[myWho] = Math.min(5, (b.losses[myWho] || 0) + 1);
+      saveState(); render();
+      if (b.losses[myWho] >= 5) {
+        playSfx('piggyOut');
+        showToast('🔒 Mất chuỗi 5/5! Chuỗi bị khóa — đáp ứng 1 phiếu của người kia để khôi phục nhé!', '🔒');
+      } else {
+        showToast(`💔 Đã ghi nhận một lần mất chuỗi (${b.losses[myWho]}/5)`, '💔');
+      }
+    }
+    function useCoupon(id, mode) {
+      const b = ensureBonding();
+      const c = b.coupons.find(x => x.id === id);
+      if (!c || c.usedBy) return;
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (!myWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách để dùng phiếu!', '🔒'); return; }
+      if (mode === 'restore') {
+        if (!couponRestoreEligible(c, myWho, b.losses)) {
+          if (c.creator === myWho) showToast('Phiếu do chính bạn tạo — không thể dùng để tự khôi phục chuỗi!', '🔒');
+          else showToast('Chưa đủ điều kiện khôi phục bằng phiếu này.', '🔒');
+          return;
+        }
+        c.usedBy = myWho;
+        c.usedAt = new Date().toISOString();
+        c.restoreUsed = true;
+        b.losses[myWho] = 0;
+        saveState(); render();
+        setTimeout(() => spawnHearts(document.getElementById('bondCouponsWrap')), 60);
+        playSfx('approveFull');
+        showToast('🔗 Đã đáp ứng & khôi phục chuỗi! Số lần mất chuỗi về 0/5, chuỗi đã mở khóa.', '🔗');
+        return;
+      }
+      if (c.creator === myWho) {
+        showToast('Phiếu này do bạn tạo — hãy để người kia sử dụng nhé!', '🔒');
+        return;
+      }
+      c.usedBy = myWho;
+      c.usedAt = new Date().toISOString();
+      c.restoreUsed = false;
+      saveState(); render();
+      setTimeout(() => spawnHearts(document.getElementById('bondCoupon-' + c.id)), 60);
+      playSfx('approveHalf');
+      showToast(`🎟️ Đã dùng phiếu: ${c.name}`, '🎟️');
+    }
+    function undoCoupon(id) {
+      const b = ensureBonding();
+      const c = b.coupons.find(x => x.id === id);
+      if (!c || !c.usedBy) return;
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (!myWho || (myWho !== c.usedBy && myWho !== c.creator)) {
+        showToast('Chỉ người đã dùng hoặc người tạo phiếu mới hoàn tác được!', '🔒');
+        return;
+      }
+      c.usedBy = '';
+      c.usedAt = '';
+      c.restoreUsed = false;
+      saveState(); render();
+      showToast('↩️ Đã hoàn tác phiếu!', '↩️');
+    }
+    function deleteCoupon(id) {
+      const b = ensureBonding();
+      const c = b.coupons.find(x => x.id === id);
+      if (!c) return;
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (myWho && c.creator !== myWho) { showToast('Chỉ người tạo mới xóa được phiếu này!', '🔒'); return; }
+      openConfirmModal('Xóa phiếu quyền lực?', `Phiếu “${c.name}” sẽ bị xóa khỏi danh sách.`, () => {
+        b.coupons = b.coupons.filter(x => x.id !== id);
+        saveState(); render();
+        showToast('Đã xóa phiếu!', '🗑️');
+      });
+    }
+    function deleteCapsule(id) {
+      const b = ensureBonding();
+      const c = b.capsules.find(x => x.id === id);
+      if (!c) return;
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (myWho && c.sender !== myWho) { showToast('Chỉ người viết thư mới xóa được lá thư này!', '🔒'); return; }
+      openConfirmModal('Xóa lá thư thời gian?', 'Lá thư này sẽ bị xóa khỏi Hộp Thời Gian.', () => {
+        b.capsules = b.capsules.filter(x => x.id !== id);
+        saveState(); render();
+        showToast('Đã xóa lá thư!', '🗑️');
+      });
+    }
+    function deleteChill(id) {
+      const b = ensureBonding();
+      const it = b.chill.find(x => x.id === id);
+      if (!it) return;
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (myWho && it.addedBy && it.addedBy !== myWho) { showToast('Chỉ người đã thêm mới xóa được mục này!', '🔒'); return; }
+      b.chill = b.chill.filter(x => x.id !== id);
+      if (chillPickId === id) chillPickId = '';
+      saveState(); render();
+      showToast('Đã xóa khỏi Chill Corner!', '🗑️');
+    }
+    function pickRandomChill() {
+      const b = ensureBonding();
+      const pool = b.chill.filter(x => chillFilter === 'ALL' || x.kind === chillFilter);
+      if (!pool.length) {
+        showToast('Nhóm này chưa có mục nào — lưu thêm một gợi ý nhé!', '🍿');
+        return;
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      chillPickId = pick.id;
+      render();
+      playSfx('randomSpin');
+      setTimeout(() => spawnHearts(document.getElementById('chillPickCard') || document.getElementById('bondChillWrap')), 60);
+      showToast(`🎲 Gợi ý tối nay: ${pick.name}`, '🍿');
+    }
+    function openCouponModal() {
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      if (!myWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách để tạo phiếu!', '🔒'); return; }
+      const iconOpts = ['🎟️', '💆', '☕', '🍜', '🎬', '🧺', '💌', '😈', '🎁', '🍮'];
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>🎟️ Tạo phiếu quyền lực</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <form id="formCoupon" class="p-5 space-y-3 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Loại phiếu</label>
+              <select name="kind" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
+                <option value="reward">🎁 Phiếu thưởng</option>
+                <option value="penalty">😈 Phiếu phạt vui vẻ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Biểu tượng (emoji)</label>
+              <input name="icon" value="🎟️" maxlength="4" class="w-full px-3 py-2 rounded-xl border theme-border bg-white text-center text-lg" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${iconOpts.map(ic => `<button type="button" data-coupon-icon="${ic}" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-base transition active:scale-95">${ic}</button>`).join('')}
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Tên phiếu *</label>
+            <input name="name" required maxlength="80" placeholder="VD: Được xoa vai 10 phút" class="w-full px-3 py-2 rounded-xl border theme-border bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Mô tả</label>
+            <textarea name="desc" rows="2" maxlength="200" placeholder="Chi tiết phiếu này là gì..." class="w-full px-3 py-2 rounded-xl border theme-border bg-white resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Chi phí</label>
+            <input name="cost" maxlength="40" placeholder="VD: 1 lần dùng, 15 phút ôm, một ly trà sữa..." class="w-full px-3 py-2 rounded-xl border theme-border bg-white" />
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl theme-head text-white text-xs font-bold shadow-sm">Tạo phiếu 🎟️</button>
+          </div>
+        </form>`);
+      document.querySelectorAll('[data-coupon-icon]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.querySelector('#formCoupon input[name="icon"]');
+          if (inp) inp.value = btn.dataset.couponIcon;
+        });
+      });
+      document.getElementById('formCoupon')?.addEventListener(saveEditEvent, (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = String(fd.get('name') || '').trim();
+        if (!name) return;
+        const b = ensureBonding();
+        b.coupons.unshift({
+          id: uid('cp'),
+          creator: myWho,
+          kind: String(fd.get('kind') || 'reward') === 'penalty' ? 'penalty' : 'reward',
+          icon: String(fd.get('icon') || '🎟️').trim() || '🎟️',
+          name,
+          desc: String(fd.get('desc') || '').trim(),
+          cost: String(fd.get('cost') || '').trim(),
+          usedBy: '',
+          usedAt: '',
+          restoreUsed: false,
+          createdAt: Date.now()
+        });
+        saveState(); closeModal(); render();
+        showToast('🎟️ Đã tạo phiếu quyền lực mới!', '🎟️');
+      });
+    }
+    function bondingWhoLabel(w) {
+      if (w === 'mango') return '🥭 Mango';
+      if (w === 'xiquach') return '🌵 Xí Quách';
+      return '—';
+    }
+    function bondingCouponsHtml(b, myWho) {
+      const seg = 360 / BOND_WHEEL_ITEMS.length;
+      const gradStops = BOND_WHEEL_COLORS.map((c, i) => `${c} ${i * seg}deg ${(i + 1) * seg}deg`).join(', ');
+      const wheelLabels = BOND_WHEEL_ITEMS.map((it, i) => `
+                <div class="absolute inset-0 pointer-events-none" style="transform:rotate(${i * seg + seg / 2}deg);">
+                  <span class="absolute left-1/2 top-[16px] -translate-x-1/2 text-[10px] font-extrabold text-white whitespace-nowrap" style="text-shadow:0 1px 3px rgba(0,0,0,.45);">${esc(it.short)}</span>
+                </div>`).join('');
+      const lossRow = (w) => {
+        const n = Number(b.losses[w] || 0);
+        const dots = [0, 1, 2, 3, 4].map(i => `<span class="w-3.5 h-3.5 rounded-full ${i < n ? 'bg-rose-500' : 'bg-rose-100 border border-rose-200'} inline-block"></span>`).join('');
+        return `
+            <div class="flex items-center justify-between gap-2 py-1">
+              <span class="text-xs font-extrabold text-slate-700">${bondingWhoLabel(w)}</span>
+              <span class="flex items-center gap-1">${dots}<span class="ml-1 text-xs font-extrabold ${n >= 5 ? 'text-rose-600' : 'text-slate-600'}">${n}/5</span></span>
+            </div>`;
+      };
+      const myLoss = myWho ? Number(b.losses[myWho] || 0) : 0;
+      const myLocked = myLoss >= 5;
+      const couponsHtml = b.coupons.length === 0 ? `
+            <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-pink-200 rounded-2xl bg-white/70">Chưa có phiếu nào. Bấm “+ Tạo phiếu” để tặng cho đối phương một phiếu dễ thương nhé!</div>` : b.coupons.map(c => {
+        const mine = !!myWho && c.creator === myWho;
+        const canRestore = couponRestoreEligible(c, myWho, b.losses);
+        const kindBadge = c.kind === 'penalty'
+          ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-extrabold">😈 Phạt vui vẻ</span>'
+          : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">🎁 Phiếu thưởng</span>';
+        let actions = '';
+        if (!c.usedBy) {
+          if (!myWho) {
+            actions = '<span class="text-[11px] font-bold text-slate-400">Đăng nhập để dùng phiếu</span>';
+          } else if (mine) {
+            actions = `<span class="text-[11px] font-bold text-pink-500">Bạn tạo • chờ người kia dùng 💌</span>` +
+              (myLocked ? `<button type="button" disabled title="Phiếu của chính bạn tạo không dùng để tự khôi phục chuỗi được" class="mt-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-400 text-[11px] font-extrabold cursor-not-allowed">🔒 Tự tạo không khôi phục được</button>` : '');
+          } else {
+            actions = `<button type="button" data-action="coupon-use" data-id="${c.id}" class="px-3.5 py-1.5 rounded-full text-white text-[11px] font-extrabold shadow-sm transition active:scale-95" style="background:linear-gradient(135deg,#f472b6,#fb923c);">🎟️ Sử dụng</button>` +
+              (canRestore ? `<button type="button" data-action="coupon-restore" data-id="${c.id}" class="mt-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">✓ Đáp ứng &amp; Khôi phục</button>` : '');
+          }
+        } else {
+          const usedDate = c.usedAt ? fmtDateVN(String(c.usedAt).slice(0, 10)) : '';
+          actions = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold">Người dùng: ${esc(c.usedBy === 'mango' ? '🥭 Mango' : '🌵 Xí Quách')}${usedDate ? ' • ' + esc(usedDate) : ''}</span>` +
+            (c.restoreUsed ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">🔗 Đã khôi phục chuỗi</span>` : '') +
+            ((myWho && (myWho === c.usedBy || myWho === c.creator)) ? `<button type="button" data-action="coupon-undo" data-id="${c.id}" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[11px] font-extrabold transition active:scale-95">↩ Hoàn tác</button>` : '');
+        }
+        return `
+          <div id="bondCoupon-${c.id}" class="relative flex rounded-2xl border-2 border-dashed ${c.usedBy ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-pink-300 bg-white'} shadow-sm overflow-hidden">
+            ${c.usedBy ? '<span class="absolute right-14 top-3 z-10 px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-extrabold tracking-wide" style="transform:rotate(6deg);">ĐÃ DÙNG</span>' : ''}
+            <div class="flex-1 min-w-0 p-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-11 h-11 shrink-0 rounded-2xl ${c.kind === 'penalty' ? 'bg-rose-50 border border-rose-200' : 'bg-amber-50 border border-amber-200'} flex items-center justify-center text-[22px] shadow-sm">${esc(c.icon || '🎟️')}</span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm sm:text-[15px] leading-snug text-slate-800 break-words">${esc(c.name)}</div>
+                  <div class="flex flex-wrap items-center gap-1 mt-1">
+                    ${kindBadge}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-[10px] font-extrabold">${c.creator === 'mango' ? '🥭 Mango tạo' : '🌵 Xí Quách tạo'}</span>
+                  </div>
+                </div>
+              </div>
+              ${String(c.desc || '').trim() ? `<div class="mt-2 text-xs text-slate-500 break-words whitespace-pre-wrap">${esc(c.desc)}</div>` : ''}
+            </div>
+            <div class="shrink-0 w-[118px] border-l-2 border-dashed ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 text-center">
+              ${String(c.cost || '').trim() ? `<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Chi phí</div><div class="text-[11px] font-extrabold text-rose-500 leading-tight break-words">${esc(c.cost)}</div>` : '<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Miễn phí</div>'}
+              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-0.5">${actions}</div>
+              ${mine ? `<button type="button" data-action="coupon-delete" data-id="${c.id}" title="Xóa phiếu" class="w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+      return `
+        <div id="bondWheelCard" class="card overflow-hidden">
+          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#f9a8d4,#fbbf24);">
+            <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">🎡 Vòng quay Phạt / Thưởng</div>
+            <div class="text-[11px] text-white/85 font-medium">Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!</div>
+          </div>
+          <div class="p-4 flex flex-col items-center gap-3 overflow-x-hidden" style="background:#fff7fa;">
+            <div class="relative w-56 h-56 max-w-full">
+              <div class="absolute -top-1 left-1/2 -translate-x-1/2 z-20" style="width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
+              <div id="bondWheel" class="absolute inset-0 rounded-full border-4 border-white shadow-xl" style="background:conic-gradient(from -22.5deg, ${gradStops});transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);">
+                ${wheelLabels}
+              </div>
+              <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[68px] h-[68px] rounded-full bg-white border-4 border-pink-200 shadow-lg text-pink-600 text-[11px] font-extrabold leading-tight transition active:scale-95">QUAY<br>NGAY</button>
+            </div>
+            ${wheelResult ? `<div class="w-full max-w-sm text-center rounded-2xl border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'} px-4 py-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider ${wheelResult.kind === 'penalty' ? 'text-rose-500' : 'text-emerald-600'}">${wheelResult.kind === 'penalty' ? '😈 Hình phạt dễ thương' : '🎁 Phần thưởng'}</div>
+              <div class="font-extrabold text-sm sm:text-base text-slate-800 mt-0.5">${esc(wheelResult.text)}</div>
+            </div>` : ''}
+            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(135deg,#ec4899,#f59e0b);">🎡 Quay ngay</button>
+          </div>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3.5 ${myLocked ? 'bg-rose-500 text-white' : 'bg-rose-50 border-b border-rose-100'}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-cute font-bold text-base ${myLocked ? 'text-white' : 'text-rose-600'}">🔗 Chuỗi gắn kết — lần mất chuỗi</div>
+              ${myWho && !myLocked ? `<button type="button" data-action="loss-report" class="min-h-[36px] px-3 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold shadow-sm transition active:scale-95">💔 Báo mất chuỗi</button>` : ''}
+            </div>
+            <div class="mt-1 text-[11px] ${myLocked ? 'text-white/90' : 'text-slate-500'}">Mất đủ 5/5 lần, chuỗi sẽ bị khóa. Muốn mở lại, phải Đáp ứng &amp; Khôi phục bằng một phiếu do người kia tạo.</div>
+          </div>
+          <div class="px-4 py-3 space-y-1 ${myLocked ? 'bg-rose-50' : 'bg-white'}">
+            ${lossRow('xiquach')}
+            ${lossRow('mango')}
+            ${myLocked ? `<div class="mt-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold px-3 py-2.5 text-center shadow-sm">🔒 Chuỗi của bạn đang bị khóa (5/5) — hãy bấm “✓ Đáp ứng &amp; Khôi phục” trên một phiếu của người kia ở dưới nhé!</div>` : ''}
+            ${!myWho ? '<div class="mt-1 text-[11px] font-bold text-slate-400">Đăng nhập để ghi nhận lần mất chuỗi của riêng bạn.</div>' : ''}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <div class="font-cute font-bold text-base sm:text-lg theme-text">🎟️ Phiếu Quyền Lực</div>
+          <button type="button" data-action="coupon-create" class="min-h-[40px] px-3.5 rounded-full text-white text-xs font-extrabold shadow-sm transition active:scale-95 flex items-center gap-1" style="background:linear-gradient(135deg,#ec4899,#f59e0b);"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>+ Tạo phiếu</span></button>
+        </div>
+        <div id="bondCouponsWrap" class="space-y-2.5">${couponsHtml}</div>`;
+    }
+    function bondingCapsuleHtml(b, myWho) {
+      const sorted = [...b.capsules].sort((a, b2) => (a.unlockAt || 0) - (b2.unlockAt || 0));
+      const fmtDT = (ms) => { try { return new Date(ms).toLocaleString('vi-VN', { hour12: false }); } catch (e) { return ''; } };
+      const durLabel = (d) => d === 30 ? 'Niêm phong 30 ngày' : d === 180 ? 'Niêm phong 6 tháng' : d === 365 ? 'Niêm phong 1 năm' : `Niêm phong ${d} ngày`;
+      const cards = sorted.length === 0 ? `
+            <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-indigo-200 rounded-2xl bg-white/70">Chưa có lá thư nào. Hãy viết một điều ước gửi tương lai nhé! 💌</div>` : sorted.map(c => {
+        const isOpen = Number(c.unlockAt || 0) <= Date.now();
+        const mine = !!myWho && c.sender === myWho;
+        return `
+            <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-4 relative overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:linear-gradient(180deg,#a5b4fc,#f9a8d4);"></div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold">${c.sender === 'mango' ? '🥭 Mango gửi' : c.sender === 'xiquach' ? '🌵 Xí Quách gửi' : '💌 Lá thư'}</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-500 text-[10px] font-extrabold">⏳ ${esc(durLabel(Number(c.days) || 30))}</span>
+                ${isOpen ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">🔓 Đã mở khóa</span>' : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-700 text-[10px] font-extrabold">🔒 Đang niêm phong</span>'}
+                ${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" class="ml-auto w-8 h-8 rounded-full flex items-center justify-center bg-slate-50 hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 font-semibold">
+                <span>📭 Gửi lúc: ${esc(fmtDT(c.createdAt))}</span>
+                <span>🔓 Mở lúc: ${esc(fmtDT(c.unlockAt))}</span>
+              </div>
+              <div class="mt-2 text-center">
+                ${isOpen ? '<span class="text-sm font-extrabold text-emerald-600">🎉 Đã tới ngày mở thư!</span>' : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold tabular-nums">⏳ Còn lại <span data-capsule-unlock="${c.unlockAt}">${esc(capsuleCountdownText(Number(c.unlockAt) - Date.now()))}</span></span>`}
+              </div>
+              <div class="mt-3 rounded-xl ${isOpen ? 'bg-emerald-50/70 border border-emerald-100' : 'bg-slate-50 border border-slate-200'} px-3.5 py-3">
+                ${isOpen
+                  ? `<div class="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words">${esc(c.text)}</div>`
+                  : `<div class="text-sm leading-relaxed text-slate-500 whitespace-pre-wrap break-words select-none" style="filter:blur(6px);">${esc(c.text)}</div><div class="mt-1.5 text-[11px] font-bold text-slate-400">🔒 Nội dung mờ dần cho tới ngày mở khóa — hồi hộp chờ nhé!</div>`}
+              </div>
+            </div>`;
+      }).join('');
+      return `
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#818cf8,#e879f9);">
+            <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">⏳ Hộp Thời Gian</div>
+            <div class="text-[11px] text-white/85 font-medium">Viết một điều ước hay lời nhắn gửi tương lai, niêm phong lại và chờ ngày mở ra bất ngờ.</div>
+          </div>
+          <form id="formCapsule" class="p-4 space-y-3 bg-indigo-50/60 border-b border-indigo-100">
+            <textarea name="capsuleText" rows="3" maxlength="500" required placeholder="💌 Viết lời nhắn gửi tương lai của 2 đứa..." class="w-full px-3.5 py-2.5 rounded-2xl border border-indigo-200 bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+              <select name="capsuleDays" class="px-3 py-2 rounded-full border border-indigo-200 bg-white text-xs font-extrabold text-indigo-700">
+                <option value="30">⏳ Niêm phong 30 ngày</option>
+                <option value="180">⏳ Niêm phong 6 tháng</option>
+                <option value="365">⏳ Niêm phong 1 năm</option>
+              </select>
+              <button type="submit" class="min-h-[40px] px-4 rounded-full text-white text-xs font-extrabold shadow-sm transition active:scale-95" style="background:linear-gradient(135deg,#6366f1,#ec4899);">🔒 Niêm phong lá thư</button>
+            </div>
+            <div class="text-[11px] text-slate-500">Nội dung sẽ bị làm mờ tới đúng ngày mở khóa — chỉ người gửi mới xem trước được ở bản thân mình sau khi mở.</div>
+          </form>
+          <div class="p-3 sm:p-4 space-y-2.5" style="background:#f5f3ff;">${cards}</div>
+        </div>`;
+    }
+    function bondingChillHtml(b, myWho) {
+      const kindMeta = {
+        movie: { icon: '🎬', label: 'Phim', cls: 'bg-indigo-100 border-indigo-200 text-indigo-700' },
+        music: { icon: '🎵', label: 'Bài hát', cls: 'bg-pink-100 border-pink-200 text-pink-700' },
+        cafe: { icon: '☕', label: 'Quán cà phê', cls: 'bg-amber-100 border-amber-200 text-amber-700' }
+      };
+      const shown = b.chill.filter(x => chillFilter === 'ALL' || x.kind === chillFilter);
+      const picked = b.chill.find(x => x.id === chillPickId);
+      const filterPill = (v, label) => `<button type="button" data-action="chill-filter" data-filter="${v}" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold transition active:scale-95 ${chillFilter === v ? 'text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}" ${chillFilter === v ? 'style="background:linear-gradient(135deg,#818cf8,#ec4899);"' : ''}>${label}</button>`;
+      const cards = shown.length === 0 ? `
+            <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-slate-200 rounded-2xl bg-white/70">Chưa có mục nào ở nhóm này. Lưu một gợi ý đầu tiên ở form trên nhé! 🍿</div>` : shown.map(x => {
+        const km = kindMeta[x.kind] || kindMeta.movie;
+        const isPick = chillPickId === x.id;
+        const mine = !x.addedBy || (!!myWho && x.addedBy === myWho);
+        return `
+            <div class="flex items-center gap-3 bg-white rounded-2xl border shadow-sm p-3 ${isPick ? 'border-pink-300 ring-4 ring-pink-200/70' : 'border-slate-100'}">
+              <span class="w-11 h-11 shrink-0 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-[22px] shadow-sm">${km.icon}</span>
+              <div class="flex-1 min-w-0">
+                <div class="font-extrabold text-sm text-slate-800 break-words">${esc(x.name)}</div>
+                <div class="flex flex-wrap items-center gap-1 mt-1">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${km.cls}">${km.icon} ${km.label}</span>
+                  <span class="text-[10px] font-bold text-slate-400">${x.addedBy === 'mango' ? '🥭 Mango lưu' : x.addedBy === 'xiquach' ? '🌵 Xí Quách lưu' : ''}</span>
+                  ${isPick ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-extrabold">🎲 Gợi ý tối nay</span>' : ''}
+                </div>
+              </div>
+              ${mine ? `<button type="button" data-action="chill-delete" data-id="${x.id}" title="Xóa mục này" class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-slate-50 hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>`;
+      }).join('');
+      return `
+        <div id="bondChillWrap" class="card overflow-hidden">
+          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#38bdf8,#a78bfa);">
+            <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">🍿 Chill Corner</div>
+            <div class="text-[11px] text-white/85 font-medium">Phim muốn xem cùng nhau, bài hát gợi nhớ nhau, quán cà phê muốn ghé lần tới.</div>
+          </div>
+          <form id="formChill" class="p-4 space-y-3 bg-sky-50/70 border-b border-sky-100">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select name="chillKind" class="px-3 py-2.5 rounded-full border border-sky-200 bg-white text-xs font-extrabold text-sky-700 shrink-0">
+                <option value="movie">🎬 Phim</option>
+                <option value="music">🎵 Bài hát</option>
+                <option value="cafe">☕ Quán cà phê</option>
+              </select>
+              <input name="chillName" required maxlength="100" placeholder="Tên phim / bài hát / quán cà phê..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-full border border-sky-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+              <button type="submit" class="min-h-[42px] px-4 rounded-full text-white text-xs font-extrabold shadow-sm transition active:scale-95 shrink-0" style="background:linear-gradient(135deg,#0ea5e9,#8b5cf6);">💾 Lưu lại</button>
+            </div>
+          </form>
+          <div class="p-3 sm:p-4 space-y-3" style="background:#f0f9ff;">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${filterPill('ALL', 'Tất cả')}
+              ${filterPill('movie', '🎬 Phim')}
+              ${filterPill('music', '🎵 Bài hát')}
+              ${filterPill('cafe', '☕ Quán cà phê')}
+              <button type="button" data-action="chill-random" class="ml-auto min-h-[36px] px-3.5 rounded-full text-white text-[11px] font-extrabold shadow-sm transition active:scale-95 flex items-center gap-1" style="background:linear-gradient(135deg,#ec4899,#f59e0b);">🎲 Chọn ngẫu nhiên</button>
+            </div>
+            ${picked ? `
+            <div id="chillPickCard" class="rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50 to-amber-50 px-4 py-3 text-center shadow-sm">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-pink-500">🎲 Gợi ý cho buổi tối cùng rảnh</div>
+              <div class="font-cute font-extrabold text-lg text-slate-800 mt-0.5 break-words">${esc(picked.name)}</div>
+              <div class="text-[11px] font-bold text-slate-500">${(kindMeta[picked.kind] || kindMeta.movie).icon} ${(kindMeta[picked.kind] || kindMeta.movie).label}</div>
+            </div>` : ''}
+            <div class="space-y-2.5">${cards}</div>
+          </div>
+        </div>`;
+    }
+    function renderBondingView() {
+      const b = ensureBonding();
+      const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+      const subBtn = (v, label) => `<button type="button" data-action="bonding-sub" data-sub="${v}" class="flex-1 min-h-[42px] px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition active:scale-[0.98] ${bondingSub === v ? 'text-white shadow-md' : 'bg-white/70 border border-pink-100 text-slate-600'}" ${bondingSub === v ? 'style="background:linear-gradient(135deg,#ec4899,#f59e0b);"' : ''}>${label}</button>`;
+      return `
+      <div class="space-y-4 max-w-3xl mx-auto overflow-x-hidden">
+        <section class="card overflow-hidden">
+          <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-cute font-bold text-2xl sm:text-3xl tracking-tight">💖 GÓC GẮN KẾT</h2>
+              <p class="text-xs sm:text-sm text-white/90 italic font-medium mt-0.5">Nơi 2 đứa đổi quà nho nhỏ, gửi thư cho tương lai và hẹn nhau những buổi chill thật xịn 💕</p>
+            </div>
+            <div class="text-4xl leading-none animate-pulse">💌</div>
+          </div>
+          <div class="p-3 sm:p-4 flex items-center gap-2 bg-rose-50/70 border-b border-rose-100 overflow-x-hidden">
+            ${subBtn('coupons', '🎟️ Phiếu Quyền Lực')}
+            ${subBtn('capsule', '⏳ Hộp Thời Gian')}
+            ${subBtn('chill', '🍿 Chill Corner')}
+          </div>
+        </section>
+        ${bondingSub === 'capsule' ? bondingCapsuleHtml(b, myWho) : (bondingSub === 'chill' ? bondingChillHtml(b, myWho) : bondingCouponsHtml(b, myWho))}
+      </div>`;
+    }
+    function bindBondingEvents() {
+      const capForm = document.getElementById('formCapsule');
+      if (capForm) {
+        capForm.addEventListener(saveEditEvent, (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const text = String(fd.get('capsuleText') || '').trim();
+          if (!text) { showToast('Hãy viết vài dòng cho lá thư tương lai nhé!', '💌'); return; }
+          const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+          if (!myWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách để niêm phong thư!', '🔒'); return; }
+          const days = [30, 180, 365].includes(Number(fd.get('capsuleDays'))) ? Number(fd.get('capsuleDays')) : 30;
+          const now = Date.now();
+          ensureBonding().capsules.unshift({
+            id: uid('cap'),
+            sender: myWho,
+            text,
+            days,
+            createdAt: now,
+            unlockAt: now + days * 86400000
+          });
+          saveState(); render();
+          playSfx('approveHalf');
+          showToast('⏳ Đã niêm phong lá thư vào Hộp Thời Gian!', '⏳');
+        });
+      }
+      const chillForm = document.getElementById('formChill');
+      if (chillForm) {
+        chillForm.addEventListener(saveEditEvent, (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const name = String(fd.get('chillName') || '').trim();
+          if (!name) return;
+          const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
+          const kind = ['movie', 'music', 'cafe'].includes(String(fd.get('chillKind'))) ? String(fd.get('chillKind')) : 'movie';
+          ensureBonding().chill.unshift({
+            id: uid('ch'),
+            kind,
+            name,
+            addedBy: myWho,
+            createdAt: Date.now()
+          });
+          saveState(); render();
+          playSfx('chat');
+          showToast('🍿 Đã lưu vào Chill Corner!', '🍿');
+        });
+      }
+    }
+    function bondingTick() {
+      const els = document.querySelectorAll('[data-capsule-unlock]');
+      if (!els.length) return;
+      const now = Date.now();
+      let needRender = false;
+      els.forEach(el => {
+        const unlockAt = Number(el.dataset.capsuleUnlock) || 0;
+        if (unlockAt - now <= 0) {
+          if (el.dataset.capsuleState !== 'open') { el.dataset.capsuleState = 'open'; needRender = true; }
+          return;
+        }
+        el.textContent = capsuleCountdownText(unlockAt - now);
+      });
+      if (needRender) render();
+    }
+    setInterval(bondingTick, 1000);
 
     // RENDER COUPLE COMPARISON VIEW
     function renderCoupleView() {
@@ -7256,6 +7859,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         root.innerHTML = renderPhotosView();
       } else if (tab === 'locket') {
         root.innerHTML = renderLocketView();
+      } else if (tab === 'bonding') {
+        root.innerHTML = renderBondingView();
       } else if (tab === 'chat') {
         root.innerHTML = renderChatView();
       } else {
@@ -7267,6 +7872,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (state.ui.activeTab === 'locket') bindLocketEvents();
       syncNavNicknames();
       if (state.ui.activeTab === 'chat') bindChatEvents();
+      if (state.ui.activeTab === 'bonding') bindBondingEvents();
       if (window.lucide) lucide.createIcons();
 
     }
@@ -8608,6 +9214,33 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               if (t.done) celebrateTodoDone(userKey, t);
               else showToast(`Đã chuyển trạng thái: ${t.status}`, '📋');
             }
+          } else if (action === 'bonding-sub') {
+            bondingSub = el.dataset.sub || 'coupons';
+            render();
+          } else if (action === 'bonding-spin') {
+            spinBondingWheel();
+          } else if (action === 'coupon-create') {
+            openCouponModal();
+          } else if (action === 'coupon-use') {
+            useCoupon(el.dataset.id, 'use');
+          } else if (action === 'coupon-restore') {
+            useCoupon(el.dataset.id, 'restore');
+          } else if (action === 'coupon-undo') {
+            undoCoupon(el.dataset.id);
+          } else if (action === 'coupon-delete') {
+            deleteCoupon(el.dataset.id);
+          } else if (action === 'loss-report') {
+            reportStreakLoss();
+          } else if (action === 'capsule-delete') {
+            deleteCapsule(el.dataset.id);
+          } else if (action === 'chill-filter') {
+            chillFilter = el.dataset.filter || 'ALL';
+            chillPickId = '';
+            render();
+          } else if (action === 'chill-random') {
+            pickRandomChill();
+          } else if (action === 'chill-delete') {
+            deleteChill(el.dataset.id);
           } else if (action === 'add-want') openWantModal(userKey);
           else if (action === 'edit-want') {
             const w = state.users[userKey].wants.find(x => x.id === el.dataset.id);
@@ -10025,6 +10658,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       ['xiquach', 'mango'].forEach(w => { if (ensureUserWeeks(state.users[w])) weeksMigrated = true; });
       if (weeksMigrated) saveState();
     } catch (e) {}
+    try { if (!state.bonding) { ensureBonding(); saveState(); } } catch (e) {}
     bindSfxToggleButtons();
     maybePlayBirthdaySfx();
     initPrivacyLockEvents();
