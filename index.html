@@ -700,7 +700,11 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
 
 </style>
 
-</head>
+    <style>
+      .bond-wheel-frame{width:260px;height:260px;max-width:100%;}
+      @media(min-width:640px){.bond-wheel-frame{width:290px;height:290px;}}
+    </style>
+  </head>
 <body class="min-h-screen pb-14">
 
   <!-- TOP NAVIGATION (Card-style matching reference mockup) -->
@@ -4206,7 +4210,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       { text: '🍮 Mua một món tráng miệng', short: 'Tráng miệng', kind: 'reward' },
       { text: '🧺 Rửa bát sau bữa tối', short: 'Rửa bát', kind: 'penalty' },
       { text: '💌 Viết một lời nhắn ngọt ngào', short: 'Thư ngọt', kind: 'reward' },
-      { text: '🙈 Không dùng điện thoại 15 phút', short: 'No điện thoại', kind: 'penalty' }
+      { text: '🙈 Không dùng điện thoại 15 phút', short: 'Không dùng ĐT', kind: 'penalty' }
     ];
     const BOND_WHEEL_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#8b5cf6', '#ec4899', '#f43f5e'];
     const BOND_WHEEL_LABEL_COLORS = ['#ffffff', '#ffffff', '#713f12', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
@@ -4485,14 +4489,21 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
     function bondingCouponsHtml(b, myWho) {
       const seg = 360 / BOND_WHEEL_ITEMS.length;
-      const gradStops = BOND_WHEEL_COLORS.map((c, i) => `${c} ${i * seg}deg ${(i + 1) * seg - 1.5}deg, #ffffff ${(i + 1) * seg - 1.5}deg ${(i + 1) * seg}deg`).join(', ');
-      const wheelLabels = BOND_WHEEL_ITEMS.map((it, i) => {
+      const wedgePath = (i) => {
+        const a0 = (-90 + i * seg) * Math.PI / 180;
+        const a1 = (-90 + (i + 1) * seg) * Math.PI / 180;
+        const R = 148;
+        const x0 = 150 + R * Math.cos(a0), y0 = 150 + R * Math.sin(a0);
+        const x1 = 150 + R * Math.cos(a1), y1 = 150 + R * Math.sin(a1);
+        return `M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
+      };
+      const wheelSvgInner = BOND_WHEEL_ITEMS.map((it, i) => {
         const ang = i * seg + seg / 2;
-        const flip = ang > 90 && ang < 270;
-        return `
-                <div class="absolute inset-0 pointer-events-none" style="transform:rotate(${ang}deg);">
-                  <span class="absolute left-1/2 text-[11px] font-extrabold whitespace-nowrap pointer-events-none" style="top:12px;font-size:11px;line-height:1.1;transform:translateX(-50%)${flip ? ' rotate(180deg)' : ''};color:${BOND_WHEEL_LABEL_COLORS[i]};text-shadow:0 1px 3px rgba(0,0,0,.45);">${esc(it.short)}</span>
-                </div>`;
+        const rad = ang * Math.PI / 180;
+        const tx = 150 + 102 * Math.sin(rad);
+        const ty = 150 - 102 * Math.cos(rad);
+        const rot = (ang > 90 && ang < 270) ? ang - 180 : ang;
+        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="800" fill="${BOND_WHEEL_LABEL_COLORS[i]}">${esc(it.short)}</text>`;
       }).join('');
       const lossRow = (w) => {
         const n = Number(b.losses[w] || 0);
@@ -4559,28 +4570,26 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="text-[11px] text-white/85 font-medium">Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!</div>
           </div>
           <div class="p-4 flex flex-col items-center gap-3 overflow-x-hidden" style="background:#fff7fa;">
-            <div class="relative" style="width:224px;height:224px;max-width:100%;">
-              <div class="absolute -top-1 left-1/2 -translate-x-1/2 z-20" style="width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
-              <div id="bondWheel" class="absolute inset-0 rounded-full border-4 border-white shadow-xl" style="background:conic-gradient(from -22.5deg, ${gradStops});transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);">
-                ${wheelLabels}
-              </div>
-              <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[60px] h-[60px] rounded-full bg-white border-4 border-pink-200 shadow-lg text-pink-600 text-[10px] font-extrabold leading-tight transition active:scale-95" style="width:60px;height:60px;">QUAY<br>NGAY</button>
+            <div class="relative mx-auto my-4 bond-wheel-frame">
+              <div class="absolute left-1/2 -translate-x-1/2 z-20" style="top:-4px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
+              <svg id="bondWheel" class="rounded-full shadow-xl" viewBox="0 0 300 300" style="width:100%;height:100%;display:block;border-radius:50%;overflow:hidden;transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);transform-origin:50% 50%;">${wheelSvgInner}</svg>
+              <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-16 h-16 rounded-full bg-white shadow-md flex items-center justify-center text-center text-[10px] font-black leading-tight text-pink-600 border-4 border-pink-200 transition active:scale-95" style="width:64px;height:64px;font-size:10px;font-weight:900;">QUAY<br>NGAY</button>
             </div>
-            ${wheelResult ? `<div class="w-full max-w-sm text-center rounded-2xl border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'} px-4 py-3">
+            ${wheelResult ? `<div class="mt-4 w-full rounded-2xl p-4 text-center border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'}">
               <div class="text-[10px] font-extrabold uppercase tracking-wider ${wheelResult.kind === 'penalty' ? 'text-rose-500' : 'text-emerald-600'}">${wheelResult.kind === 'penalty' ? '😈 Hình phạt dễ thương' : '🎁 Phần thưởng'}</div>
               <div class="font-extrabold text-sm sm:text-base text-slate-800 mt-0.5">${esc(wheelResult.text)}</div>
             </div>` : ''}
-            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(135deg,#ec4899,#f59e0b);">🎡 Quay ngay</button>
+            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 py-2.5 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(135deg,#ec4899,#f59e0b);white-space:nowrap;">🎡 Quay ngay</button>
           </div>
         </div>
 
         <div class="card overflow-hidden">
-          <div class="px-4 py-3.5 ${myLocked ? 'bg-rose-500 text-white' : 'bg-rose-50 border-b border-rose-100'}">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 w-full overflow-hidden ${myLocked ? 'bg-rose-500 text-white' : 'bg-rose-50 border-b border-rose-100'}">
+            <div class="min-w-0">
               <div class="font-cute font-bold text-base ${myLocked ? 'text-white' : 'text-rose-600'}">🔗 Chuỗi gắn kết — lần mất chuỗi</div>
-              ${myWho && !myLocked ? `<button type="button" data-action="loss-report" class="min-h-[36px] px-3 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold shadow-sm transition active:scale-95">💔 Báo mất chuỗi</button>` : ''}
+              <div class="mt-1 text-[11px] ${myLocked ? 'text-white/90' : 'text-slate-500'}">Mất đủ 5/5 lần, chuỗi sẽ bị khóa. Muốn mở lại, phải Đáp ứng &amp; Khôi phục bằng một phiếu do người kia tạo.</div>
             </div>
-            <div class="mt-1 text-[11px] ${myLocked ? 'text-white/90' : 'text-slate-500'}">Mất đủ 5/5 lần, chuỗi sẽ bị khóa. Muốn mở lại, phải Đáp ứng &amp; Khôi phục bằng một phiếu do người kia tạo.</div>
+            ${myWho && !myLocked ? `<button type="button" data-action="loss-report" class="min-h-[36px] px-3 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold shadow-sm transition active:scale-95 whitespace-nowrap shrink-0" style="white-space:nowrap;flex-shrink:0;">💔 Báo mất chuỗi</button>` : ''}
           </div>
           <div class="px-4 py-3 space-y-1 ${myLocked ? 'bg-rose-50' : 'bg-white'}">
             ${lossRow('xiquach')}
