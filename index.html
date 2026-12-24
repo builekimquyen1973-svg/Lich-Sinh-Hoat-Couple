@@ -940,7 +940,26 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         approveFull: function () { playTone(523, 0, 0.42, 'sine', 0.65); playTone(659, 0.06, 0.40, 'sine', 0.65); playTone(988, 0.12, 0.36, 'sine', 0.75); },
         chat: function () { playTone(698, 0, 0.09, 'sine', 0.75); playTone(1046, 0.09, 0.13, 'sine', 0.8); },
         randomSpin: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { playTone(f, i * 0.08, 0.2, 'triangle', 0.85); }); },
-        repeatWeek: function () { playTone(440, 0, 0.08, 'sine', 0.7); playTone(659, 0.07, 0.15, 'sine', 0.8); }
+        repeatWeek: function () { playTone(440, 0, 0.08, 'sine', 0.7); playTone(659, 0.07, 0.15, 'sine', 0.8); },
+        goldBuy: function () {
+          // Metallic clink: two strikes of bright inharmonic partials (gold bars touching)
+          [0, 0.09].forEach(function (off, idx) {
+            var g = idx === 0 ? 0.9 : 0.65;
+            playTone(2093, off, 0.28, 'sine', 0.55 * g);
+            playTone(2637, off, 0.22, 'sine', 0.4 * g);
+            playTone(3136, off, 0.18, 'triangle', 0.35 * g);
+            playTone(4186, off, 0.12, 'sine', 0.22 * g);
+            playTone(1046, off, 0.1, 'triangle', 0.3 * g);
+          });
+        },
+        goldSell: function () {
+          // Cash-register cha-ching: quick rising blips then a bright profit ding (~0.55s)
+          playTone(988, 0, 0.07, 'square', 0.28);
+          playTone(1318, 0.05, 0.07, 'square', 0.28);
+          playTone(1568, 0.1, 0.08, 'square', 0.3);
+          playTone(2093, 0.17, 0.38, 'sine', 0.9);
+          playTone(2637, 0.17, 0.3, 'triangle', 0.35);
+        }
       };
 
       return {
@@ -3062,6 +3081,25 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function playSfx(name) {
       try { if (window.CoupleSFX) window.CoupleSFX.play(name); } catch (e) {}
     }
+    // Fire MP3s sit next to index.html in the repo root; both respect the app mute state.
+    const AUDIO_PATHS = {
+      fireWhoosh: 'djartmusic-short-fire-whoosh_1-317280.mp3',
+      fireCrackle: 'soundreality-fire-crackling-sound-499636.mp3'
+    };
+    const _audioEls = {};
+    function playFireMp3(key, volume) {
+      try {
+        if (window.CoupleSFX && window.CoupleSFX.isMuted()) return;
+        let a = _audioEls[key];
+        if (!a) { a = new Audio(AUDIO_PATHS[key]); a.preload = 'auto'; _audioEls[key] = a; }
+        a.volume = volume;
+        try { a.currentTime = 0; } catch (e) {}
+        const pr = a.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (e) {}
+    }
+    function playFireWhoosh() { playFireMp3('fireWhoosh', 0.45); }
+    function playFireCrackle() { playFireMp3('fireCrackle', 0.35); }
     function syncSfxToggleButtons() {
       const muted = !!(window.CoupleSFX && window.CoupleSFX.isMuted());
       document.querySelectorAll('.btn-sfx-toggle').forEach(btn => {
@@ -3356,6 +3394,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (!streakData.readyByDate[todayIso]) streakData.readyByDate[todayIso] = { xiquach: false, mango: false };
       const dayObj = streakData.readyByDate[todayIso];
       if (streakData.lastLitDate === todayIso) {
+        playFireCrackle();
         showToast('Hôm nay 2 đứa đã thắp sáng chuỗi rồi! 🔥', '🔥');
         return;
       }
@@ -3375,6 +3414,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         streakData.history[todayIso] = true;
         saveStreakData();
         render();
+        playFireWhoosh();
         playStreakChime();
         showToast('✨ Hôm nay đã thắp sáng! Hẹn nhau ngày mai nhé', '🔥');
       } else if (dayObj[who]) {
@@ -3386,6 +3426,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const todayIso = getVNTodayIso();
       syncStreakExpiry(todayIso);
       if (streakData.lastLitDate === todayIso) {
+        playFireCrackle();
         showToast('Hôm nay đã thắp sáng chuỗi rồi! 🔥', '🔥');
         return;
       }
@@ -3401,6 +3442,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       streakData.history[todayIso] = true;
       saveStreakData();
       render();
+      playFireWhoosh();
       showToast(`🔥 Đã thắp sáng chuỗi ngày thứ ${streakData.current}!`, '🔥');
     }
     // Firebase báo tài khoản đang đăng nhập -> vẽ lại để khóa nút thắp của người còn lại
@@ -8198,6 +8240,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         } else {
           gold.entries.unshift(rec);
           showToast(isSell ? `Đã bán ${fmtChi(chi)}` : `Đã thêm ${fmtChi(chi)} vào hũ vàng!`, isSell ? '💸' : '🥇');
+          playSfx(isSell ? 'goldSell' : 'goldBuy');
         }
         saveState(); closeModal(); render();
       });
