@@ -1151,13 +1151,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               if (e.id === 'ae_anniv' && String(e.title || '').includes('28/05/2024')) e.title = 'Kỷ niệm yêu nhau 💕';
             });
             if (parsed.users.xiquach && typeof parsed.users.xiquach.subtitle === 'string') {
-              parsed.users.xiquach.subtitle = parsed.users.xiquach.subtitle.replace(/•/g, '✦');
+              parsed.users.xiquach.subtitle = parsed.users.xiquach.subtitle.replace(/•/g, '—');
               if (parsed.users.xiquach.subtitle.includes('Cập nhật theo tuần')) {
                 parsed.users.xiquach.subtitle = 'Sống hết mình, yêu thương mỗi ngày ✨';
               }
             }
             if (parsed.users.mango && typeof parsed.users.mango.subtitle === 'string') {
-              parsed.users.mango.subtitle = parsed.users.mango.subtitle.replace(/•/g, '✦');
+              parsed.users.mango.subtitle = parsed.users.mango.subtitle.replace(/•/g, '—');
               if (parsed.users.mango.subtitle.includes('Cập nhật theo tuần')) {
                 parsed.users.mango.subtitle = 'Mỗi ngày trôi qua đều là một niềm vui nhỏ 🥭';
               }
@@ -2032,7 +2032,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                       dayMilestones.length > 0 ? 'cal-milestone' : ''
                     ].join(' ');
                     return `
-                      <div class="${cls}" data-action="open-day" data-user="${userKey}" data-date="${iso}" tabindex="0" role="button" aria-label="${esc([fmtDateVN(iso), ...dayMilestones.map(v => v.title), ...dayAnnual.map(v => v.title)].join(' · '))}" ${isToday ? 'aria-current="date"' : ''}>
+                      <div class="${cls}" data-action="open-day" data-user="${userKey}" data-date="${iso}" tabindex="0" role="button" aria-label="${esc([fmtDateVN(iso), ...dayMilestones.map(v => v.title), ...dayAnnual.map(v => v.title)].join(' — '))}" ${isToday ? 'aria-current="date"' : ''}>
                         ${hasNye ? '<span class="nye-fw nye-fw-1"></span><span class="nye-fw nye-fw-2"></span>' : (hasTet ? MAI_TREE_SVG + '<span class="mai-petal mai-p1">🌼</span><span class="mai-petal mai-p2">🌼</span><span class="mai-petal mai-p3">🌼</span><span class="mai-petal mai-p4">💛</span>' : '')}
                         <div class="relative z-10 flex items-center justify-between gap-1">
                           <span class="inline-flex items-center gap-0.5">
@@ -2559,7 +2559,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div class="flex items-start justify-between gap-3">
                   <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider opacity-70">Số dư hiện tại</div>
-                    <div class="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight mt-0.5">${piggyMaskSensitive ? '••••••' : fmtVND(pbBalance)}</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight mt-0.5">${piggyMaskSensitive ? '***' : fmtVND(pbBalance)}</div>
                   </div>
                   <div class="w-12 h-12 rounded-2xl bg-white border theme-border flex items-center justify-center text-2xl shadow-sm shrink-0">
                     ${pbPct >= 100 && pbTarget > 0 ? '🥳' : '🐷'}
@@ -2615,8 +2615,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   `).join('')}
                 </div>
                 <div class="flex items-center gap-2 text-[10px] font-bold">
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${piggyMaskSensitive ? '••••••' : '+' + fmtVNDShort(pbTotalIn)}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${piggyMaskSensitive ? '••••••' : '-' + fmtVNDShort(pbTotalOut)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${piggyMaskSensitive ? '***' : '+' + fmtVNDShort(pbTotalIn)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${piggyMaskSensitive ? '***' : '-' + fmtVNDShort(pbTotalOut)}</span>
                 </div>
               </div>
               <div class="border theme-border rounded-2xl overflow-hidden bg-white max-h-[270px] overflow-y-auto divide-y divide-black/5">
@@ -2642,7 +2642,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                       <div class="flex items-center gap-1 shrink-0 pt-0.5">
                         ${!maskedTx && tx.receipt ? `<button type="button" data-action="piggy-receipt-view" data-user="${userKey}" data-id="${tx.id}" class="shrink-0 mr-1" title="Xem hoá đơn/chuyển khoản"><img src="${tx.receipt}" class="w-11 h-11 rounded-xl object-cover border shadow-sm" alt="Hoá đơn" /></button>` : ''}
                         <span class="text-xs sm:text-sm font-extrabold mr-1 ${isOut ? 'text-rose-600' : 'text-emerald-600'}">
-                          ${maskedTx ? '••••••' : (isOut ? '-' : '+') + fmtVND(tx.amount)}
+                          ${maskedTx ? '***' : (isOut ? '-' : '+') + fmtVND(tx.amount)}
                         </span>
                         ${piggyIsOwnerView ? `<button type="button" data-action="piggy-hide" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 ${tx.hidden ? 'text-pink-500' : 'opacity-50 hover:opacity-100 text-slate-500'}" title="${tx.hidden ? 'Hiện lại cho đối phương thấy' : 'Ẩn riêng tư (đối phương không thấy số tiền/nội dung)'}">${tx.hidden ? '🙈' : '👁️'}</button>` : ''}
                         <button type="button" data-action="piggy-edit" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 opacity-60 hover:opacity-100 ${maskedTx ? 'hidden' : ''}" title="Sửa chi tiết">
@@ -3320,7 +3320,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (dayIdx < 0) return key;
       let dn = '';
       try { const dw = getAutoWeekInfo(0).days[dayIdx]; if (dw) dn = dw.dayNum; } catch (e) {}
-      return `${DAY_LABELS_VN[dayIdx]} ${dn} · ${sessName}`.trim();
+      return `${DAY_LABELS_VN[dayIdx]} ${dn} — ${sessName}`.trim();
     }
     function freeSlotsThisWeek() {
       const aw = getAutoWeekInfo(Number(state.ui.weekOffset) || 0);
@@ -3475,7 +3475,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const whoLabel = (w) => (w === 'xiquach' ? '🌵 ' : '🥭 ') + esc(getNick(w));
       const listHtml = it.comments.length === 0
         ? '<div class="text-center text-xs opacity-60 italic py-4">Chưa có góp ý nào — ghi góp ý đầu tiên nhé!</div>'
-        : it.comments.map(c => `<div class="flex gap-2 items-start"><span class="shrink-0 w-7 h-7 rounded-full ${c.by === 'xiquach' ? 'bg-pink-100' : 'bg-amber-100'} flex items-center justify-center text-sm">${c.by === 'xiquach' ? '🌵' : '🥭'}</span><div class="min-w-0 bg-white border theme-border rounded-2xl rounded-tl-md px-3 py-2 flex-1"><div class="text-[10px] font-extrabold theme-text">${whoLabel(c.by)} <span class="opacity-50 font-bold">· ${esc(c.time || '')}</span></div><div class="text-sm break-words">${esc(c.text)}</div></div></div>`).join('');
+        : it.comments.map(c => `<div class="flex gap-2 items-start"><span class="shrink-0 w-7 h-7 rounded-full ${c.by === 'xiquach' ? 'bg-pink-100' : 'bg-amber-100'} flex items-center justify-center text-sm">${c.by === 'xiquach' ? '🌵' : '🥭'}</span><div class="min-w-0 bg-white border theme-border rounded-2xl rounded-tl-md px-3 py-2 flex-1"><div class="text-[10px] font-extrabold theme-text">${whoLabel(c.by)} <span class="opacity-50 font-bold">— ${esc(c.time || '')}</span></div><div class="text-sm break-words">${esc(c.text)}</div></div></div>`).join('');
       openModal(`
         <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
           <span>💬 Góp ý: ${esc(it.title)}</span>
@@ -3561,7 +3561,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <span class="inline-block px-2.5 py-1 rounded-full border text-[11px] font-extrabold ${cat.cls}">${esc(cat.label)}</span>
             <div class="font-cute font-extrabold text-xl leading-snug break-words">${esc(it.title)}</div>
             ${it.note ? `<div class="text-sm text-slate-500 break-words">${esc(it.note)}</div>` : ''}
-            <div class="text-[11px] font-bold text-slate-400">Người tạo kèo: ${it.owner === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(it.owner))}${it.scheduledSlot ? ' · 📅 ' + esc(slotLabelOf(it.scheduledSlot)) : ''}</div>
+            <div class="text-[11px] font-bold text-slate-400">Người tạo kèo: ${it.owner === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(it.owner))}${it.scheduledSlot ? ' — 📅 ' + esc(slotLabelOf(it.scheduledSlot)) : ''}</div>
             <div class="flex justify-center gap-3 pt-1">
               <button type="button" id="matchSkipBtn" class="h-12 px-5 rounded-full bg-white border border-slate-200 text-slate-600 text-sm font-extrabold shadow-sm transition active:scale-95">⏭️ Để sau</button>
               <button type="button" id="matchLikeBtn" class="h-12 px-6 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">❤️ Muốn đi</button>
@@ -3966,10 +3966,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               ? 'background:linear-gradient(90deg,#d1fae5,#ecfdf5); color:#047857; border:1px solid #a7f3d0;'
               : 'background:linear-gradient(90deg,#fff1f2,#fff7ed); color:#e11d48; border:1px solid #ffe4e6;';
             const captionText = litToday
-              ? `🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày${cur > 0 ? ` · ${getStreakNextTierText(cur)}` : ''}`
+              ? `🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày${cur > 0 ? ` — ${getStreakNextTierText(cur)}` : ''}`
               : (isBroken
-                ? `Chuỗi cũ ${prevCount} ngày đang chờ khôi phục${canRestore ? ` · hạn đến ${fmtDateVN(deadlineIso)}` : ''}`
-                : `${(xqChecked || mgChecked) ? 'Mới có 1 người Ready hôm nay' : 'Hôm nay chưa ai Ready'}${myWho ? ` · Bạn đang Ready với tư cách ${esc(getNick(myWho))}` : ''}${cur > 0 ? ` · ${esc(getStreakNextTierText(cur))}` : ''}`);
+                ? `Chuỗi cũ ${prevCount} ngày đang chờ khôi phục${canRestore ? ` — hạn đến ${fmtDateVN(deadlineIso)}` : ''}`
+                : `${(xqChecked || mgChecked) ? 'Mới có 1 người Ready hôm nay' : 'Hôm nay chưa ai Ready'}${myWho ? ` — Bạn đang Ready với tư cách ${esc(getNick(myWho))}` : ''}${cur > 0 ? ` — ${esc(getStreakNextTierText(cur))}` : ''}`);
             return `
               <div class="px-3 sm:px-4 py-3.5 border-b border-pink-100" style="background:#fff7fa;">
                 <div class="rounded-[28px] p-4 w-full mx-auto" style="background:linear-gradient(140deg,#fff1f5 0%,#ffffff 55%,#fff7ea 100%); border:1px solid #ffe0ec; box-shadow:0 12px 34px rgba(244,114,182,0.13); max-width:560px;">
@@ -3981,7 +3981,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     </div>
                     <div class="flex-1 min-w-0 space-y-1.5">
                       <div class="rounded-2xl px-3 py-2 text-center text-[12px] font-extrabold leading-snug" style="${statusStyle}">${esc(statusText)}</div>
-                      <div class="text-[11px] font-bold text-slate-500 leading-snug px-0.5" style="text-wrap:balance;"><span class="uppercase text-[9px] tracking-[0.14em] text-slate-400">ngày giữ lửa</span> · ${esc(st.name)} · <span style="color:#db2777;">${esc(st.code)}</span>${litToday ? ` · Kỷ lục: ${streakData.best || 0} ngày` : ''}</div>
+                      <div class="text-[11px] font-bold text-slate-500 leading-snug px-0.5" style="text-wrap:balance;"><span class="uppercase text-[9px] tracking-[0.14em] text-slate-400">ngày giữ lửa:</span> ${esc(st.name)} (<span style="color:#db2777;">${esc(st.code)}</span>)${litToday ? ` — Kỷ lục: ${streakData.best || 0} ngày` : ''}</div>
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-2 w-full mt-3">
@@ -4053,7 +4053,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             const chotItems = items.filter(it => !it.done && keoApprovalCount(it) >= 2 && it.scheduledSlot);
             const reminder = chotItems.length ? `<div class="px-3 sm:px-4 pt-3"><div class="rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-1.5" style="background:linear-gradient(90deg,#fff1f2,#fff7ed); border:1px solid #ffe4e6;">
               <span class="text-sm">🔔</span><span class="text-[11px] font-extrabold text-rose-600">KÈO ĐÃ CHỐT:</span>
-              ${chotItems.map(it => `<span class="px-2 py-1 rounded-full bg-white border border-pink-200 text-[11px] font-bold text-pink-700 shadow-sm">📌 ${esc(it.title)} · ${esc(slotLabelOf(it.scheduledSlot))}</span>`).join('')}
+              ${chotItems.map(it => `<span class="px-2 py-1 rounded-full bg-white border border-pink-200 text-[11px] font-bold text-pink-700 shadow-sm">📌 ${esc(it.title)} — ${esc(slotLabelOf(it.scheduledSlot))}</span>`).join('')}
             </div></div>` : '';
             let todayHtml = '';
             if (tIdx >= 0) {
@@ -4068,7 +4068,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 </div>`;
               }).join('');
               todayHtml = `<div class="px-3 sm:px-4 pt-3"><div class="rounded-3xl border border-pink-100 p-3.5" style="background:linear-gradient(140deg,#fff1f5,#ffffff 60%,#fff7ea);">
-                <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-cute font-extrabold text-base theme-text">📅 Hôm nay · ${DAY_LABELS_VN[tIdx]} ${aw0.days[tIdx].dayNum}</span><span class="text-[10px] font-bold text-pink-400">${esc(aw0.label || '')}</span></div>
+                <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-cute font-extrabold text-base theme-text">📅 Hôm nay: ${DAY_LABELS_VN[tIdx]} ${aw0.days[tIdx].dayNum}</span><span class="text-[10px] font-bold text-pink-400">${esc(aw0.label || '')}</span></div>
                 <div class="space-y-1.5">${sessRows}</div>
               </div></div>`;
             }
@@ -4151,7 +4151,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <div class="w-11 h-11 shrink-0 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-[22px]">${esc(iconOf(m))}</div>
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-extrabold leading-snug break-words">${esc(m.title)}</div>
-                <div class="text-[11px] font-bold text-slate-400">${m.ownerKey === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(m.ownerKey))} · ${esc(fmtDateVN(m.date))}</div>
+                <div class="text-[11px] font-bold text-slate-400">${m.ownerKey === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(m.ownerKey))} — ${esc(fmtDateVN(m.date))}</div>
               </div>
               <button type="button" data-milestone-unit="1" title="Đổi đơn vị đếm ngược" class="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap transition active:scale-95 ${isPast ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-pink-500 text-white shadow-sm'}">${esc(countLabel(m.date))}</button>
               <button type="button" data-milestone-del="${m.ownerKey}:${esc(m.id)}" title="Xóa cột mốc" class="w-8 h-8 shrink-0 rounded-full bg-rose-50 text-rose-500 text-xs font-extrabold flex items-center justify-center hover:bg-rose-100 transition active:scale-95">✕</button>
@@ -4201,7 +4201,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <label class="block text-[11px] font-extrabold text-slate-500 mb-1">Chọn buổi 💚 CÙNG RẢNH *</label>
                 ${free.length ? `<select name="keoSlot" required class="w-full px-3 py-2.5 rounded-xl border theme-border text-sm">${slotOptions}</select>` : `<div class="text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">Tuần này chưa có buổi cùng rảnh — hãy sửa lịch cá nhân thành trống trước nhé!</div><select name="keoSlot" class="hidden"><option value=""></option></select>`}
               </div>
-              <button type="submit" style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;" class="w-full h-11 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95">Tạo kèo · Đã duyệt 1/2 ✓</button>
+              <button type="submit" style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;" class="w-full h-11 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95">Tạo kèo — Đã duyệt 1/2 ✓</button>
             </form>` : `<div class="rounded-3xl border border-pink-100 bg-pink-50 p-4 text-center text-xs font-bold text-pink-600">Đăng nhập bằng tài khoản Mango hoặc Xí Quách để tạo kèo!</div>`;
           const cardHtml = (it) => {
             const cat = getKeoCat(it.category);
@@ -4511,7 +4511,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="font-cute font-bold text-2xl sm:text-3xl">🟢 SỰ KIỆN HÀNG NĂM</h2>
-              <p class="text-xs sm:text-sm text-white/90 mt-0.5">Lịch 12 tháng trực quan ✦ Tự động đồng bộ vào lịch của cả 🌵 ${esc(getNick('xiquach'))} và 🥭 ${esc(getNick('mango'))}</p>
+              <p class="text-xs sm:text-sm text-white/90 mt-0.5">Lịch 12 tháng trực quan — Tự động đồng bộ vào lịch của cả 🌵 ${esc(getNick('xiquach'))} và 🥭 ${esc(getNick('mango'))}</p>
             </div>
             <div class="flex items-center gap-2">
               <div class="flex items-center bg-white/20 rounded-xl p-1">
@@ -4706,7 +4706,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         <section class="card overflow-hidden">
           <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-cute font-bold text-2xl sm:text-3xl tracking-tight">📖 KỶ NIỆM PDF ✦ 🌵🥭</h2>
+              <h2 class="font-cute font-bold text-2xl sm:text-3xl tracking-tight">📖 KỶ NIỆM PDF 🌵🥭</h2>
               <p class="text-xs sm:text-sm text-white/90 font-medium mt-0.5">
                 Lưu trữ các file PDF sinh hoạt &amp; kỷ niệm đáng nhớ của 2 đứa
               </p>
@@ -4790,7 +4790,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         <h4 class="font-bold text-sm sm:text-base leading-snug break-words">${esc(m.title)}</h4>
                         <div class="text-[11px] opacity-70 mt-1 flex items-center gap-2 flex-wrap">
                           <span>📅 ${m.date ? fmtDateVN(m.date) : '—'}</span>
-                          <span class="opacity-50">✦</span>
+                          <span class="opacity-50">—</span>
                           <span>${fmtBytes(m.size)}</span>
                         </div>
                       </div>
@@ -5549,11 +5549,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <div class="flex flex-col ${alignCls} max-w-[82%] sm:max-w-[70%]">
                     <div class="text-[10px] font-bold ${isDarkChat ? 'text-white/80' : 'opacity-70'} mb-0.5 px-1 flex items-center gap-1.5">
                       <span>${esc(getChatNick(isMango ? 'mango' : 'xiquach'))}</span>
-                      <span class="opacity-50">✦</span>
+                      <span class="opacity-50">—</span>
                       <span>${fmtChatTime(n.timestamp)}</span>
                       ${n.pinned ? '<span title="Đã ghim">📌</span>' : ''}
                     </div>
-                    <div class="rounded-2xl border px-3.5 py-2 text-xs sm:text-sm leading-snug shadow-sm space-y-1.5 ${bubbleCls}">${n.voiceId ? `<div class="space-y-1"><div class="text-[10px] font-bold opacity-80 flex items-center gap-1"><span>🎙️ Tin nhắn thoại</span><span class="opacity-50">✦</span><span>${fmtVoiceDur(n.voiceDurationSec || 0)}</span></div><audio controls preload="metadata" data-voice-id="${esc(n.voiceId)}" class="w-52 sm:w-64 h-8 rounded-lg"></audio></div>` : ''}${n.text ? `<div class="whitespace-pre-wrap break-words">${esc(n.text)}</div>` : ''}</div>
+                    <div class="rounded-2xl border px-3.5 py-2 text-xs sm:text-sm leading-snug shadow-sm space-y-1.5 ${bubbleCls}">${n.voiceId ? `<div class="space-y-1"><div class="text-[10px] font-bold opacity-80 flex items-center gap-1"><span>🎙️ Tin nhắn thoại</span><span class="opacity-50">—</span><span>${fmtVoiceDur(n.voiceDurationSec || 0)}</span></div><audio controls preload="metadata" data-voice-id="${esc(n.voiceId)}" class="w-52 sm:w-64 h-8 rounded-lg"></audio></div>` : ''}${n.text ? `<div class="whitespace-pre-wrap break-words">${esc(n.text)}</div>` : ''}</div>
                     <div class="mt-1 flex flex-wrap items-center gap-1 px-1">
                       ${CHAT_REACTIONS.map(em => {
                         const active = reacts.includes(em);
@@ -7073,7 +7073,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const dayIdx = DAY_KEYS.indexOf(dayKey);
       openModal(`
         <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
-          <span>${u.emoji} ${DAY_LABELS_VN[dayIdx]} ✦ ${sm.label} ${sm.time}</span>
+          <span>${u.emoji} ${DAY_LABELS_VN[dayIdx]} — ${sm.label} ${sm.time}</span>
           <button onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
         </div>
         <form id="formSlot" class="p-5 space-y-3.5 text-sm">
@@ -8112,7 +8112,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 gold.refUpdatedAt = `${fmtDateVN(currentDateISO())} — ${currentTimeHHMM()} (giá SJC mua vào tự động)`;
                 saveState(); render();
                 const gs2 = getGoldStats(gold);
-                showToast(`🥇 Giá vàng mới: ${fmtVND(perChi)}/chỉ${gs2.estProfit !== null ? ` · Ước ${gs2.estProfit >= 0 ? 'lời +' : 'lỗ '}${fmtVND(gs2.estProfit)}` : ''}`, '🥇');
+                showToast(`🥇 Giá vàng mới: ${fmtVND(perChi)}/chỉ${gs2.estProfit !== null ? ` — Ước ${gs2.estProfit >= 0 ? 'lời +' : 'lỗ '}${fmtVND(gs2.estProfit)}` : ''}`, '🥇');
               } catch (e) {
                 el.disabled = false; el.innerHTML = oldLabel;
                 showToast('Chưa cập nhật được giá vàng (mạng/API lỗi) — nhập tay ở “Mục tiêu & giá” nhé!', '⚠️');
@@ -8135,7 +8135,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <img src="${tx.receipt}" class="w-full max-h-[60vh] object-contain rounded-2xl border bg-white" alt="Hoá đơn" />
                   <div class="text-center">
                     <div class="font-extrabold ${tx.type === 'out' ? 'text-rose-600' : 'text-emerald-600'}">${tx.type === 'out' ? '-' : '+'}${fmtVND(tx.amount)}</div>
-                    <div class="text-xs opacity-70 font-semibold">${esc(tx.category || '')} · ${esc(tx.date ? fmtDateVN(tx.date) : '')}${tx.time ? ' — ' + esc(tx.time) : ''}</div>
+                    <div class="text-xs opacity-70 font-semibold">${esc(tx.category || '')} — ${esc(tx.date ? fmtDateVN(tx.date) : '')}${tx.time ? ' — ' + esc(tx.time) : ''}</div>
                     <div class="text-xs break-words mt-1">${esc(tx.note || '')}</div>
                   </div>
                 </div>`);
@@ -9251,7 +9251,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         if (!events.length) return '';
         const iso = toIso(c.year, c.month0, c.day);
         const titles = events.map(e => e.id === 'ae_anniv' ? getAnnivCellLabel(c.year) : e.title);
-        return `<button type="button" data-action="open-day" data-user="${userKey}" data-date="${iso}"><strong>${fmtDateVN(iso).slice(0,5)}</strong><span>${esc(titles.join(' · '))}</span></button>`;
+        return `<button type="button" data-action="open-day" data-user="${userKey}" data-date="${iso}"><strong>${fmtDateVN(iso).slice(0,5)}</strong><span>${esc(titles.join(' — '))}</span></button>`;
       }).join('');
     }
 
@@ -13081,7 +13081,7 @@ WebPRiffParser dominikhlbg@gmail.com
     if (syncWrapEl) syncWrapEl.title = "Đồng bộ Firebase lich-2-nguoi: " + syncTextEl.textContent;
   }
   function syncTimeText(prefix) {
-    return prefix + " • " + new Date().toLocaleTimeString("vi-VN", { hour12: false });
+    return prefix + " lúc " + new Date().toLocaleTimeString("vi-VN", { hour12: false });
   }
   window.addEventListener("offline", () => {
     setSyncStatus("error", "Mất mạng — chưa lưu lên Firebase");
