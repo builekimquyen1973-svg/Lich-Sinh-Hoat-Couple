@@ -4214,6 +4214,23 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     ];
     const BOND_WHEEL_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#8b5cf6', '#ec4899', '#f43f5e'];
     const BOND_WHEEL_LABEL_COLORS = ['#ffffff', '#ffffff', '#713f12', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
+    let wheelItemCount = 0;
+    function bondWheelItems() {
+      const b = ensureBonding();
+      const avail = b.coupons.filter(c => !c.usedBy);
+      if (avail.length >= 2) {
+        return {
+          custom: true,
+          items: avail.map(c => ({
+            text: `${c.icon || '🎟️'} ${c.name}`,
+            short: c.name.length > 13 ? c.name.slice(0, 12) + '…' : c.name,
+            kind: c.kind === 'penalty' ? 'penalty' : 'reward',
+            couponId: c.id
+          }))
+        };
+      }
+      return { custom: false, items: BOND_WHEEL_ITEMS };
+    }
     function ensureBonding() {
       if (!state.bonding || typeof state.bonding !== 'object') state.bonding = { coupons: [], losses: { xiquach: 0, mango: 0 }, capsules: [], chill: [] };
       const b = state.bonding;
@@ -4276,8 +4293,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function spinBondingWheel() {
       if (wheelSpinning) return;
       wheelSpinning = true;
-      const idx = Math.floor(Math.random() * BOND_WHEEL_ITEMS.length);
-      const seg = 360 / BOND_WHEEL_ITEMS.length;
+      const wheelItemsNow = bondWheelItems().items;
+      const idx = Math.floor(Math.random() * wheelItemsNow.length);
+      const seg = 360 / wheelItemsNow.length;
       const center = idx * seg + seg / 2;
       const targetMod = (360 - center) % 360;
       const delta = 360 * 5 + (((targetMod - (wheelRotation % 360)) % 360) + 360) % 360;
@@ -4289,7 +4307,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       playSfx('randomSpin');
       setTimeout(() => {
         wheelSpinning = false;
-        wheelResult = BOND_WHEEL_ITEMS[idx];
+        wheelResult = wheelItemsNow[idx];
         render();
         setTimeout(() => spawnHearts(document.getElementById('bondWheelCard')), 60);
         showToast(`🎡 Kết quả vòng quay: ${wheelResult.text}`, wheelResult.kind === 'penalty' ? '😈' : '🎁');
@@ -4488,7 +4506,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return '—';
     }
     function bondingCouponsHtml(b, myWho) {
-      const seg = 360 / BOND_WHEEL_ITEMS.length;
+      const wheelData = bondWheelItems();
+      const wheelItems = wheelData.items;
+      if (wheelItems.length !== wheelItemCount) { wheelItemCount = wheelItems.length; wheelRotation = 0; wheelResult = null; }
+      const seg = 360 / wheelItems.length;
       const wedgePath = (i) => {
         const a0 = (-90 + i * seg) * Math.PI / 180;
         const a1 = (-90 + (i + 1) * seg) * Math.PI / 180;
@@ -4497,13 +4518,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const x1 = 150 + R * Math.cos(a1), y1 = 150 + R * Math.sin(a1);
         return `M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
       };
-      const wheelSvgInner = BOND_WHEEL_ITEMS.map((it, i) => {
+      const wheelSvgInner = wheelItems.map((it, i) => {
         const ang = i * seg + seg / 2;
         const rad = ang * Math.PI / 180;
         const tx = 150 + 102 * Math.sin(rad);
         const ty = 150 - 102 * Math.cos(rad);
         const rot = (ang > 90 && ang < 270) ? ang - 180 : ang;
-        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="800" fill="${BOND_WHEEL_LABEL_COLORS[i]}">${esc(it.short)}</text>`;
+        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i % BOND_WHEEL_COLORS.length]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="800" fill="${BOND_WHEEL_LABEL_COLORS[i % BOND_WHEEL_LABEL_COLORS.length]}">${esc(it.short)}</text>`;
       }).join('');
       const lossRow = (w) => {
         const n = Number(b.losses[w] || 0);
@@ -4541,7 +4562,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             ((myWho && (myWho === c.usedBy || myWho === c.creator)) ? `<button type="button" data-action="coupon-undo" data-id="${c.id}" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[11px] font-extrabold transition active:scale-95">↩ Hoàn tác</button>` : '');
         }
         return `
-          <div id="bondCoupon-${c.id}" class="relative flex rounded-2xl border-2 border-dashed ${c.usedBy ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-pink-300 bg-white'} shadow-sm overflow-hidden">
+          <div id="bondCoupon-${c.id}" class="relative flex rounded-2xl border-2 border-dashed ${c.usedBy ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-pink-300 bg-white'} ${wheelResult && wheelResult.couponId === c.id ? 'ring-4 ring-pink-300' : ''} shadow-sm overflow-hidden">
             ${c.usedBy ? '<span class="absolute right-14 top-3 z-10 px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-extrabold tracking-wide" style="transform:rotate(6deg);">ĐÃ DÙNG</span>' : ''}
             <div class="flex-1 min-w-0 p-3.5">
               <div class="flex items-center gap-2.5">
@@ -4567,7 +4588,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         <div id="bondWheelCard" class="card overflow-hidden">
           <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#f9a8d4,#fbbf24);">
             <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">🎡 Vòng quay Phạt / Thưởng</div>
-            <div class="text-[11px] text-white/85 font-medium">Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!</div>
+            <div class="text-[11px] text-white/85 font-medium">${wheelData.custom ? 'Vòng quay dùng tên các phiếu hai bạn đã tạo 🎟️' : 'Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!'}</div>
           </div>
           <div class="p-4 flex flex-col items-center gap-3 overflow-x-hidden" style="background:#fff7fa;">
             <div class="relative mx-auto my-4 bond-wheel-frame">
@@ -4580,6 +4601,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <div class="font-extrabold text-sm sm:text-base text-slate-800 mt-0.5">${esc(wheelResult.text)}</div>
             </div>` : ''}
             <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 py-2.5 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(135deg,#ec4899,#f59e0b);white-space:nowrap;">🎡 Quay ngay</button>
+            ${wheelData.custom ? '' : '<div class="text-[11px] font-bold text-slate-400 text-center">🎟️ Tạo thêm phiếu quyền lực (chưa dùng) để vòng quay dùng tên phiếu của hai bạn!</div>'}
           </div>
         </div>
 
