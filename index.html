@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>📝 Lịch Sinh Hoạt 2 Người ✦ 🌵 Xí Quách &amp; 🥭 Mango</title>
+  <title>🥭 SCHEDULE OF ACTIVITIES 🌵</title>
   <meta name="theme-color" content="#cb58c7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="application-name" content="Lịch 2 người" />
@@ -129,13 +132,13 @@
 
     * { box-sizing: border-box; }
     body {
-      font-family: 'Inter','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Lich Emoji', system-ui,-apple-system,sans-serif;
+      font-family: 'Be Vietnam Pro','Inter','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Lich Emoji', system-ui,-apple-system,sans-serif;
       background-color: var(--bg-page);
       color: var(--text-main);
       transition: background-color 0.25s ease, color 0.25s ease;
     }
     .font-cute {
-      font-family: 'Quicksand','Inter','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Lich Emoji',sans-serif;
+      font-family: 'Be Vietnam Pro','Quicksand','Inter','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Lich Emoji',sans-serif;
     }
     .card {
       background: var(--bg-card);
@@ -701,7 +704,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
           </label>
           <div class="flex flex-col justify-center min-w-0">
             <h1 id="appHeaderTitle" title="Bấm để đổi tiêu đề chung" class="font-cute font-extrabold text-xl sm:text-2xl leading-tight tracking-tight truncate cursor-pointer hover:underline decoration-white/70">
-              LỊCH SINH HOẠT ✦ 🌵🥭
+              🥭 SCHEDULE OF ACTIVITIES 🌵
             </h1>
             <p id="appHeaderSlogan" title="Bấm để sửa slogan chung" class="text-xs sm:text-sm text-white/95 italic font-medium leading-tight mt-0.5 truncate cursor-pointer hover:underline decoration-white/70">
               “Cùng nhau lưu giữ từng khoảnh khắc nhỏ 💕”
@@ -1242,18 +1245,19 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const elTitle = document.getElementById('appHeaderTitle');
       const customTitle = (state.ui && typeof state.ui.appTitle === 'string' && state.ui.appTitle.trim())
         ? state.ui.appTitle.trim()
-        : 'LỊCH SINH HOẠT ✦ 🌵🥭';
+        : '🥭 SCHEDULE OF ACTIVITIES 🌵';
       if (elTitle) elTitle.textContent = customTitle;
       const elSlogan = document.getElementById('appHeaderSlogan');
       if (elSlogan) {
         const sl = (state.ui && typeof state.ui.appSlogan === 'string') ? state.ui.appSlogan.trim() : 'Cùng nhau lưu giữ từng khoảnh khắc nhỏ 💕';
         elSlogan.textContent = sl ? `“${sl}”` : 'Bấm để thêm slogan chung...';
       }
-      document.title = `${customTitle} ✦ ${xq} & ${mg}`;
+      document.title = customTitle;
     }
 
     const MAX_AVATARS = 10;
     let state = loadState();
+    try { if (state.ui && ['LỊCH SINH HOẠT ✦ 🌵🥭', '🥭 SCHEDULE OF ACTIVITIES 🌵'].includes((state.ui.appTitle || '').trim()) && (state.ui.appTitle || '').trim() === 'LỊCH SINH HOẠT ✦ 🌵🥭') state.ui.appTitle = ''; } catch (e) {}
 
     let lastSavedTime = '';
     function updateSaveIndicator() {
@@ -3228,6 +3232,527 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (e.target && e.target.id === 'spinCustomInput' && e.key === 'Enter') { e.preventDefault(); addSpinCustomFromInput(); }
     });
 
+    // ==================== KEO HEN: DUYET 2/2 + GẮN LỊCH ====================
+    let coupleSubTab = 'calendar';
+    let coupleCalFilter = 'all';
+    let milestoneFilter = 'all';
+    let milestoneUnit = 'days';
+    const KEO_CATS = {
+      food: { label: '🍜 Ăn uống', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+      drink: { label: '🧋 Nước uống', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+      photo: { label: '📸 Chụp hình', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+      movie: { label: '🎬 Xem phim', cls: 'bg-violet-50 text-violet-700 border-violet-200' },
+      shopping: { label: '🛍️ Mua sắm', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+      travel: { label: '🏖️ Du lịch', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+      cafe: { label: '☕ Cà phê', cls: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
+      walk: { label: '🌳 Đi dạo', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      game: { label: '🎮 Chơi game', cls: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' },
+      other: { label: '💡 Khác', cls: 'bg-slate-50 text-slate-600 border-slate-200' }
+    };
+    const KEO_CUSTOM_CLS = ['bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200', 'bg-cyan-50 text-cyan-700 border-cyan-200', 'bg-lime-50 text-lime-700 border-lime-200', 'bg-orange-50 text-orange-700 border-orange-200'];
+    const KEO_CATS_KEY = 'lich_sinh_hoat_custom_cats_v1';
+    function loadCustomKeoCats() {
+      try { const a = JSON.parse(calendarStorage.getItem(KEO_CATS_KEY) || '[]'); return Array.isArray(a) ? a.filter(c => c && c.key && c.label) : []; } catch (e) { return []; }
+    }
+    function saveCustomKeoCats(arr) { try { calendarStorage.setItem(KEO_CATS_KEY, JSON.stringify(arr)); } catch (e) {} }
+    function addCustomKeoCat(label) {
+      const arr = loadCustomKeoCats();
+      const key = 'custom_' + Date.now().toString(36);
+      arr.push({ key, label, cls: KEO_CUSTOM_CLS[arr.length % KEO_CUSTOM_CLS.length] });
+      saveCustomKeoCats(arr);
+      return key;
+    }
+    function getKeoCat(key) {
+      if (KEO_CATS[key]) return KEO_CATS[key];
+      const found = loadCustomKeoCats().find(c => c.key === key);
+      if (found) return found;
+      return KEO_CATS.other;
+    }
+    function keoCatOptions(selected) {
+      const opts = Object.entries(KEO_CATS).map(([k, v]) => `<option value="${k}" ${k === selected ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+      const customs = loadCustomKeoCats().map(c => `<option value="${esc(c.key)}" ${c.key === selected ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
+      return opts + customs;
+    }
+    function slotKeyOf(dk, sk) { return String(dk).toLowerCase() + '_' + ({ morning: 'sang', noon: 'trua', evening: 'toi' }[sk] || sk); }
+    function slotLabelOf(key) {
+      if (!key || typeof key !== 'string') return 'Chưa gắn lịch';
+      const parts = key.split('_');
+      const dayIdx = DAY_KEYS.findIndex(d => d.toLowerCase() === parts[0]);
+      const sessName = { sang: 'Sáng', trua: 'Trưa', toi: 'Chiều-Tối' }[parts[1]] || parts[1] || '';
+      if (dayIdx < 0) return key;
+      let dn = '';
+      try { const dw = getAutoWeekInfo(0).days[dayIdx]; if (dw) dn = dw.dayNum; } catch (e) {}
+      return `${DAY_LABELS_VN[dayIdx]} ${dn} · ${sessName}`.trim();
+    }
+    function freeSlotsThisWeek() {
+      const aw = getAutoWeekInfo(Number(state.ui.weekOffset) || 0);
+      const out = [];
+      DAY_KEYS.forEach((dk, di) => {
+        SESSION_META.forEach(sm => {
+          const s1 = state.users.xiquach.timetable[dk][sm.key];
+          const s2 = state.users.mango.timetable[dk][sm.key];
+          if (isSlotFree(s1) && isSlotFree(s2)) out.push({ key: slotKeyOf(dk, sm.key), dayIdx: di, dayNum: aw.days[di] ? aw.days[di].dayNum : '', sessLabel: sm.label });
+        });
+      });
+      const booked = {};
+      allKeoItems().forEach(it => { if (!it.done && it.scheduledSlot) booked[it.scheduledSlot] = (booked[it.scheduledSlot] || 0) + 1; });
+      out.sort((a, b) => ((booked[a.key] || 0) - (booked[b.key] || 0)) || (a.dayIdx - b.dayIdx));
+      return out;
+    }
+    function normalizeKeo(raw, owner) {
+      if (!raw || typeof raw !== 'object') return raw;
+      raw.title = raw.title || raw.text || '';
+      raw.text = raw.title;
+      raw.owner = owner;
+      if (!raw.category) raw.category = 'other';
+      if (typeof raw.note !== 'string') raw.note = raw.note ? String(raw.note) : (raw.mood || '');
+      if (typeof raw.scheduledSlot !== 'string') raw.scheduledSlot = '';
+      if (!raw.approvedBy || typeof raw.approvedBy !== 'object') raw.approvedBy = { xiquach: false, mango: false };
+      if (!raw.likedBy || typeof raw.likedBy !== 'object') raw.likedBy = { xiquach: false, mango: false };
+      if (!Array.isArray(raw.comments)) raw.comments = [];
+      if (!raw.id) raw.id = 'w' + Math.random().toString(36).slice(2, 9);
+      return raw;
+    }
+    function keoApprovalCount(it) { return ((it.approvedBy && it.approvedBy.xiquach) ? 1 : 0) + ((it.approvedBy && it.approvedBy.mango) ? 1 : 0); }
+    function syncKeoStatus(it) { it.status = it.done ? 'ĐÃ TRẢI NGHIỆM' : (keoApprovalCount(it) >= 2 ? 'Đã chốt' : 'Pending'); }
+    function allKeoItems() {
+      const out = [];
+      [['xiquach', state.users.xiquach], ['mango', state.users.mango]].forEach(([k, u]) => {
+        (Array.isArray(u.wants) ? u.wants : []).forEach(w => { normalizeKeo(w, k); out.push(w); });
+      });
+      return out;
+    }
+    function findKeo(owner, id) {
+      const u = state.users[owner];
+      if (!u || !Array.isArray(u.wants)) return null;
+      const it = u.wants.find(w => String(w.id) === String(id));
+      return it ? normalizeKeo(it, owner) : null;
+    }
+    function resetKeoApprovalsForSlot(userKey, dayKey, sessionKey) {
+      const slot = state.users[userKey] && state.users[userKey].timetable[dayKey] && state.users[userKey].timetable[dayKey][sessionKey];
+      if (!slot || isSlotFree(slot)) return;
+      const key = slotKeyOf(dayKey, sessionKey);
+      let changed = false;
+      allKeoItems().forEach(it => {
+        if (it.scheduledSlot === key && !it.done && keoApprovalCount(it) > 0) {
+          it.approvedBy = { xiquach: false, mango: false };
+          syncKeoStatus(it);
+          changed = true;
+        }
+      });
+      if (changed) showToast('⚠️ Buổi vừa sửa thành bận — kèo trong buổi đó đã reset duyệt về 0/2!', '⚠️');
+    }
+    function approveKeo(keyStr) {
+      const parts = String(keyStr || '').split(':');
+      const it = findKeo(parts[0], parts.slice(1).join(':'));
+      if (!it) return;
+      const my = getStreakMyWho();
+      if (!my) { showToast('Đăng nhập đúng tài khoản được cấp quyền để duyệt kèo!', '🔒'); return; }
+      if (it.approvedBy[my]) { showToast('Bạn đã duyệt kèo này rồi! ✓', '✓'); return; }
+      it.approvedBy[my] = true;
+      syncKeoStatus(it);
+      saveState();
+      if (keoApprovalCount(it) >= 2) {
+        showToast(`📌 Đã chốt kèo (2/2): ${it.title}`, '🎉');
+        playStreakChime();
+      } else {
+        showToast(`👍 Đã duyệt kèo: ${it.title} (1/2)`, '👍');
+      }
+      render();
+    }
+    function createKeoFromForm(form) {
+      const fd = new FormData(form);
+      const title = String(fd.get('keoTitle') || '').trim();
+      const note = String(fd.get('keoNote') || '').trim();
+      const slot = String(fd.get('keoSlot') || '');
+      let cat = String(fd.get('keoCategory') || 'other');
+      if (cat === '__custom') {
+        const emoji = String(fd.get('keoCatEmoji') || '').trim() || '✨';
+        const cname = String(fd.get('keoCatName') || '').trim();
+        if (!cname) { showToast('Nhập tên chủ đề mới nhé!', '🏷️'); return; }
+        cat = addCustomKeoCat(emoji + ' ' + cname);
+      }
+      if (!title) { showToast('Nhập tên kèo trước nhé — bắt buộc đó!', '✏️'); return; }
+      if (!slot) { showToast('Chọn 1 buổi 💚 CÙNG RẢNH để gắn lịch nhé!', '📅'); return; }
+      const my = getStreakMyWho();
+      if (!my) { showToast('Đăng nhập đúng tài khoản của bạn để tạo kèo!', '🔒'); return; }
+      const item = {
+        id: 'w' + Date.now().toString(36), title, text: title, owner: my, category: cat, note, scheduledSlot: slot,
+        approvedBy: { xiquach: my === 'xiquach', mango: my === 'mango' },
+        likedBy: { xiquach: false, mango: false }, comments: [], done: false, status: 'Pending', mood: ''
+      };
+      state.users[my].wants.push(item);
+      saveState();
+      render();
+      const other = my === 'xiquach' ? getNick('mango') : getNick('xiquach');
+      showToast(`🎯 Đã tạo kèo (1/2): ${title} — chờ ${other} duyệt!`, '🎯');
+    }
+    function openKeoEditModal(owner, id) {
+      const it = findKeo(owner, id);
+      if (!it) return;
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>✏️ Sửa kèo hẹn</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <form id="formEditKeo" class="p-5 space-y-3.5 text-sm" data-owner="${esc(owner)}" data-id="${esc(it.id)}">
+          <div>
+            <label class="block text-xs font-bold mb-1">Tên kèo</label>
+            <input name="keoTitleEdit" value="${esc(it.title)}" required class="w-full px-3 py-2 rounded-xl border theme-border" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Chủ đề</label>
+            <select name="keoCategoryEdit" class="w-full px-3 py-2 rounded-xl border theme-border">${keoCatOptions(it.category)}</select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Ghi chú</label>
+            <textarea name="keoNoteEdit" rows="3" class="w-full px-3 py-2 rounded-xl border theme-border" placeholder="Ghi chú thêm…">${esc(it.note)}</textarea>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-pink-50 border border-pink-200 px-3 py-2">
+            <span class="text-xs font-bold text-pink-700">${it.scheduledSlot ? '📌 ' + esc(slotLabelOf(it.scheduledSlot)) : 'Chưa gắn lịch'}</span>
+            <button type="button" data-keo-slot="${esc(owner)}:${esc(it.id)}" class="h-9 px-3 rounded-full bg-white border border-pink-200 text-pink-600 text-xs font-extrabold">📅 Đổi lịch</button>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl theme-head text-xs font-bold">Lưu thay đổi</button>
+          </div>
+        </form>`);
+      document.getElementById('formEditKeo')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        it.title = String(fd.get('keoTitleEdit') || '').trim() || it.title;
+        it.text = it.title;
+        it.category = String(fd.get('keoCategoryEdit') || 'other');
+        it.note = String(fd.get('keoNoteEdit') || '').trim();
+        syncKeoStatus(it);
+        saveState();
+        closeModal();
+        render();
+        showToast('Đã cập nhật kèo hẹn!', '✏️');
+      });
+    }
+    function openKeoCommentsModal(owner, id) {
+      const it = findKeo(owner, id);
+      if (!it) return;
+      const whoLabel = (w) => (w === 'xiquach' ? '🌵 ' : '🥭 ') + esc(getNick(w));
+      const listHtml = it.comments.length === 0
+        ? '<div class="text-center text-xs opacity-60 italic py-4">Chưa có góp ý nào — ghi góp ý đầu tiên nhé!</div>'
+        : it.comments.map(c => `<div class="flex gap-2 items-start"><span class="shrink-0 w-7 h-7 rounded-full ${c.by === 'xiquach' ? 'bg-pink-100' : 'bg-amber-100'} flex items-center justify-center text-sm">${c.by === 'xiquach' ? '🌵' : '🥭'}</span><div class="min-w-0 bg-white border theme-border rounded-2xl rounded-tl-md px-3 py-2 flex-1"><div class="text-[10px] font-extrabold theme-text">${whoLabel(c.by)} <span class="opacity-50 font-bold">· ${esc(c.time || '')}</span></div><div class="text-sm break-words">${esc(c.text)}</div></div></div>`).join('');
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>💬 Góp ý: ${esc(it.title)}</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="max-h-[42vh] overflow-auto space-y-2.5 pr-1">${listHtml}</div>
+          <form id="formKeoComment" class="flex gap-2">
+            <input name="commentText" maxlength="200" placeholder="Nhắn góp ý cho người kia…" class="flex-1 min-w-0 px-3 py-2.5 rounded-full border theme-border text-sm outline-none focus:ring-2 focus:ring-pink-200" autocomplete="off" />
+            <button type="submit" class="h-10 px-4 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold shrink-0 transition active:scale-95">Gửi</button>
+          </form>
+        </div>`);
+      document.getElementById('formKeoComment')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const text = String(fd.get('commentText') || '').trim();
+        if (!text) return;
+        const by = getStreakMyWho() || it.owner;
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        it.comments.push({ by, text, time });
+        saveState();
+        openKeoCommentsModal(owner, id);
+        showToast('Đã gửi góp ý! 💬', '💬');
+      });
+    }
+    function openKeoSlotPicker(owner, id) {
+      const it = findKeo(owner, id);
+      if (!it) return;
+      const free = freeSlotsThisWeek();
+      const booked = {};
+      allKeoItems().forEach(x => { if (!x.done && x.scheduledSlot && x.id !== it.id) booked[x.scheduledSlot] = (booked[x.scheduledSlot] || 0) + 1; });
+      const rows = free.length === 0
+        ? '<div class="text-center text-sm opacity-70 py-5">Tuần này chưa có buổi 💚 CÙNG RẢNH nào — sửa lịch cá nhân thành trống trước nhé!</div>'
+        : free.map((fs, idx) => {
+            const n = booked[fs.key] || 0;
+            return `<button type="button" data-keo-slot-pick="${esc(fs.key)}" data-keo-owner="${esc(owner)}" data-keo-id="${esc(it.id)}" class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl border ${it.scheduledSlot === fs.key ? 'border-pink-400 bg-pink-50 ring-1 ring-pink-200' : 'border-pink-100 bg-white hover:bg-pink-50'} transition active:scale-[0.99] text-left">
+              <span class="text-sm font-bold">${esc(slotLabelOf(fs.key))}${idx === 0 ? ' <span class="text-amber-500 font-extrabold">✨ Đề xuất</span>' : ''}</span>
+              <span class="text-[10px] font-extrabold ${n > 0 ? 'text-amber-600' : 'text-emerald-600'} whitespace-nowrap">${n > 0 ? `⚠️ Đã có ${n} kèo` : '💚 Cùng rảnh'}</span>
+            </button>`;
+          }).join('');
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>📅 Đổi / Gắn lịch</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <div class="p-4 space-y-2">
+          <p class="text-[11px] text-slate-500 text-center">Chỉ hiện các buổi 💚 CÙNG RẢNH trong tuần này — buổi trống được đề xuất lên đầu.</p>
+          <div class="max-h-[50vh] overflow-auto space-y-2 pr-1">${rows}</div>
+        </div>`);
+    }
+    function pickKeoSlot(owner, id, slotKey) {
+      const it = findKeo(owner, id);
+      if (!it) return;
+      it.scheduledSlot = slotKey;
+      syncKeoStatus(it);
+      saveState();
+      closeModal();
+      render();
+      showToast(`📅 Đã gắn lịch: ${slotLabelOf(slotKey)}`, '📅');
+    }
+    let keoMatchSeen = new Set();
+    function openKeoMatch() {
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>🔥 Match kèo</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <div id="keoMatchBody" class="p-5"></div>
+        <p class="px-5 pb-4 text-center text-[11px] text-slate-500">Quẹt ❤️ Muốn đi hoặc ⏭️ Để sau — khi cả 2 cùng ❤️ sẽ match!</p>`);
+      const renderMatch = () => {
+        const body = document.getElementById('keoMatchBody');
+        if (!body) return;
+        const my = getStreakMyWho();
+        const pool = allKeoItems().filter(it => !it.done && !keoMatchSeen.has(it.id) && !(my && it.likedBy[my]));
+        const pool2 = pool.length ? pool : allKeoItems().filter(it => !it.done && !keoMatchSeen.has(it.id));
+        if (!pool2.length) { body.innerHTML = '<div class="text-center py-8 text-sm opacity-70">🎉 Hết kèo để quẹt rồi!</div>'; return; }
+        const it = pool2[Math.floor(Math.random() * pool2.length)];
+        keoMatchSeen.add(it.id);
+        const cat = getKeoCat(it.category);
+        body.innerHTML = `
+          <div class="rounded-3xl border border-pink-100 bg-gradient-to-br from-pink-50 to-amber-50 p-5 text-center space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-full border text-[11px] font-extrabold ${cat.cls}">${esc(cat.label)}</span>
+            <div class="font-cute font-extrabold text-xl leading-snug break-words">${esc(it.title)}</div>
+            ${it.note ? `<div class="text-sm text-slate-500 break-words">${esc(it.note)}</div>` : ''}
+            <div class="text-[11px] font-bold text-slate-400">Người tạo kèo: ${it.owner === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(it.owner))}${it.scheduledSlot ? ' · 📅 ' + esc(slotLabelOf(it.scheduledSlot)) : ''}</div>
+            <div class="flex justify-center gap-3 pt-1">
+              <button type="button" id="matchSkipBtn" class="h-12 px-5 rounded-full bg-white border border-slate-200 text-slate-600 text-sm font-extrabold shadow-sm transition active:scale-95">⏭️ Để sau</button>
+              <button type="button" id="matchLikeBtn" class="h-12 px-6 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">❤️ Muốn đi</button>
+            </div>
+          </div>`;
+        document.getElementById('matchLikeBtn')?.addEventListener('click', () => {
+          const my2 = getStreakMyWho() || it.owner;
+          it.likedBy[my2] = true;
+          saveState();
+          const both = it.likedBy.xiquach && it.likedBy.mango;
+          showToast(both ? `💘 Match! Cả 2 đều muốn đi: ${it.title}` : `❤️ Đã thích: ${it.title}`, '💘');
+          renderMatch();
+        });
+        document.getElementById('matchSkipBtn')?.addEventListener('click', () => renderMatch());
+      };
+      renderMatch();
+    }
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-couple-tab]');
+      if (tabBtn) { coupleSubTab = tabBtn.dataset.coupleTab; render(); return; }
+      const calF = e.target.closest('[data-couple-cal-filter]');
+      if (calF) { coupleCalFilter = calF.dataset.coupleCalFilter; render(); return; }
+      const msFilterBtn = e.target.closest('[data-milestone-filter]');
+      if (msFilterBtn) { milestoneFilter = msFilterBtn.dataset.milestoneFilter; render(); return; }
+      const msUnitBtn = e.target.closest('[data-milestone-unit]');
+      if (msUnitBtn) { milestoneUnit = milestoneUnit === 'days' ? 'weeks' : (milestoneUnit === 'weeks' ? 'weekends' : 'days'); render(); return; }
+      const msDelBtn = e.target.closest('[data-milestone-del]');
+      if (msDelBtn) {
+        const [uKey, msId] = msDelBtn.dataset.milestoneDel.split(':');
+        const u = state.users[uKey];
+        if (u && Array.isArray(u.milestones)) { u.milestones = u.milestones.filter(m => String(m.id) !== String(msId)); saveState(); render(); showToast('Đã xóa cột mốc!', '🗑️'); }
+        return;
+      }
+      const apBtn = e.target.closest('[data-keo-approve]');
+      if (apBtn) { approveKeo(apBtn.dataset.keoApprove); return; }
+      const doneBtn = e.target.closest('[data-keo-done]');
+      if (doneBtn) {
+        const [o, i2] = doneBtn.dataset.keoDone.split(':');
+        const it = findKeo(o, i2);
+        if (it) { it.done = true; syncKeoStatus(it); saveState(); render(); showToast(`✅ Đã đi cùng nhau: ${it.title}`, '🎉'); }
+        return;
+      }
+      const undoneBtn = e.target.closest('[data-keo-undone]');
+      if (undoneBtn) {
+        const [o, i2] = undoneBtn.dataset.keoUndone.split(':');
+        const it = findKeo(o, i2);
+        if (it) { it.done = false; syncKeoStatus(it); saveState(); render(); }
+        return;
+      }
+      const editBtn = e.target.closest('[data-keo-edit]');
+      if (editBtn) { const p = editBtn.dataset.keoEdit.split(':'); openKeoEditModal(p[0], p.slice(1).join(':')); return; }
+      const comBtn = e.target.closest('[data-keo-comments]');
+      if (comBtn) { const p = comBtn.dataset.keoComments.split(':'); openKeoCommentsModal(p[0], p.slice(1).join(':')); return; }
+      const slotBtn = e.target.closest('[data-keo-slot]');
+      if (slotBtn) { const p = slotBtn.dataset.keoSlot.split(':'); openKeoSlotPicker(p[0], p.slice(1).join(':')); return; }
+      const slotPick = e.target.closest('[data-keo-slot-pick]');
+      if (slotPick) { pickKeoSlot(slotPick.dataset.keoOwner, slotPick.dataset.keoId, slotPick.dataset.keoSlotPick); return; }
+      const matchBtn = e.target.closest('[data-keo-match]');
+      if (matchBtn) { keoMatchSeen = new Set(); openKeoMatch(); return; }
+      const spinScrollBtn = e.target.closest('[data-keo-randomspin]');
+      if (spinScrollBtn) { setTimeout(() => { try { document.getElementById('spinSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {} }, 60); return; }
+      const foodCravingBtn = e.target.closest('[data-food-craving]');
+      if (foodCravingBtn) { toggleFoodCraving(foodCravingBtn.dataset.foodCraving); return; }
+      const foodKeoBtn = e.target.closest('[data-food-keo]');
+      if (foodKeoBtn) { addKeoFromFood(foodKeoBtn.dataset.foodKeo); return; }
+      const foodDelBtn = e.target.closest('[data-food-del]');
+      if (foodDelBtn) {
+        const my = getStreakMyWho();
+        if (!my) { showToast('Đăng nhập tài khoản của bạn để quản lý món riêng!', '🔒'); return; }
+        const [kind, idxStr] = foodDelBtn.dataset.foodDel.split(':');
+        const arr = state.users[my].foodPrefs && state.users[my].foodPrefs[kind];
+        const idx = Number(idxStr);
+        if (Array.isArray(arr) && idx >= 0 && idx < arr.length) { arr.splice(idx, 1); saveState(); render(); showToast('Đã xóa món khỏi danh sách riêng!', '🗑️'); }
+        return;
+      }
+      const foodRandomBtn = e.target.closest('[data-food-random]');
+      if (foodRandomBtn) { randomFoodPick(); return; }
+    });
+    document.addEventListener('submit', (e) => {
+      if (e.target && e.target.id === 'formCreateKeo') { e.preventDefault(); createKeoFromForm(e.target); }
+      else if (e.target && e.target.id === 'formFoodAdd') { e.preventDefault(); addFoodFromForm(e.target); }
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'keoCategorySelect') {
+        const w = document.getElementById('keoCustomCatWrap');
+        if (w) w.classList.toggle('hidden', e.target.value !== '__custom');
+      }
+    });
+    function foodItemName(it) { return typeof it === 'string' ? it : String((it && it.name) || ''); }
+    function toggleFoodCraving(spec) {
+      const my = getStreakMyWho();
+      if (!my) { showToast('Đăng nhập tài khoản của bạn để đánh dấu đang thèm!', '🔒'); return; }
+      const [kind, encName] = String(spec || '').split(':');
+      const target = decodeURIComponent(encName || '').trim().toLowerCase();
+      const arr = state.users[my].foodPrefs && state.users[my].foodPrefs[kind];
+      if (!Array.isArray(arr)) return;
+      const idx = arr.findIndex(it => foodItemName(it).trim().toLowerCase() === target);
+      if (idx < 0) return;
+      const cur = arr[idx];
+      const obj = typeof cur === 'string' ? { name: cur, note: '', craving: false } : cur;
+      obj.craving = !obj.craving;
+      arr[idx] = obj;
+      saveState();
+      render();
+      showToast(obj.craving ? `🔥 Đang thèm: ${obj.name}!` : `Đã bỏ đánh dấu thèm: ${obj.name}`, obj.craving ? '🔥' : '💧');
+    }
+    function addKeoFromFood(spec) {
+      const my = getStreakMyWho();
+      if (!my) { showToast('Đăng nhập tài khoản của bạn để thêm kèo!', '🔒'); return; }
+      const [kind, encName] = String(spec || '').split(':');
+      const name = decodeURIComponent(encName || '').trim();
+      if (!name) return;
+      const item = {
+        id: 'w' + Date.now().toString(36), title: name, text: name, owner: my,
+        category: kind === 'favoriteDrinks' ? 'drink' : 'food', note: '', scheduledSlot: '',
+        approvedBy: { xiquach: my === 'xiquach', mango: my === 'mango' },
+        likedBy: { xiquach: false, mango: false }, comments: [], done: false, status: 'Pending', mood: ''
+      };
+      state.users[my].wants.push(item);
+      saveState();
+      coupleSubTab = 'wishlist';
+      render();
+      showToast(`🎯 Đã thêm kèo “${name}” — bấm 📅 trên thẻ để gắn lịch nhé!`, '🎯');
+    }
+    function randomFoodPick() {
+      const norm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const fpOf = (u) => (u.foodPrefs && typeof u.foodPrefs === 'object') ? u.foodPrefs : {};
+      const xqFp = fpOf(state.users.xiquach), mgFp = fpOf(state.users.mango);
+      const pool = [];
+      ['favoriteFoods', 'favoriteDrinks'].forEach(kind => {
+        const bMap = new Map((Array.isArray(mgFp[kind]) ? mgFp[kind] : []).map(it => [norm(foodItemName(it)), it]));
+        (Array.isArray(xqFp[kind]) ? xqFp[kind] : []).forEach(it => {
+          const key = norm(foodItemName(it));
+          if (key && bMap.has(key)) {
+            const other = bMap.get(key);
+            const craving = !!((typeof it === 'object' && it.craving) || (typeof other === 'object' && other.craving));
+            pool.push({ name: foodItemName(it), kind, craving });
+          }
+        });
+      });
+      if (!pool.length) { showToast('Chưa có món trùng khớp nào — cả 2 cùng thêm món yêu thích giống nhau trước nhé!', '🍽️'); return; }
+      const cravingPool = pool.filter(x => x.craving);
+      const finalPool = cravingPool.length ? cravingPool : pool;
+      const pick = finalPool[Math.floor(Math.random() * finalPool.length)];
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>🎲 Hôm nay ăn gì?</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <div class="p-6 text-center space-y-2">
+          <div class="text-4xl">${pick.kind === 'favoriteDrinks' ? '🧋' : '🍜'}</div>
+          <div class="font-cute font-extrabold text-2xl break-words">${esc(pick.name)}</div>
+          ${pick.craving ? '<div class="inline-block px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-extrabold">🔥 Đang thèm</div>' : ''}
+          <div class="text-xs text-slate-500">Cả 2 đều thích món này đó!</div>
+          <button type="button" onclick="closeModal()" class="mt-2 h-10 px-6 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold shadow-sm transition active:scale-95">Chốt món này!</button>
+        </div>`);
+    }
+    function addFoodFromForm(form) {
+      const my = getStreakMyWho();
+      if (!my) { showToast('Đăng nhập tài khoản của bạn để thêm món riêng!', '🔒'); return; }
+      const fd = new FormData(form);
+      const kind = String(fd.get('foodKind') || 'favoriteFoods');
+      const name = String(fd.get('foodName') || '').trim();
+      if (!name) { showToast('Nhập tên món trước nhé!', '✏️'); return; }
+      if (!state.users[my].foodPrefs || typeof state.users[my].foodPrefs !== 'object') state.users[my].foodPrefs = { favoriteFoods: [], favoriteDrinks: [], dislikes: [], avoid: [], note: '' };
+      if (!Array.isArray(state.users[my].foodPrefs[kind])) state.users[my].foodPrefs[kind] = [];
+      const arr = state.users[my].foodPrefs[kind];
+      const norm = (v) => String(v || '').trim().toLowerCase();
+      if (arr.some(it => norm(foodItemName(it)) === norm(name))) { showToast('Món này đã có trong danh sách riêng rồi!', 'ℹ️'); return; }
+      arr.push({ name, note: '', craving: false });
+      saveState();
+      render();
+      showToast(`Đã thêm “${name}” vào danh sách riêng của ${getNick(my)}!`, '🍽️');
+    }
+    function openMilestoneAddModal() {
+      openModal(`
+        <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+          <span>➕ Thêm cột mốc</span>
+          <button type="button" onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+        </div>
+        <form id="formAddMilestone" class="p-5 space-y-3.5 text-sm">
+          <div class="flex gap-2">
+            <div class="w-[76px] shrink-0">
+              <label class="block text-xs font-bold mb-1">Icon</label>
+              <input name="msIcon" maxlength="4" value="🚨" class="w-full px-2 py-2 rounded-xl border theme-border text-center text-lg" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <label class="block text-xs font-bold mb-1">Tên cột mốc</label>
+              <input name="msTitle" required maxlength="80" placeholder="VD: Tròn 1.000 ngày yêu" class="w-full px-3 py-2 rounded-xl border theme-border" />
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <div class="flex-1 min-w-0">
+              <label class="block text-xs font-bold mb-1">Ngày</label>
+              <input type="date" name="msDate" required value="${getVNTodayIso()}" class="w-full px-3 py-2 rounded-xl border theme-border" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <label class="block text-xs font-bold mb-1">Thuộc về</label>
+              <select name="msOwner" class="w-full px-3 py-2 rounded-xl border theme-border">
+                <option value="shared">💑 Cả 2</option>
+                <option value="xiquach">🌵 ${esc(getNick('xiquach'))}</option>
+                <option value="mango">🥭 ${esc(getNick('mango'))}</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl theme-head text-xs font-bold">Thêm cột mốc</button>
+          </div>
+        </form>`);
+      document.getElementById('formAddMilestone')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const title = String(fd.get('msTitle') || '').trim();
+        const date = String(fd.get('msDate') || '');
+        const icon = String(fd.get('msIcon') || '🚨').trim() || '🚨';
+        const ownerSel = String(fd.get('msOwner') || 'shared');
+        if (!title || !date) { showToast('Nhập đủ tên và ngày cột mốc nhé!', '✏️'); return; }
+        const mk = () => ({ id: 'ms' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), icon, title, date });
+        if (ownerSel === 'shared') { state.users.xiquach.milestones.push(mk()); state.users.mango.milestones.push(mk()); }
+        else state.users[ownerSel].milestones.push(mk());
+        saveState();
+        closeModal();
+        milestoneFilter = 'all';
+        render();
+        showToast(`🚨 Đã thêm cột mốc: ${title}`, '🚨');
+      });
+    }
+
     // RENDER COUPLE COMPARISON VIEW
     function renderCoupleView() {
       const xq = state.users.xiquach;
@@ -3242,6 +3767,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const s2 = mg.timetable[dk][sm.key];
           const bothFree = isSlotFree(s1) && isSlotFree(s2);
           if (bothFree) matchCount++;
+          const cellKeo = allKeoItems().filter(it => !it.done && it.scheduledSlot === slotKeyOf(dk, sm.key));
+          const keoLabelsHtml = cellKeo.slice(0, 2).map(it => { const c = keoApprovalCount(it); return c >= 2 ? `<div class="px-1.5 py-0.5 rounded-lg bg-pink-500 text-white text-[9px] font-extrabold leading-tight break-words">📌 ${esc(it.title)}</div>` : (c === 1 ? `<div class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-700 border border-amber-200 text-[9px] font-extrabold leading-tight break-words">⏳ Đang duyệt kèo: ${esc(it.title)}</div>` : `<div class="px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 text-[9px] font-extrabold leading-tight break-words">📝 Chưa lên kèo: ${esc(it.title)}</div>`); }).join('') + (cellKeo.length > 2 ? `<div class="text-[9px] font-extrabold text-slate-400 text-center">+${cellKeo.length - 2} kèo nữa</div>` : '');
           const st1 = getStatusStyle(s1.status);
           const st2 = getStatusStyle(s2.status);
           return `
@@ -3249,9 +3776,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               bothFree
                 ? 'bg-emerald-50/90 border-emerald-300 ring-2 ring-emerald-200/70 shadow-sm'
                 : (dw.isToday ? 'bg-amber-50/50 border-amber-200/80' : 'bg-white border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.03)]')
-            }">
+            } ${coupleCalFilter === 'free' && !bothFree ? 'opacity-40' : ''}">
               <div class="space-y-1.5">
                 ${bothFree ? `<div class="inline-flex w-full items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold tracking-wide shadow-sm">💚 CÙNG RẢNH</div>` : ''}
+                ${keoLabelsHtml}
                 <button type="button" class="w-full text-left rounded-xl px-2 py-1.5 text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
                   style="background:${st1.bg}; color:${st1.text};"
                   data-action="edit-slot" data-user="xiquach" data-day="${dk}" data-session="${sm.key}">
@@ -3493,6 +4021,46 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             `;
           })()}
 
+        </section>
+
+        <div class="flex gap-1.5 overflow-x-auto px-3 sm:px-4 py-2.5 bg-white border-b border-pink-100" style="scrollbar-width:none;">
+          ${[['calendar', '📅 Lịch tự tổng hợp'], ['milestones', '🚨 Cột mốc sắp tới'], ['wishlist', '🎯 Kèo hẹn đang chờ'], ['food', '🍽️ Điểm chung ăn uống']].map(([k, label]) => `<button type="button" data-couple-tab="${k}" class="h-10 px-3.5 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition active:scale-95 ${coupleSubTab === k ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md' : 'bg-pink-50 text-pink-600 border border-pink-200 hover:bg-pink-100'}">${label}</button>`).join('')}
+        </div>
+
+        <div class="${coupleSubTab === 'calendar' ? '' : 'hidden'}">
+        <section class="card overflow-hidden">
+          ${(() => {
+            const aw0 = getAutoWeekInfo(0);
+            const tIdx = aw0.days.findIndex(d => d.isToday);
+            const items = allKeoItems();
+            const chotItems = items.filter(it => !it.done && keoApprovalCount(it) >= 2 && it.scheduledSlot);
+            const reminder = chotItems.length ? `<div class="px-3 sm:px-4 pt-3"><div class="rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-1.5" style="background:linear-gradient(90deg,#fff1f2,#fff7ed); border:1px solid #ffe4e6;">
+              <span class="text-sm">🔔</span><span class="text-[11px] font-extrabold text-rose-600">KÈO ĐÃ CHỐT:</span>
+              ${chotItems.map(it => `<span class="px-2 py-1 rounded-full bg-white border border-pink-200 text-[11px] font-bold text-pink-700 shadow-sm">📌 ${esc(it.title)} · ${esc(slotLabelOf(it.scheduledSlot))}</span>`).join('')}
+            </div></div>` : '';
+            let todayHtml = '';
+            if (tIdx >= 0) {
+              const tDay = DAY_KEYS[tIdx];
+              const sessRows = SESSION_META.map(sm => {
+                const free = isSlotFree(state.users.xiquach.timetable[tDay][sm.key]) && isSlotFree(state.users.mango.timetable[tDay][sm.key]);
+                const keoToday = items.filter(it => !it.done && it.scheduledSlot === slotKeyOf(tDay, sm.key));
+                return `<div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-1 rounded-full ${sm.cls} border border-black/10 text-[10px] font-extrabold">${sm.label}</span>
+                  ${free ? '<span class="px-2 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">💚 Cùng rảnh</span>' : '<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold">Chưa cùng rảnh</span>'}
+                  ${keoToday.map(it => `<span class="px-2 py-1 rounded-full text-[10px] font-extrabold ${keoApprovalCount(it) >= 2 ? 'bg-pink-500 text-white' : 'bg-amber-100 text-amber-700 border border-amber-200'}">${keoApprovalCount(it) >= 2 ? '📌' : '⏳'} ${esc(it.title)}</span>`).join('')}
+                </div>`;
+              }).join('');
+              todayHtml = `<div class="px-3 sm:px-4 pt-3"><div class="rounded-3xl border border-pink-100 p-3.5" style="background:linear-gradient(140deg,#fff1f5,#ffffff 60%,#fff7ea);">
+                <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-cute font-extrabold text-base theme-text">📅 Hôm nay · ${DAY_LABELS_VN[tIdx]} ${aw0.days[tIdx].dayNum}</span><span class="text-[10px] font-bold text-pink-400">${esc(aw0.label || '')}</span></div>
+                <div class="space-y-1.5">${sessRows}</div>
+              </div></div>`;
+            }
+            const filterBar = `<div class="px-3 sm:px-4 pt-3 flex flex-wrap gap-1.5 items-center">
+              <button type="button" data-couple-cal-filter="all" class="h-8 px-3 rounded-full text-[11px] font-extrabold transition active:scale-95 ${coupleCalFilter === 'all' ? 'bg-pink-500 text-white shadow-sm' : 'bg-white border border-pink-200 text-pink-600'}">Tất cả</button>
+              <button type="button" data-couple-cal-filter="free" class="h-8 px-3 rounded-full text-[11px] font-extrabold transition active:scale-95 ${coupleCalFilter === 'free' ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white border border-emerald-200 text-emerald-600'}">💚 Chỉ cùng rảnh</button>
+            </div>`;
+            return reminder + todayHtml + filterBar;
+          })()}
           <div class="overflow-auto max-h-[68vh] scroll-x bg-slate-50 p-3 sm:p-4 pt-0 sm:pt-0">
             <div class="space-y-2 min-w-[1160px]">
               <div class="sticky top-0 z-20 grid grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-2 text-center bg-slate-50 pt-3 sm:pt-4 pb-2 border-b border-slate-200/70">
@@ -3525,96 +4093,179 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </span>
           </div>
         </section>
+        </div>
 
-        <!-- COMBINED UPCOMING MILESTONES (AUTO-AGGREGATED FROM BOTH) -->
         ${(() => {
-          const todayIso = getLiveTodayParts().iso;
+          if (coupleSubTab !== 'milestones') return '';
+          const todayIso = getVNTodayIso();
           const todayMs = new Date(todayIso + 'T00:00:00').getTime();
-          const allMs = [
-            ...(Array.isArray(xq.milestones) ? xq.milestones : []).map(m => ({ ...m, ownerKey: 'xiquach', ownerLabel: `🌵 ${getNick('xiquach')}`, badgeCls: 'bg-pink-50 text-pink-700 border-pink-200' })),
-            ...(Array.isArray(mg.milestones) ? mg.milestones : []).map(m => ({ ...m, ownerKey: 'mango', ownerLabel: `🥭 ${getNick('mango')}`, badgeCls: 'bg-amber-50 text-amber-800 border-amber-200' }))
-          ].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-          const upcoming = allMs.filter(m => String(m.date || '') >= todayIso);
-          const display = upcoming.length > 0 ? upcoming : allMs.slice(-6);
-          const daysDiff = (iso) => {
-            if (!iso) return null;
-            const d = Math.round((new Date(iso + 'T00:00:00').getTime() - todayMs) / 86400000);
-            if (d === 0) return 'Hôm nay';
-            if (d > 0) return `Còn ${d} ngày`;
-            return `${Math.abs(d)} ngày trước`;
+          const all = [
+            ...(Array.isArray(xq.milestones) ? xq.milestones : []).map(m => ({ ...m, ownerKey: 'xiquach' })),
+            ...(Array.isArray(mg.milestones) ? mg.milestones : []).map(m => ({ ...m, ownerKey: 'mango' }))
+          ].filter(m => m.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          const upcoming = all.filter(m => String(m.date) >= todayIso);
+          const past = all.filter(m => String(m.date) < todayIso).reverse();
+          const hero = upcoming[0] || null;
+          const diffOf = (iso) => Math.round((new Date(iso + 'T00:00:00').getTime() - todayMs) / 86400000);
+          const countLabel = (iso) => {
+            const d = diffOf(iso); const abs = Math.abs(d);
+            if (d === 0) return 'Hôm nay!';
+            if (milestoneUnit === 'weeks') { const w = Math.ceil(abs / 7); return d > 0 ? `Còn ${w} tuần` : `Đã qua ${w} tuần`; }
+            if (milestoneUnit === 'weekends') {
+              let n = 0; const step = d > 0 ? 1 : -1;
+              for (let i = 1; i <= abs; i++) { const dow = new Date(todayMs + step * i * 86400000).getDay(); if (dow === 0 || dow === 6) n++; }
+              return d > 0 ? `Còn ${n} cuối tuần` : `Đã qua ${n} cuối tuần`;
+            }
+            return d > 0 ? `Còn ${d} ngày` : `Đã qua ${abs} ngày`;
+          };
+          const iconOf = (m) => m.icon || (m.ownerKey === 'xiquach' ? '🌵' : '🥭');
+          const heroHtml = hero ? `
+            <div class="rounded-3xl p-5 text-white text-center shadow-lg" style="background:linear-gradient(135deg,#ec4899,#f43f5e 55%,#fb923c);">
+              <div class="text-[11px] font-extrabold tracking-wider text-white/75">🚨 CỘT MỐC SẮP TỚI</div>
+              <div class="text-5xl my-2">${esc(iconOf(hero))}</div>
+              <div class="font-cute font-extrabold text-xl leading-snug break-words">${esc(hero.title)}</div>
+              <div class="text-sm text-white/85 font-bold mt-1">${esc(fmtDateVN(hero.date))}</div>
+              <button type="button" data-milestone-unit="1" title="Bấm để đổi đơn vị đếm ngược" class="mt-2.5 px-3 py-1.5 rounded-full bg-white/20 border border-white/40 text-[12px] font-extrabold transition active:scale-95">⏱️ ${esc(countLabel(hero.date))}</button>
+            </div>` : '';
+          const list = milestoneFilter === 'upcoming' ? upcoming : (milestoneFilter === 'past' ? past : [...upcoming, ...past]);
+          const rowHtml = (m) => {
+            const isPast = String(m.date) < todayIso;
+            return `<div class="flex items-center gap-3 p-3 rounded-2xl border ${m.date === todayIso ? 'border-amber-300 bg-amber-50 ring-1 ring-amber-200' : 'border-pink-100 bg-white'} shadow-sm">
+              <div class="w-11 h-11 shrink-0 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-[22px]">${esc(iconOf(m))}</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-extrabold leading-snug break-words">${esc(m.title)}</div>
+                <div class="text-[11px] font-bold text-slate-400">${m.ownerKey === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(m.ownerKey))} · ${esc(fmtDateVN(m.date))}</div>
+              </div>
+              <button type="button" data-milestone-unit="1" title="Đổi đơn vị đếm ngược" class="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap transition active:scale-95 ${isPast ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-pink-500 text-white shadow-sm'}">${esc(countLabel(m.date))}</button>
+              <button type="button" data-milestone-del="${m.ownerKey}:${esc(m.id)}" title="Xóa cột mốc" class="w-8 h-8 shrink-0 rounded-full bg-rose-50 text-rose-500 text-xs font-extrabold flex items-center justify-center hover:bg-rose-100 transition active:scale-95">✕</button>
+            </div>`;
           };
           return `
-            <section class="card overflow-hidden">
-              <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <h3 class="font-cute font-bold text-base theme-text">🚨 CỘT MỐC SẮP TỚI CỦA CẢ 2 (${upcoming.length})</h3>
-                </div>
-                <span class="text-xs opacity-70">Tự động gom từ lịch tháng của cả 2</span>
+          <section class="card overflow-hidden">
+            <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-cute font-bold text-base theme-text">🚨 Cột mốc sắp tới</h3>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[['all', 'Tất cả'], ['upcoming', 'Sắp tới'], ['past', 'Đã qua']].map(([k, l]) => `<button type="button" data-milestone-filter="${k}" class="h-8 px-3 rounded-full text-[11px] font-extrabold transition active:scale-95 ${milestoneFilter === k ? 'bg-pink-500 text-white shadow-sm' : 'bg-white border border-pink-200 text-pink-600'}">${l}</button>`).join('')}
+                <button type="button" data-milestone-add="1" class="h-8 px-3 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white shadow-sm transition active:scale-95">➕ Thêm cột mốc</button>
               </div>
-              <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                ${display.length === 0 ? `<div class="col-span-full text-center py-5 text-xs opacity-60 italic">Chưa có cột mốc nào — thêm trong Lịch tháng của Xí Quách hoặc Mango nhé!</div>` :
-                  display.map(m => {
-                    const dd = daysDiff(m.date);
-                    const isTodayM = m.date === todayIso;
-                    return `
-                      <div class="p-3 rounded-xl border ${isTodayM ? 'bg-amber-50 border-amber-300 ring-1 ring-amber-200' : 'bg-white theme-border'} shadow-sm flex flex-col justify-between gap-1.5 cursor-pointer hover:-translate-y-0.5 transition-all"
-                        data-action="open-day" data-user="${m.ownerKey}" data-date="${esc(m.date)}">
-                        <div class="flex items-center justify-between gap-2">
-                          <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${m.badgeCls}">${esc(m.ownerLabel)}</span>
-                          <span class="text-[10px] font-extrabold ${isTodayM ? 'text-amber-700' : 'text-rose-600'}">${esc(dd || '')}</span>
-                        </div>
-                        <div class="text-sm font-bold leading-snug break-words">${esc(m.title)}</div>
-                        <div class="text-[11px] opacity-65 font-semibold">${esc(fmtDateVN(m.date))}</div>
-                      </div>
-                    `;
-                  }).join('')
-                }
-              </div>
-            </section>
-          `;
+            </div>
+            <div class="p-4 space-y-3">
+              ${heroHtml}
+              ${list.length === 0 ? `<div class="text-center py-6 text-xs opacity-60 italic">Chưa có cột mốc nào trong mục này — bấm ➕ Thêm cột mốc nhé!</div>` : list.map(rowHtml).join('')}
+              <div class="text-center text-[10px] text-slate-400">Bấm vào nhãn “Còn XX ngày” hoặc nút ⏱️ để đổi qua lại Ngày / Tuần / Cuối tuần</div>
+            </div>
+          </section>`;
         })()}
 
-        <!-- COMBINED PENDING WISHLIST -->
-        <section class="card overflow-hidden">
-          <div class="px-4 py-3 theme-soft border-b theme-border flex items-center justify-between">
-            <h3 class="font-cute font-bold text-base theme-text">💝 KÈO HẸN ĐANG CHỜ (${pendingWants.length})</h3>
-            <span class="text-xs opacity-70">Tổng hợp từ Wishlist của cả 2</span>
-          </div>
-          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${pendingWants.length === 0 ? `<div class="col-span-full text-center py-6 text-xs opacity-60">Cả 2 đã hoàn thành hết wishlist rồi! 🎉</div>` :
-              pendingWants.map(w => `
-                <div class="p-3 rounded-xl border theme-border bg-white flex items-start gap-2.5 shadow-sm">
-                  <input type="checkbox" data-action="toggle-want" data-user="${w.key}" data-id="${w.id}"
-                    class="w-4 h-4 mt-0.5 rounded accent-pink-500 cursor-pointer" />
-                  <div class="min-w-0">
-                    <div class="text-[10px] font-bold uppercase tracking-wider theme-text">${w.owner}</div>
-                    <div class="text-sm font-medium mt-0.5">${esc(w.text)}</div>
-                  </div>
+        ${(() => {
+          if (coupleSubTab !== 'wishlist') return '';
+          const items = allKeoItems();
+          const pending = items.filter(it => !it.done);
+          const doneList = items.filter(it => it.done);
+          const my = getStreakMyWho();
+          const free = freeSlotsThisWeek();
+          const booked = {};
+          pending.forEach(it => { if (it.scheduledSlot) booked[it.scheduledSlot] = (booked[it.scheduledSlot] || 0) + 1; });
+          const slotOptions = free.map((fs, idx) => `<option value="${esc(fs.key)}">${esc(slotLabelOf(fs.key))}${idx === 0 ? ' ✨ Đề xuất' : ''}${booked[fs.key] ? ` ⚠️ trùng ${booked[fs.key]} kèo` : ''}</option>`).join('');
+          const formHtml = my ? `
+            <form id="formCreateKeo" class="rounded-3xl border border-pink-100 p-4 space-y-2.5" style="background:linear-gradient(140deg,#fff1f5,#ffffff 60%,#fff7ea);">
+              <div class="font-cute font-extrabold text-sm theme-text">🎯 Tạo kèo mới</div>
+              <input name="keoTitle" maxlength="80" required placeholder="Tên kèo * (VD: Dẫn cục dàng đi ăn sushi taco)" class="w-full px-3 py-2.5 rounded-xl border theme-border text-sm outline-none focus:ring-2 focus:ring-pink-200" />
+              <select name="keoCategory" id="keoCategorySelect" class="w-full px-3 py-2.5 rounded-xl border theme-border text-sm">
+                ${keoCatOptions('food')}
+                <option value="__custom">➕ Tự thêm chủ đề mới…</option>
+              </select>
+              <div id="keoCustomCatWrap" class="hidden gap-2">
+                <input name="keoCatEmoji" maxlength="4" placeholder="🍜" class="w-[64px] shrink-0 px-2 py-2 rounded-xl border theme-border text-center text-sm" />
+                <input name="keoCatName" maxlength="24" placeholder="Tên chủ đề mới…" class="flex-1 min-w-0 px-3 py-2 rounded-xl border theme-border text-sm" />
+              </div>
+              <textarea name="keoNote" rows="2" maxlength="200" placeholder="Ghi chú / ý tưởng… (VD: Quán ở Quận 1, đi khoảng 19h)" class="w-full px-3 py-2 rounded-xl border theme-border text-sm"></textarea>
+              <div>
+                <label class="block text-[11px] font-extrabold text-slate-500 mb-1">Chọn buổi 💚 CÙNG RẢNH *</label>
+                ${free.length ? `<select name="keoSlot" required class="w-full px-3 py-2.5 rounded-xl border theme-border text-sm">${slotOptions}</select>` : `<div class="text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">Tuần này chưa có buổi cùng rảnh — hãy sửa lịch cá nhân thành trống trước nhé!</div><select name="keoSlot" class="hidden"><option value=""></option></select>`}
+              </div>
+              <button type="submit" class="w-full h-11 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">Tạo kèo · Đã duyệt 1/2 ✓</button>
+            </form>` : `<div class="rounded-3xl border border-pink-100 bg-pink-50 p-4 text-center text-xs font-bold text-pink-600">Đăng nhập bằng tài khoản Mango hoặc Xí Quách để tạo kèo!</div>`;
+          const cardHtml = (it) => {
+            const cat = getKeoCat(it.category);
+            const both = keoApprovalCount(it) >= 2;
+            const otherKey = it.owner === 'xiquach' ? 'mango' : 'xiquach';
+            const isMyTurn = my && !it.approvedBy[my];
+            const statusLine = both ? '📌 Đã chốt (2/2) đồng thuận' : (isMyTurn ? 'Tới lượt bạn xác nhận!' : `⏳ Đang chờ ${esc(getNick(otherKey))} duyệt`);
+            const warn = it.scheduledSlot && booked[it.scheduledSlot] > 1;
+            const badge = (who) => `<span title="${esc(getNick(who))}" class="w-8 h-8 rounded-full flex items-center justify-center text-[15px] border-2 ${it.approvedBy[who] ? 'border-emerald-400 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-slate-50 opacity-60 grayscale'}">${who === 'xiquach' ? '🌵' : '🥭'}</span>`;
+            const approveBtn = (my && it.approvedBy[my])
+              ? `<button type="button" disabled class="h-10 px-4 rounded-full bg-emerald-500 text-white text-xs font-extrabold opacity-90">✓ Đã duyệt</button>`
+              : `<button type="button" data-keo-approve="${it.owner}:${it.id}" class="h-10 px-4 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold shadow-md transition active:scale-95">👍 Duyệt kèo</button>`;
+            return `<article class="min-w-[272px] max-w-[272px] sm:min-w-[300px] sm:max-w-[300px] snap-start rounded-3xl border ${both ? 'border-pink-300 ring-1 ring-pink-200' : 'border-pink-100'} bg-white shadow-[0_8px_24px_rgba(244,114,182,0.10)] p-4 flex flex-col gap-2.5 shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-1 rounded-full border text-[10px] font-extrabold ${cat.cls}">${esc(cat.label)}</span>
+                ${it.scheduledSlot ? `<span class="px-2 py-1 rounded-full text-[10px] font-extrabold ${both ? 'bg-pink-500 text-white' : 'bg-pink-50 text-pink-600 border border-pink-200'}">📌 ${esc(slotLabelOf(it.scheduledSlot))}</span>` : `<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-extrabold">🗓️ Chưa gắn lịch</span>`}
+                ${warn ? `<span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 border border-amber-300 text-[10px] font-extrabold">⚠️ Trùng buổi</span>` : ''}
+              </div>
+              <div class="font-cute font-extrabold text-[17px] leading-snug break-words">${esc(it.title)}</div>
+              ${it.note ? `<div class="text-xs text-slate-500 leading-snug break-words">${esc(it.note)}</div>` : ''}
+              <div class="text-[11px] font-bold text-slate-500">Người tạo kèo: ${it.owner === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(it.owner))}</div>
+              <div class="flex items-center gap-2">
+                <span class="flex -space-x-1.5">${badge('xiquach')}${badge('mango')}</span>
+                <span class="text-[11px] font-extrabold ${both ? 'text-pink-600' : 'text-slate-500'}">${esc(statusLine)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
+                ${approveBtn}
+                ${both ? `<button type="button" data-keo-done="${it.owner}:${it.id}" class="h-10 px-3.5 rounded-full bg-amber-400 text-white text-xs font-extrabold shadow-sm transition active:scale-95">🎉 Xong</button>` : ''}
+                <button type="button" data-keo-slot="${it.owner}:${it.id}" title="Đổi / gắn lịch" class="h-10 w-10 rounded-full bg-pink-50 border border-pink-200 text-sm flex items-center justify-center transition active:scale-95">📅</button>
+                <button type="button" data-keo-edit="${it.owner}:${it.id}" title="Chỉnh sửa" class="h-10 w-10 rounded-full bg-white border border-slate-200 text-sm flex items-center justify-center transition active:scale-95">✏️</button>
+                <button type="button" data-keo-comments="${it.owner}:${it.id}" title="Bình luận / góp ý" class="h-10 px-3 rounded-full bg-white border border-slate-200 text-xs font-extrabold flex items-center gap-1 transition active:scale-95">💬${it.comments.length ? ` <span class="px-1.5 py-0.5 rounded-full bg-pink-500 text-white text-[9px]">${it.comments.length}</span>` : ''}</button>
+              </div>
+            </article>`;
+          };
+          return `
+          <section class="card overflow-hidden">
+            <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-cute font-bold text-base theme-text">🎯 Kèo hẹn đang chờ (${pending.length})</h3>
+              <div class="flex gap-1.5">
+                <button type="button" data-keo-randomspin="1" class="h-8 px-3 rounded-full bg-violet-500 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">🎲 Chọn ngẫu nhiên</button>
+                <button type="button" data-keo-match="1" class="h-8 px-3 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">🔥 Match kèo</button>
+              </div>
+            </div>
+            <div class="p-3.5 sm:p-4 space-y-3.5">
+              ${formHtml}
+              ${pending.length ? `<div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:thin;">${pending.map(cardHtml).join('')}</div>` : `<div class="text-center py-5 text-xs opacity-60 italic">Chưa có kèo nào đang chờ — tạo kèo đầu tiên ở form phía trên nhé!</div>`}
+              ${doneList.length ? `
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 mb-1.5">✅ Đã đi cùng nhau (${doneList.length})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${doneList.map(it => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700"><span class="truncate max-w-[180px]">${esc(it.title)}</span><button type="button" data-keo-undone="${it.owner}:${it.id}" title="Mở lại kèo" class="text-emerald-500 font-extrabold">↩️</button></span>`).join('')}
                 </div>
-              `).join('')
-            }
-          </div>
-        </section>
+              </div>` : ''}
+            </div>
+          </section>`;
+        })()}
 
         ${(() => {
+          if (coupleSubTab !== 'food') return '';
           const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-          const xqFp = (xq.foodPrefs && typeof xq.foodPrefs === 'object') ? xq.foodPrefs : {};
-          const mgFp = (mg.foodPrefs && typeof mg.foodPrefs === 'object') ? mg.foodPrefs : {};
+          const fpOf = (u) => (u.foodPrefs && typeof u.foodPrefs === 'object') ? u.foodPrefs : {};
+          const xqFp = fpOf(state.users.xiquach), mgFp = fpOf(state.users.mango);
           const getArr = (fp, k) => Array.isArray(fp[k]) ? fp[k] : [];
+          const iname = (it) => foodItemName(it);
           const findMatches = (k) => {
-            const a = getArr(xqFp, k);
-            const b = getArr(mgFp, k);
-            const mapB = new Map(b.map(it => [norm(it.name), it]));
-            const out = [];
-            const seen = new Set();
+            const a = getArr(xqFp, k), b = getArr(mgFp, k);
+            const mapB = new Map(b.map(it => [norm(iname(it)), it]));
+            const out = []; const seen = new Set();
             a.forEach(it => {
-              const key = norm(it.name);
+              const key = norm(iname(it));
               if (key && !seen.has(key) && mapB.has(key)) {
                 seen.add(key);
                 const other = mapB.get(key);
-                out.push({ name: it.name, noteXq: it.note || '', noteMg: other.note || '' });
+                out.push({
+                  name: iname(it), kind: k,
+                  craving: !!((typeof it === 'object' && it.craving) || (typeof other === 'object' && other.craving)),
+                  noteXq: (typeof it === 'object' && it.note) || '', noteMg: (typeof other === 'object' && other.note) || ''
+                });
               }
             });
+            out.sort((x, y) => (y.craving === x.craving ? 0 : (y.craving ? 1 : -1)));
             return out;
           };
           const mFood = findMatches('favoriteFoods');
@@ -3622,30 +4273,67 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const mDis = findMatches('dislikes');
           const mAvoid = findMatches('avoid');
           const totalMatches = mFood.length + mDrink.length + mDis.length + mAvoid.length;
-
-          // Also highlight each person's unique avoidances so nobody orders something unsafe
-          const avoidXqKeys = new Set(getArr(xqFp, 'avoid').map(i => norm(i.name)));
-          const avoidMgKeys = new Set(getArr(mgFp, 'avoid').map(i => norm(i.name)));
-          const onlyXqAvoid = getArr(xqFp, 'avoid').filter(i => !avoidMgKeys.has(norm(i.name)));
-          const onlyMgAvoid = getArr(mgFp, 'avoid').filter(i => !avoidXqKeys.has(norm(i.name)));
-
+          const avoidXqKeys = new Set(getArr(xqFp, 'avoid').map(i2 => norm(iname(i2))));
+          const avoidMgKeys = new Set(getArr(mgFp, 'avoid').map(i2 => norm(iname(i2))));
+          const onlyXqAvoid = getArr(xqFp, 'avoid').filter(i2 => !avoidMgKeys.has(norm(iname(i2))));
+          const onlyMgAvoid = getArr(mgFp, 'avoid').filter(i2 => !avoidXqKeys.has(norm(iname(i2))));
+          const favChip = (it) => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border shadow-sm text-xs font-bold ${it.kind === 'favoriteFoods' ? 'bg-white border-rose-200 text-rose-900' : 'bg-white border-amber-200 text-amber-900'}">
+              <span class="break-words">${esc(it.name)}</span>
+              <button type="button" data-food-craving="${it.kind}:${encodeURIComponent(it.name)}" title="${it.craving ? 'Đang thèm 🔥 — bấm để bỏ đánh dấu' : 'Đánh dấu đang thèm 🔥'}" class="text-[13px] leading-none ${it.craving ? '' : 'opacity-35 grayscale'}">🔥</button>
+              <button type="button" data-food-keo="${it.kind}:${encodeURIComponent(it.name)}" title="Đẩy sang tab Kèo hẹn" class="px-1.5 py-0.5 rounded-full bg-pink-500 text-white text-[9px] font-extrabold shrink-0">+ Kèo</button>
+            </span>`;
+          const plainChip = (name, cls) => `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border shadow-sm text-xs font-bold ${cls}"><span class="break-words">${esc(name)}</span></span>`;
           const cards = [
-            { title: '🍜 Món ăn cả hai đều thích', items: mFood, wrap: 'bg-rose-50/60 border-rose-200', head: 'text-rose-800', chip: 'bg-white border-rose-200 text-rose-900' },
-            { title: '🧋 Nước uống cả hai đều thích', items: mDrink, wrap: 'bg-amber-50/60 border-amber-200', head: 'text-amber-800', chip: 'bg-white border-amber-200 text-amber-900' },
-            { title: '🙅 Món cả hai đều ghét', items: mDis, wrap: 'bg-slate-50 border-slate-200', head: 'text-slate-800', chip: 'bg-white border-slate-200 text-slate-800' },
-            { title: '🚫 Kiêng kỵ / Dị ứng chung', items: mAvoid, wrap: 'bg-red-50/70 border-red-200', head: 'text-red-800', chip: 'bg-white border-red-200 text-red-900' }
+            { title: '🍜 Món ăn cả hai đều thích', items: mFood, wrap: 'bg-rose-50/60 border-rose-200', head: 'text-rose-800', render: (it) => favChip(it) },
+            { title: '🧋 Nước uống cả hai đều thích', items: mDrink, wrap: 'bg-amber-50/60 border-amber-200', head: 'text-amber-800', render: (it) => favChip(it) },
+            { title: '🙅 Món cả hai đều ghét', items: mDis, wrap: 'bg-slate-50 border-slate-200', head: 'text-slate-800', render: (it) => plainChip(it.name, 'bg-white border-slate-200 text-slate-800') },
+            { title: '🚫 Kiêng kỵ / Dị ứng chung', items: mAvoid, wrap: 'bg-red-50/70 border-red-200', head: 'text-red-800', render: (it) => plainChip(it.name, 'bg-white border-red-200 text-red-900') }
           ];
-
+          const my = getStreakMyWho();
+          const myKinds = [
+            { k: 'favoriteFoods', label: '🍜 Món yêu thích' },
+            { k: 'favoriteDrinks', label: '🧋 Nước yêu thích' },
+            { k: 'dislikes', label: '🙅 Không thích' },
+            { k: 'avoid', label: '🚫 Kiêng kỵ' }
+          ];
+          const myHtml = my ? (() => {
+            const fp = fpOf(state.users[my]);
+            const lists = myKinds.map(({ k, label }) => {
+              const arr = getArr(fp, k);
+              return `<div class="rounded-2xl border border-pink-100 bg-white p-3">
+                <div class="text-[11px] font-extrabold theme-text mb-1.5">${label} (${arr.length})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${arr.length === 0 ? '<span class="text-[11px] italic opacity-55">Chưa có mục nào</span>' : arr.map((it, idx) => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-pink-50 border border-pink-100 text-[11px] font-bold text-pink-700">${esc(iname(it))}${typeof it === 'object' && it.craving ? ' 🔥' : ''}<button type="button" data-food-del="${k}:${idx}" title="Xóa" class="text-rose-400 font-extrabold leading-none">✕</button></span>`).join('')}
+                </div>
+              </div>`;
+            }).join('');
+            return `
+              <form id="formFoodAdd" class="rounded-3xl border border-pink-100 p-4 space-y-2.5" style="background:linear-gradient(140deg,#fff1f5,#ffffff 60%,#fff7ea);">
+                <div class="font-cute font-extrabold text-sm theme-text">🍽️ Sở thích riêng của ${esc(getNick(my))}</div>
+                <div class="flex gap-2">
+                  <select name="foodKind" class="w-[150px] shrink-0 px-2.5 py-2.5 rounded-xl border theme-border text-sm">
+                    <option value="favoriteFoods">🍜 Món ăn yêu thích</option>
+                    <option value="favoriteDrinks">🧋 Nước uống yêu thích</option>
+                    <option value="dislikes">🙅 Không thích</option>
+                    <option value="avoid">🚫 Kiêng kỵ</option>
+                  </select>
+                  <input name="foodName" maxlength="40" placeholder="Tên món… (VD: Sushi)" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border theme-border text-sm outline-none focus:ring-2 focus:ring-pink-200" />
+                  <button type="submit" class="h-11 px-4 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold shrink-0 transition active:scale-95">+ Thêm</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${lists}</div>
+              </form>`;
+          })() : `<div class="rounded-3xl border border-pink-100 bg-pink-50 p-4 text-center text-xs font-bold text-pink-600">Đăng nhập bằng tài khoản Mango hoặc Xí Quách để quản lý món riêng của bạn!</div>`;
           return `
             <section class="card overflow-hidden">
-              <div class="px-5 py-3.5 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
+              <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="font-cute font-bold text-base sm:text-lg theme-text">🍽️ ĐIỂM CHUNG ĂN UỐNG</span>
+                  <span class="font-cute font-bold text-base theme-text">🍽️ Điểm chung ăn uống</span>
                   <span class="px-2.5 py-0.5 rounded-full bg-white border theme-border text-xs font-extrabold theme-text">${totalMatches} trùng khớp</span>
                 </div>
-                <span class="text-[11px] sm:text-xs opacity-70">Tự so khớp từ tab Sở thích ăn uống của 2 đứa</span>
+                <button type="button" data-food-random="1" class="h-9 px-3.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-extrabold shadow-sm transition active:scale-95">🎲 Hôm nay ăn gì?</button>
               </div>
-              <div class="p-4 sm:p-5 space-y-4">
+              <div class="p-4 space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   ${cards.map(c => `
                     <div class="rounded-2xl border p-3.5 space-y-2.5 ${c.wrap}">
@@ -3654,41 +4342,31 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         <span class="px-2 py-0.5 rounded-full bg-white/90 border border-black/5 text-[11px] font-extrabold ${c.head}">${c.items.length}</span>
                       </div>
                       ${c.items.length === 0 ? `
-                        <div class="text-xs opacity-60 italic py-2 text-center bg-white/50 rounded-xl border border-dashed border-black/10">
-                          Chưa có mục trùng nhau
-                        </div>
+                        <div class="text-xs opacity-60 italic py-2 text-center bg-white/50 rounded-xl border border-dashed border-black/10">Chưa có mục trùng nhau</div>
                       ` : `
-                        <div class="flex flex-wrap gap-1.5">
-                          ${c.items.map(it => `
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border shadow-sm text-xs font-bold ${c.chip}">
-                              <span>${esc(it.name)}</span>
-                            </span>
-                          `).join('')}
-                        </div>
+                        <div class="flex flex-wrap gap-1.5">${c.items.map(c.render).join('')}</div>
                       `}
                     </div>
                   `).join('')}
                 </div>
-
                 ${(onlyXqAvoid.length > 0 || onlyMgAvoid.length > 0) ? `
                   <div class="rounded-2xl bg-red-50/50 border border-red-200/80 p-3.5 space-y-1.5">
-                    <div class="text-xs font-extrabold text-red-700 flex items-center gap-1.5">
-                      <span>⚠️</span>
-                      <span>Lưu ý kiêng kỵ riêng khi đi ăn chung</span>
-                    </div>
+                    <div class="text-xs font-extrabold text-red-700 flex items-center gap-1.5"><span>⚠️</span><span>Lưu ý kiêng kỵ riêng khi đi ăn chung</span></div>
                     <div class="text-xs space-y-1 text-red-900">
-                      ${onlyXqAvoid.length > 0 ? `<div><strong>🌵 ${esc(getNick('xiquach'))}:</strong> ${onlyXqAvoid.map(i => esc(i.name)).join(', ')}</div>` : ''}
-                      ${onlyMgAvoid.length > 0 ? `<div><strong>🥭 ${esc(getNick('mango'))}:</strong> ${onlyMgAvoid.map(i => esc(i.name)).join(', ')}</div>` : ''}
+                      ${onlyXqAvoid.length > 0 ? `<div><strong>🌵 ${esc(getNick('xiquach'))}:</strong> ${onlyXqAvoid.map(i2 => esc(iname(i2))).join(', ')}</div>` : ''}
+                      ${onlyMgAvoid.length > 0 ? `<div><strong>🥭 ${esc(getNick('mango'))}:</strong> ${onlyMgAvoid.map(i2 => esc(iname(i2))).join(', ')}</div>` : ''}
                     </div>
                   </div>
                 ` : ''}
+                ${myHtml}
+                <div class="text-center text-[10px] text-slate-400">Bấm 🔥 để đánh dấu đang thèm (món đang thèm nổi lên đầu), bấm + Kèo để đẩy món sang tab 🎯 Kèo hẹn</div>
               </div>
-            </section>
-          `;
+            </section>`;
         })()}
 
         <!-- SPIN WHEEL: CHON KEO DI DAU / AN GI -->
         ${(() => {
+          if (coupleSubTab !== 'wishlist') return '';
           const items = buildSpinItems();
           spinRenderedItems = items;
           const custom = loadSpinCustom();
@@ -3703,7 +4381,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             return `<span class="absolute left-1/2 top-1/2 pointer-events-none text-center font-extrabold text-white" style="transform: translate(-50%,-50%) rotate(${center.toFixed(1)}deg) translateY(-88px); font-size:10px; line-height:1.15; max-width:78px; text-shadow: 0 1px 3px rgba(0,0,0,0.55);">${esc(it.text.length > 18 ? it.text.slice(0, 17) + '…' : it.text)}</span>`;
           }).join('');
           return `
-            <section class="card overflow-hidden">
+            <section id="spinSection" class="card overflow-hidden">
               <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-cute font-bold text-base theme-text">🎡 VÒNG QUAY CHỌN KÈO</h3>
                 <span class="text-xs opacity-70">Từ Kèo đang chờ + Điểm chung ăn uống + Tự nhập</span>
@@ -6419,6 +7097,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       }
       document.getElementById('btnClearSlot').addEventListener('click', () => {
         u.timetable[dayKey][sessionKey] = { status: '', note: '' };
+        try { resetKeoApprovalsForSlot(userKey, dayKey, sessionKey); } catch (e) {}
         saveState(); closeModal(); render(); showToast('Đã xóa ô lịch tuần', '🗑️');
       });
       document.getElementById('formSlot').addEventListener(saveEditEvent, (e) => {
@@ -6428,6 +7107,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           status: fd.get('status') || '',
           note: (fd.get('note') || '').trim()
         };
+        try { resetKeoApprovalsForSlot(userKey, dayKey, sessionKey); } catch (e) {}
         saveState(); closeModal(); render(); showToast('Đã cập nhật lịch tuần!', '📋');
       });
     }
@@ -7726,10 +8406,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       hdrTitleEl.addEventListener('click', () => {
         const cur = (state.ui && typeof state.ui.appTitle === 'string' && state.ui.appTitle.trim())
           ? state.ui.appTitle.trim()
-          : 'LỊCH SINH HOẠT ✦ 🌵🥭';
+          : '🥭 SCHEDULE OF ACTIVITIES 🌵';
         openPromptTextModal('Đổi tiêu đề chính của ứng dụng', 'Nhập tiêu đề mới...', cur, (v) => {
           if (!state.ui) state.ui = {};
-          state.ui.appTitle = v.trim() || 'LỊCH SINH HOẠT ✦ 🌵🥭';
+          state.ui.appTitle = v.trim() || '🥭 SCHEDULE OF ACTIVITIES 🌵';
           saveState();
           syncNavNicknames();
           showToast('Đã đổi tiêu đề chính!', '✨');
@@ -12226,7 +12906,7 @@ WebPRiffParser dominikhlbg@gmail.com
   </script>
 <!-- Màn hình đăng nhập bảo vệ app chỉ cho 2 người -->
 <div id="auth-gate" style="position:fixed;inset:0;background:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:sans-serif;text-align:center;padding:20px;">
-  <h2 style="margin:0;color:#cb58c7;">🔐 Lịch Sinh Hoạt 2 Người</h2>
+  <h2 style="margin:0;color:#cb58c7;">🔐 🥭 SCHEDULE OF ACTIVITIES 🌵</h2>
   <p style="font-size:14px;color:#666;margin:0;">Đăng nhập đúng tài khoản được cấp quyền để xem &amp; chỉnh sửa</p>
   <button id="btn-google-login" style="padding:12px 24px;background:#cb58c7;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:bold;font-size:15px;">
     Đăng nhập bằng Google
