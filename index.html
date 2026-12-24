@@ -2969,20 +2969,29 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
     function getStreakStyle(count) {
       const n = Math.max(0, Math.floor(Number(count) || 0));
-      if (n === 0) return { code: '#000', name: 'Chưa thắp lửa', c1: '#cbd5e1', c2: '#94a3b8', c3: '#e2e8f0', core: '#f1f5f9', glow: 'none' };
-      const h1 = (n * 137.508) % 360, h2 = (h1 + 42) % 360, h3 = (h1 + 84) % 360;
+      if (n === 0) return { code: '#000', name: 'Chưa thắp lửa', cat: '', c1: '#cbd5e1', c2: '#94a3b8', c3: '#e2e8f0', core: '#f1f5f9', glow: 'none' };
+      const cats = ['Pastel', 'Rực rỡ', 'Hoàng gia', 'Galaxy', 'Cầu vồng'];
+      const cat = cats[(n - 1) % cats.length];
+      let h1 = (n * 137.508) % 360;
+      if (cat === 'Galaxy') h1 = (h1 + 40) % 360;
+      if (cat === 'Hoàng gia') h1 = (h1 + 20) % 360;
+      const h2 = (h1 + 42) % 360, h3 = (h1 + 84) % 360;
       const tier = Math.floor((n - 1) / 100);
-      const li1 = 62 - (tier % 3) * 4 - (n % 5);
+      let sat = 92, li1 = 62 - (tier % 3) * 4 - (n % 5);
+      if (cat === 'Pastel') { sat = 62; li1 = 76; }
+      else if (cat === 'Hoàng gia') { sat = 74; li1 = 46; }
+      else if (cat === 'Galaxy') { sat = 88; li1 = 54; }
       const fam = h1 < 15 ? 'Đỏ hồng' : h1 < 45 ? 'Cam san hô' : h1 < 75 ? 'Vàng mơ' : h1 < 110 ? 'Lá non mơn mởn' : h1 < 165 ? 'Ngọc lục bảo' : h1 < 205 ? 'Biển xanh' : h1 < 260 ? 'Lam tím' : h1 < 305 ? 'Tím oải hương' : h1 < 340 ? 'Hồng đào' : 'Hồng phấn';
       const suffixes = ['nở rộ', 'bập bùng', 'lung linh', 'rực sáng', 'thơ mộng', 'huyền ảo', 'ngọt ngào', 'bùng cháy', 'dịu dàng', 'rực rỡ'];
       return {
         code: '#' + String(n).padStart(3, '0'),
         name: fam + ' ' + suffixes[(n - 1) % suffixes.length],
-        c1: `hsl(${h1.toFixed(0)}, 95%, ${li1}%)`,
-        c2: `hsl(${h2.toFixed(0)}, 95%, ${Math.max(42, li1 - 8)}%)`,
-        c3: `hsl(${h3.toFixed(0)}, 95%, ${Math.min(76, li1 + 6)}%)`,
-        core: `hsl(${h2.toFixed(0)}, 100%, 88%)`,
-        glow: `0 0 16px hsla(${h1.toFixed(0)}, 95%, 65%, 0.65)`
+        cat,
+        c1: `hsl(${h1.toFixed(0)}, ${sat}%, ${li1}%)`,
+        c2: `hsl(${h2.toFixed(0)}, ${sat}%, ${Math.max(34, li1 - 10)}%)`,
+        c3: `hsl(${h3.toFixed(0)}, ${sat}%, ${Math.min(82, li1 + 8)}%)`,
+        core: `hsl(${h2.toFixed(0)}, 100%, 90%)`,
+        glow: `0 0 16px hsla(${h1.toFixed(0)}, ${sat}%, 65%, 0.65)`
       };
     }
     function getStreakFlameMeta(count) {
@@ -3000,9 +3009,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function renderStreakFlameSvg(count, forceGray, big) {
       const m = forceGray ? getStreakStyle(0) : getStreakStyle(count);
       const n = Math.max(0, Number(count) || 0);
-      const gid = forceGray ? 'sfg_gray' : 'sfg_' + Math.floor(n / 100) + '_' + (n % 100);
+      const gid = 'sfg_' + n + (forceGray ? '_g' : '');
       const cls = forceGray ? '' : ('lit' + (big ? ' streak-flame-big' : '') + (n >= 500 ? ' streak-flame-1000' : ''));
-      const sz = big ? 'w-[118px] h-[118px]' : 'w-7 h-7';
+      const sz = big ? 'w-[62px] h-[62px]' : 'w-7 h-7';
       return `<svg class="${sz} shrink-0 ${cls}" viewBox="0 0 32 32" fill="none" style="${(!forceGray && m.glow !== 'none') ? `filter: drop-shadow(${m.glow});` : ''}" aria-hidden="true">
         <defs>
           <linearGradient id="${gid}" x1="6" y1="30" x2="26" y2="4" gradientUnits="userSpaceOnUse">
@@ -3016,6 +3025,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       </svg>`;
     }
     // Mỗi tài khoản chỉ được thắp phần của chính mình: Mango = builekimquyen1973@gmail.com, Xí Quách = trinhnguyenhv0541208@gmail.com
+    let streakCollectionOpen = false;
+    let streakCollectionFilter = 'Tất cả';
     const STREAK_ACCOUNT_BY_WHO = { mango: 'builekimquyen1973@gmail.com', xiquach: 'trinhnguyenhv0541208@gmail.com' };
     function getStreakMyWho() {
       const email = String(window.__appEmail || '').toLowerCase();
@@ -3082,39 +3093,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       render();
       showToast(`🔥 Đã thắp sáng chuỗi ngày thứ ${streakData.current}!`, '🔥');
     }
-    function openStreakCollection() {
-      const cur = Math.max(0, Number(streakData.current) || 0);
-      let cells = '';
-      for (let i = 1; i <= 1000; i++) {
-        const unlocked = i <= cur;
-        const st = getStreakStyle(i);
-        cells += `<div class="flex flex-col items-center gap-0.5 ${unlocked ? '' : 'opacity-40 grayscale'}" title="${esc(st.name)}">
-          <div class="w-10 h-10 rounded-full border-2 ${i === cur ? 'border-rose-400 ring-2 ring-rose-200' : 'border-white'} shadow flex items-center justify-center text-[13px]" style="background:linear-gradient(135deg,${st.c1},${st.c2},${st.c3})">${unlocked ? '🔥' : '🔒'}</div>
-          <div class="text-[9px] font-bold text-slate-500">#${String(i).padStart(3, '0')}</div>
-          ${i === cur ? '<div class="text-[8px] font-extrabold text-rose-500 leading-none">HIỆN TẠI</div>' : ''}
-        </div>`;
-      }
-      openModal(`
-        <div class="theme-head text-white px-5 py-3.5 flex items-center justify-between">
-          <div class="flex items-center gap-2 font-cute font-bold text-base"><span>📖</span><span>Bộ sưu tập màu lửa</span></div>
-          <button type="button" id="btnCloseCollection" class="w-7 h-7 rounded-full hover:bg-white/20 flex items-center justify-center transition">✕</button>
-        </div>
-        <div class="p-4 space-y-3">
-          <p class="text-[11px] text-slate-500 text-center leading-snug">Màu lửa tự đổi theo số ngày chuỗi (#001 → #1000). Chỉ để xem — màu lớn hơn số ngày hiện tại bị khóa 🔒.</p>
-          <div class="text-center text-xs font-extrabold text-rose-500">Hiện tại: ${esc(getStreakStyle(cur).code)} · ${esc(getStreakStyle(cur).name)} (${cur} ngày)</div>
-          <div class="max-h-[55vh] overflow-auto pr-1">
-            <div class="grid grid-cols-5 sm:grid-cols-8 gap-2.5">${cells}</div>
-          </div>
-        </div>`);
-      try { const boxEl = document.getElementById('modalBox'); if (boxEl) { boxEl.classList.remove('max-w-md'); boxEl.classList.add('max-w-4xl'); } } catch (e) {}
-    }
     // Firebase báo tài khoản đang đăng nhập -> vẽ lại để khóa nút thắp của người còn lại
     window.addEventListener('app-email-changed', () => { try { render(); } catch (e) {} });
     document.addEventListener('click', (e) => {
-      const colBtn = e.target.closest('[data-streak-collection]');
-      if (colBtn) { openStreakCollection(); return; }
-      const closeColBtn = e.target.closest('#btnCloseCollection');
-      if (closeColBtn) { try { const boxEl = document.getElementById('modalBox'); if (boxEl) { boxEl.classList.remove('max-w-4xl'); boxEl.classList.add('max-w-md'); } } catch (err) {} closeModal(); return; }
+      const collToggle = e.target.closest('[data-streak-collection-toggle]');
+      if (collToggle) { streakCollectionOpen = !streakCollectionOpen; render(); if (streakCollectionOpen) setTimeout(() => { try { document.getElementById('streakCollSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 60); return; }
+      const collFilter = e.target.closest('[data-streak-filter]');
+      if (collFilter) { streakCollectionFilter = collFilter.dataset.streakFilter || 'Tất cả'; render(); setTimeout(() => { try { document.getElementById('streakCollSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 60); return; }
       const resBtn = e.target.closest('[data-streak-restore]');
       if (resBtn) { restoreStreakNow(); return; }
       const lightBtn = e.target.closest('[data-streak-light]');
@@ -3375,7 +3360,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>`;
             })()}
           </div>
-          <!-- STREAK CARD: SOFT MINIMALIST GLASS -->
+          <!-- STREAK CARD: VIDEO STYLE (dark flame tile + ready grid) -->
           ${(() => {
             const todayIso = getVNTodayIso();
             const missed = syncStreakExpiry(todayIso);
@@ -3411,51 +3396,90 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             const restoreExpired = !litToday && isBroken && prevCount > 0 && todayIso > deadlineIso;
             const xqChecked = !!dayObj.xiquach, mgChecked = !!dayObj.mango;
             const readyBtn = (who, checked, canPress, email) => {
+              const isXq = who === 'xiquach';
               const locked = !canPress;
-              const dis = locked || checked;
-              const cls = checked
-                ? 'bg-emerald-500 text-white shadow-sm'
-                : (locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md hover:from-pink-600 hover:to-rose-600');
-              const label = checked ? '✓ Đã sẵn sàng' : (locked ? `🔒 ${esc(getNick(who))}: Ready!` : `${who === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(who))}: Ready!`);
+              let cls, label;
+              if (checked) {
+                cls = isXq ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white text-amber-600 border-2 border-dashed border-amber-400 shadow-sm';
+                label = `✓ ${esc(getNick(who))} Ready!${isXq ? '' : ' 🥭'}`;
+              } else if (locked) {
+                cls = 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed';
+                label = `🔒 ${esc(getNick(who))} Ready!`;
+              } else {
+                cls = isXq ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md hover:from-pink-600 hover:to-rose-600' : 'bg-white text-amber-600 border-2 border-dashed border-amber-400 shadow-sm hover:bg-amber-50';
+                label = `${isXq ? '🌵' : '🥭'} ${esc(getNick(who))}: Ready!`;
+              }
               const title = checked ? 'Hôm nay đã sẵn sàng ✓' : (locked ? `Chỉ tài khoản ${esc(getNick(who))} (${email}) mới bấm Ready được` : `${esc(getNick(who))} bấm Ready hôm nay`);
-              return `<button type="button" data-streak-ready="${who}" ${dis ? 'disabled' : ''} title="${title}" class="flex-1 min-h-[44px] h-11 px-2 rounded-full text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1 shadow-sm transition active:scale-95 ${cls}">${label}</button>`;
+              return `<button type="button" data-streak-ready="${who}" ${(locked || checked) ? 'disabled' : ''} title="${title}" class="min-h-[44px] px-2 py-2 rounded-full text-[12px] sm:text-[13px] font-extrabold flex items-center justify-center gap-1 shadow-sm transition active:scale-95 ${cls}">${label}</button>`;
             };
-            const statusChip = litToday
-              ? `<span class="px-2.5 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-extrabold">🔥 Đã thắp sáng hôm nay!</span>`
+            const statusText = litToday
+              ? '✨ Hôm nay đã thắp sáng chuỗi!'
               : (isBroken
-                ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-extrabold">Chuỗi đã đứt</span>`
-                : (bothReady
-                  ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">Đủ 2 người Ready!</span>`
-                  : ((xqChecked || mgChecked)
-                    ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold">Thiếu 1 người Ready</span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[10px] font-extrabold">Chưa ai Ready</span>`)));
+                ? `Chuỗi đã đứt${canRestore ? ` — bấm Khôi phục để lấy lại ${prevCount} ngày (hạn ${fmtDateVN(deadlineIso)})` : (restoreExpired ? ' — đã quá hạn khôi phục' : '')}`
+                : (bothReady ? 'Đủ 2 người Ready rồi!' : ((xqChecked || mgChecked) ? 'Còn thiếu 1 người Ready nữa thôi!' : 'Hôm nay chưa ai Ready — chuỗi đang xám')));
+            const restoreCls = canRestore
+              ? 'bg-[#fff3d6] border-amber-300 text-amber-700 hover:bg-[#ffedb8] shadow-sm cursor-pointer'
+              : 'bg-slate-50 border-slate-200 text-slate-400 cursor-pointer';
             return `
-              <div class="px-4 py-4 bg-white border-b theme-border">
-                <div class="rounded-[28px] border border-pink-100/80 bg-gradient-to-br from-pink-50/80 via-white/70 to-rose-50/60 backdrop-blur shadow-[0_8px_30px_rgba(244,114,182,0.12)] p-4 max-w-[520px] mx-auto">
-                  <div class="flex flex-col items-center text-center">
-                    <div class="relative">
+              <div class="px-3 sm:px-4 py-3 bg-[#fff5f8] border-b border-pink-100">
+                <div class="rounded-[24px] border border-pink-100 bg-white/75 backdrop-blur shadow-[0_8px_30px_rgba(244,114,182,0.10)] p-3.5 max-w-[560px] mx-auto">
+                  <div class="flex gap-3 items-stretch">
+                    <div class="w-[104px] shrink-0 rounded-[22px] bg-gradient-to-b from-[#33182a] to-[#190c14] border border-pink-100/70 shadow-inner flex flex-col items-center justify-center py-2 px-1">
                       ${renderStreakFlameSvg(cur, !litToday, true)}
-                      <span class="absolute left-0 right-0 text-center font-cute font-extrabold text-[26px] leading-none pointer-events-none" style="top:52%; transform: translateY(-50%); color:${litToday ? '#ffffff' : '#64748b'}; text-shadow: 0 1px 4px rgba(160,30,90,0.45), 0 0 6px rgba(255,255,255,0.25);">${cur}</span>
+                      <div class="font-cute font-extrabold text-[26px] leading-none text-white mt-0.5" style="text-shadow: 0 2px 8px rgba(255,120,80,0.45);">${cur}</div>
+                      <div class="text-[9px] font-bold text-white/50 mt-0.5">${esc(st.code)}</div>
                     </div>
-                    <div class="text-[11px] font-bold text-pink-500 mt-1">ngày giữ lửa · ${esc(st.name)} · ${esc(st.code)}</div>
-                    <div class="mt-1.5">${statusChip}</div>
-                    <div class="w-full max-w-[280px] h-2 rounded-full bg-pink-100 overflow-hidden mt-3">
+                    <div class="flex-1 min-w-0 grid grid-cols-2 gap-2 content-center">
+                      ${readyBtn('xiquach', xqChecked, canPressXiq, STREAK_ACCOUNT_BY_WHO.xiquach)}
+                      ${readyBtn('mango', mgChecked, canPressMango, STREAK_ACCOUNT_BY_WHO.mango)}
+                      <button type="button" data-streak-restore="1" title="Còn ${streakData.restoresLeft}/${streakData.restoreMax || 5} lượt khôi phục tháng này" class="min-h-[44px] px-2 py-2 rounded-full text-[12px] sm:text-[13px] font-extrabold flex items-center justify-center gap-1 shadow-sm transition active:scale-95 border ${restoreCls}"><span>🛟</span><span>Khôi phục (${streakData.restoreUsed || 0}/${streakData.restoreMax || 5})</span></button>
+                      <button type="button" data-streak-collection-toggle="1" title="Xem bộ sưu tập màu lửa" class="min-h-[44px] px-2 py-2 rounded-full text-[12px] sm:text-[13px] font-extrabold flex items-center justify-center gap-1 shadow-sm transition active:scale-95 bg-pink-50 border border-pink-200 text-pink-600 hover:bg-pink-100"><span>🔒</span><span>Kho 1000 kiểu</span><span class="text-[9px]">${streakCollectionOpen ? '🔺' : '🔻'}</span></button>
+                    </div>
+                  </div>
+                  <div class="mt-3 rounded-full px-3 py-2 text-center text-[12px] font-extrabold border ${litToday ? 'bg-gradient-to-r from-emerald-100 to-teal-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}">${esc(statusText)}</div>
+                  <div class="mt-2.5 flex items-center gap-2">
+                    <div class="flex-1 h-1.5 rounded-full bg-pink-100 overflow-hidden">
                       <div class="h-full rounded-full transition-all duration-700" style="width:${progPct}%; background:linear-gradient(90deg, ${st.c1}, ${st.c2}, ${st.c3});"></div>
                     </div>
-                    <div class="text-[11px] font-bold text-slate-400 mt-1">${cur} / ${progNext} ngày${cur < progNext ? ` · còn ${progNext - cur} ngày nữa tới mốc ${progNext}` : ''}</div>
+                    <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${cur}/${progNext} ngày</span>
                   </div>
-                  <div class="flex gap-2 mt-3.5">
-                    ${readyBtn('xiquach', xqChecked, canPressXiq, STREAK_ACCOUNT_BY_WHO.xiquach)}
-                    ${readyBtn('mango', mgChecked, canPressMango, STREAK_ACCOUNT_BY_WHO.mango)}
-                  </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2 mt-3.5 pt-3 border-t border-dashed border-pink-200/70">
-                    <span class="text-[11px] font-extrabold text-sky-600 bg-sky-50 border border-sky-100 px-2.5 py-1.5 rounded-full">🛟 Còn ${streakData.restoresLeft}/${streakData.restoreMax || 5} lượt khôi phục</span>
-                    ${canRestore ? `<button type="button" data-streak-restore="1" title="Lấy lại chuỗi ${prevCount} ngày (hạn đến ${fmtDateVN(deadlineIso)})" class="h-9 px-3.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95">🛟 Khôi phục chuỗi</button>` : (restoreExpired ? `<span class="text-[11px] font-extrabold text-slate-400 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-full">Đã quá hạn khôi phục</span>` : (!litToday && isBroken && streakData.restoresLeft <= 0 ? `<span class="text-[11px] font-extrabold text-slate-400 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-full">Hết lượt khôi phục</span>` : ''))}
-                    <button type="button" data-streak-collection="1" class="h-9 px-3.5 rounded-full bg-white border border-pink-200 text-pink-600 text-xs font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95 hover:bg-pink-50">📖 Bộ sưu tập màu</button>
-                  </div>
-                  <div class="text-center text-[11px] font-bold text-slate-400 mt-2">${litToday ? `🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày — mai nhớ Ready tiếp nha!${cur > 0 ? ` · ${esc(getStreakNextTierText(cur))}` : ''}` : (isBroken ? `Chuỗi cũ ${prevCount} ngày đang chờ khôi phục${canRestore ? ` · hạn đến ${fmtDateVN(deadlineIso)}` : ''}` : `${(xqChecked || mgChecked) ? 'Mới có 1 người Ready hôm nay' : 'Hôm nay chưa ai Ready'}${myWho ? ` · Bạn đang Ready với tư cách ${esc(getNick(myWho))}` : ''}${cur > 0 ? ` · ${esc(getStreakNextTierText(cur))}` : ''}`)}</div>
+                  <div class="text-center text-[10px] font-bold text-pink-400 mt-1">ngày giữ lửa · ${esc(st.name)} · ${esc(st.code)}${litToday ? ` · 🔥 Kỷ lục: ${streakData.best || 0} ngày` : ''}</div>
                 </div>
               </div>
+            `;
+          })()}
+
+          ${(() => {
+            if (!streakCollectionOpen) return '';
+            const cur = Math.max(0, Number(streakData.current) || 0);
+            const filter = streakCollectionFilter || 'Tất cả';
+            const tabs = ['Tất cả', 'Pastel', 'Rực rỡ', 'Hoàng gia', 'Galaxy', 'Cầu vồng'];
+            let cells = '';
+            for (let i = 1; i <= 1000; i++) {
+              const sti = getStreakStyle(i);
+              if (filter !== 'Tất cả' && sti.cat !== filter) continue;
+              const unlocked = i <= cur;
+              cells += `<div class="relative rounded-2xl border ${i === cur ? 'border-rose-300 ring-1 ring-rose-200 bg-rose-50/60' : 'border-pink-100 bg-white'} p-2 flex flex-col items-center gap-0.5 ${unlocked ? '' : 'opacity-55'}">
+                ${unlocked ? renderStreakFlameSvg(i, false, false) : renderStreakFlameSvg(i, true, false)}
+                ${unlocked ? '' : '<span class="absolute top-1 right-1 text-[10px]">🔒</span>'}
+                <div class="text-[11px] font-extrabold ${unlocked ? 'text-pink-600' : 'text-slate-400'}">#${String(i).padStart(3, '0')}</div>
+                <div class="text-[9px] font-semibold text-slate-400 w-full text-center truncate">${unlocked ? esc(sti.name) : 'Chưa mở khóa'}</div>
+              </div>`;
+            }
+            return `
+              <section id="streakCollSection" class="card overflow-hidden">
+                <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center gap-2">
+                  <h3 class="font-cute font-bold text-base theme-text">🔒 Kho 1000 kiểu chuỗi</h3>
+                  <span class="px-2.5 py-0.5 rounded-full bg-pink-500 text-white text-[11px] font-extrabold">Đã mở ${cur} trên 1000</span>
+                  <span class="ml-auto text-[11px] opacity-70">Mẫu chưa đủ ngày sẽ bị khóa 🔒</span>
+                </div>
+                <div class="p-3.5 sm:p-4">
+                  <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${tabs.map(t => `<button type="button" data-streak-filter="${t}" class="h-8 px-3 rounded-full text-[11px] font-extrabold transition active:scale-95 ${filter === t ? 'bg-pink-500 text-white shadow-sm' : 'bg-white border border-pink-200 text-pink-600 hover:bg-pink-50'}">${t}</button>`).join('')}
+                  </div>
+                  <div class="grid grid-cols-3 min-[480px]:grid-cols-4 sm:grid-cols-6 gap-2.5">${cells}</div>
+                </div>
+              </section>
             `;
           })()}
 
