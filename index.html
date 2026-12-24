@@ -757,13 +757,17 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
       <!-- Row 2: Minimalist Frosted Segmented Control (Left) + Sleek Shared Pill Carousel (Right) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist">
         <!-- Left: Direct 2-way Segmented Switch (1 tap, zero arrows) -->
-        <div id="personSegWrap" class="h-11 bg-black/15 p-1 rounded-full grid grid-cols-2 gap-1 items-center" aria-label="Chọn trang cá nhân">
-          <button id="personTabXq" type="button" data-person-switch="xiquach"
-            class="h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all bg-white theme-text shadow-sm">
+        <div id="personSegWrap" class="h-11 bg-black/15 p-1 rounded-full flex gap-1 items-center" aria-label="Trang cá nhân của tôi">
+          <button id="personTabMine" type="button" data-person-switch="mine" title="Vào trang cá nhân của tài khoản đang đăng nhập"
+            class="flex-1 h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all text-white/90 hover:text-white min-w-0">
+            <span id="personTabMineEmoji">🥭</span><span id="personTabMineName" class="truncate">Trang của tôi</span>
+          </button>
+          <button id="personTabXq" type="button" data-person-switch="xiquach" class="hidden"
+            aria-hidden="true" tabindex="-1">
             <span>🌵</span><span id="personTabXqName">Xí Quách</span>
           </button>
-          <button id="personTabMg" type="button" data-person-switch="mango"
-            class="h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all text-white/90 hover:text-white">
+          <button id="personTabMg" type="button" data-person-switch="mango" class="hidden"
+            aria-hidden="true" tabindex="-1">
             <span>🥭</span><span id="personTabMgName">Mango</span>
           </button>
         </div>
@@ -1210,6 +1214,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const mgNm = document.getElementById('personTabMgName');
       if (xqNm) xqNm.textContent = getNick('xiquach');
       if (mgNm) mgNm.textContent = getNick('mango');
+      const mineBtn = document.getElementById('personTabMine');
+      const mineEm = document.getElementById('personTabMineEmoji');
+      const mineNm = document.getElementById('personTabMineName');
+      const myWhoNow = (typeof getStreakMyWho === 'function') ? getStreakMyWho() : '';
+      if (mineEm) mineEm.textContent = myWhoNow === 'xiquach' ? '🌵' : '🥭';
+      if (mineNm) mineNm.textContent = myWhoNow ? (getNick(myWhoNow) + ' của tôi') : 'Trang của tôi';
+      const isMine = !!myWhoNow && active === myWhoNow;
+      if (mineBtn) {
+        mineBtn.classList.toggle('bg-white', isMine);
+        mineBtn.classList.toggle('theme-text', isMine);
+        mineBtn.classList.toggle('shadow-sm', isMine);
+        mineBtn.classList.toggle('text-white/90', !isMine);
+        mineBtn.classList.toggle('hover:text-white', !isMine);
+      }
       const isXq = active === 'xiquach';
       const isMg = active === 'mango';
       if (xqBtn) {
@@ -3108,7 +3126,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       showToast(`🔥 Đã thắp sáng chuỗi ngày thứ ${streakData.current}!`, '🔥');
     }
     // Firebase báo tài khoản đang đăng nhập -> vẽ lại để khóa nút thắp của người còn lại
-    window.addEventListener('app-email-changed', () => { try { render(); } catch (e) {} });
+    window.addEventListener('app-email-changed', () => {
+      try {
+        const my = getStreakMyWho();
+        if (my && (state.ui.activeTab === 'xiquach' || state.ui.activeTab === 'mango') && state.ui.activeTab !== my) {
+          state.ui.activeTab = my;
+          lastPersonTab = my;
+          saveState();
+        }
+        render();
+      } catch (e) {}
+    });
     document.addEventListener('click', (e) => {
       const collToggle = e.target.closest('[data-streak-collection-toggle]');
       if (collToggle) { streakCollectionOpen = !streakCollectionOpen; render(); if (streakCollectionOpen) setTimeout(() => { try { document.getElementById('streakCollSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 60); return; }
@@ -3874,32 +3902,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div class="text-[10px] font-bold uppercase tracking-wider mt-0.5">Buổi cùng rảnh</div>
               </div>
             </div>
-            ${(() => {
-              const love = getLoveStats();
-              const chipCls = 'px-2 py-1 rounded-full bg-white/20 border border-white/35 text-[10px] font-bold shadow-sm whitespace-normal text-center leading-tight';
-              const fmtDMY = (d) => `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
-              const startMs = Date.UTC(2024, 4, 28);
-              const next100 = love.days % 100 === 0 ? love.days : Math.ceil(love.days / 100) * 100;
-              const d100 = new Date(startMs + next100 * 86400000);
-              const left100 = next100 - love.days;
-              const now = new Date();
-              const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-              const bdays = (Array.isArray(state.annualEvents) ? state.annualEvents : [])
-                .filter(ev => ev.category === 'Sinh nhật' || String(ev.title || '').includes('HPBD'))
-                .map(ev => {
-                  let y = now.getFullYear();
-                  let when = Date.UTC(y, Number(ev.month) - 1, Number(ev.day));
-                  if (when < todayUtc) { y++; when = Date.UTC(y, Number(ev.month) - 1, Number(ev.day)); }
-                  return { title: ev.title, when, left: Math.round((when - todayUtc) / 86400000) };
-                })
-                .sort((a, b) => a.when - b.when)
-                .slice(0, 2);
-              return `<div class="flex flex-wrap justify-center gap-1.5 w-full px-1">
-                <span class="${chipCls}">💕 ${next100} ngày · ${left100 > 0 ? `còn ${left100} ngày` : 'hôm nay!'}</span>
-                <span class="${chipCls}">💑 ${love.nextCount} năm · ${love.daysToNext > 0 ? `còn ${love.daysToNext} ngày` : 'hôm nay!'}</span>
-                ${bdays.map(b => { const bn = String(b.title || '').includes('Xí Quách') ? 'Xí Quách' : (String(b.title || '').includes('Mango') ? 'Mango' : b.title); return `<span class="${chipCls}">🎂 ${esc(bn)} · ${b.left > 0 ? `còn ${b.left} ngày` : 'hôm nay!'}</span>`; }).join('')}
-              </div>`;
-            })()}
           </div>
           <!-- STREAK CARD: VERTICAL STACK (mobile-first, no truncated text) -->
           ${(() => {
@@ -8266,6 +8268,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const pSw = e.target.closest('[data-person-switch]');
       if (pSw) {
         const who = pSw.dataset.personSwitch;
+        if (who === 'mine') {
+          const mineWho = (typeof getStreakMyWho === 'function') ? getStreakMyWho() : '';
+          if (!mineWho) { showToast('Đăng nhập bằng tài khoản Mango hoặc Xí Quách để vào trang của bạn!', '🔒'); return; }
+          lastPersonTab = mineWho;
+          state.ui.activeTab = mineWho;
+          saveState();
+          render();
+          return;
+        }
         if (who === 'xiquach' || who === 'mango') {
           lastPersonTab = who;
           state.ui.activeTab = who;
