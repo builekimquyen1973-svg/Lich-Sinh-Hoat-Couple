@@ -1365,6 +1365,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         };
       }
       if (!Array.isArray(u.piggyBank.transactions)) u.piggyBank.transactions = [];
+      u.piggyBank.transactions.forEach(tx => {
+        if (typeof tx.hidden !== 'boolean') tx.hidden = false;
+        if (typeof tx.receipt !== 'string') tx.receipt = '';
+      });
       if (!u.piggyBank.gold || typeof u.piggyBank.gold !== 'object') {
         u.piggyBank.gold = {
           goalChi: 5,
@@ -1820,6 +1824,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const uSub = ['calendar', 'week', 'todo', 'wish', 'goals', 'piggy', 'food'].includes(normSub) ? normSub : 'calendar';
       const showSec = (key) => uSub === key;
       const gs = getGoldStats(pb.gold);
+      const piggyViewerWho = (typeof getStreakMyWho === 'function') ? getStreakMyWho() : '';
+      const piggyIsOwnerView = !piggyViewerWho || piggyViewerWho === userKey;
+      const piggyMaskSensitive = !piggyIsOwnerView && pb.transactions.some(t => t.hidden);
       const goldSorted = [...pb.gold.entries].sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')) || (b.createdAt || 0) - (a.createdAt || 0));
       const pbSorted = [...pb.transactions]
         .sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')) || (b.createdAt || 0) - (a.createdAt || 0))
@@ -2128,20 +2135,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
           </div>
 
-          <div class="overflow-x-auto scroll-x no-scrollbar">
-            <table class="w-full min-w-[600px] sm:min-w-[780px] border-collapse">
+          <div class="overflow-x-auto scroll-x">
+            <table class="w-full border-collapse" style="min-width:780px;width:100%;">
               <thead>
-                <tr class="theme-head text-[10px] sm:text-xs font-bold">
-                  <th class="py-2 px-1 text-center w-16 sm:w-24 border-r border-white/20 sticky left-0 z-20" style="background:var(--table-head);">SESSION</th>
+                <tr class="theme-head text-xs font-bold">
+                  <th class="py-2.5 px-3 text-center w-32 border-r border-white/20">SESSION</th>
                   ${DAY_KEYS.map((dk, i) => {
                     const dw = autoWeek.days[i];
                     return `
-                    <th class="py-1.5 px-1 text-center border-r border-white/20 last:border-r-0 ${dw.isToday ? 'bg-white/25 ring-2 ring-inset ring-yellow-300' : ''}">
+                    <th class="py-2.5 px-2 text-center border-r border-white/20 last:border-r-0 ${dw.isToday ? 'bg-white/25 ring-2 ring-inset ring-yellow-300' : ''}">
                       <div class="inline-flex items-center justify-center gap-1">
                         <span>${dk}-${dw.dayNum}</span>
                         ${dw.isToday ? '<span class="w-2 h-2 rounded-full bg-rose-400 ring-2 ring-white inline-block"></span>' : ''}
                       </div>
-                      <div class="text-[8px] sm:text-[9px] ${dw.isToday ? 'font-extrabold text-yellow-100' : 'font-normal opacity-85'}">${dw.isToday ? 'Hôm nay' : DAY_NAMES_EN[i]}</div>
+                      <div class="text-[10px] ${dw.isToday ? 'font-extrabold text-yellow-100' : 'font-normal opacity-85'}">${dw.isToday ? 'Hôm nay' : DAY_NAMES_EN[i]}</div>
                     </th>`;
                   }).join('')}
                 </tr>
@@ -2149,20 +2156,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <tbody>
                 ${SESSION_META.map(sm => `
                   <tr class="border-t theme-border">
-                    <td class="${sm.cls} px-1 py-2 text-center border-r theme-border align-middle sticky left-0 z-10">
-                      <div class="font-extrabold text-[10px] sm:text-xs">${sm.label}</div>
-                      <div class="text-[7px] sm:text-[9px] font-semibold mt-0.5 opacity-80">${sm.time}</div>
+                    <td class="${sm.cls} p-3 text-center border-r theme-border align-middle">
+                      <div class="font-extrabold text-xs sm:text-sm">${sm.label}</div>
+                      <div class="text-[10px] font-semibold mt-0.5 opacity-80">${sm.time}</div>
                     </td>
                     ${DAY_KEYS.map(dk => {
                       const slot = u.timetable[dk][sm.key];
                       const st = getStatusStyle(slot.status);
                       return `
-                        <td class="p-1 sm:p-1.5 border-r theme-border last:border-r-0 align-top">
-                          <div class="slot-card rounded-xl sm:rounded-2xl p-1 sm:p-1.5 min-h-[64px] sm:min-h-[78px] flex flex-col justify-between border border-black/5"
+                        <td class="p-1.5 border-r theme-border last:border-r-0 align-top">
+                          <div class="slot-card rounded-xl p-2 min-h-[78px] flex flex-col justify-between border border-black/5"
                                style="background:${st.bg}; color:${st.text};"
                                data-action="edit-slot" data-user="${userKey}" data-day="${dk}" data-session="${sm.key}">
-                            <div class="text-[9px] sm:text-[10px] font-extrabold tracking-tight">${slot.status ? esc(slot.status) : '<span class="opacity-40 font-medium">+ Thêm lịch</span>'}</div>
-                            ${slot.note ? `<div class="text-[9px] sm:text-[10px] leading-snug mt-0.5 sm:mt-1 opacity-90 break-words">${esc(slot.note)}</div>` : ''}
+                            <div class="text-[11px] font-extrabold tracking-tight">${slot.status ? esc(slot.status) : '<span class="opacity-40 font-medium">+ Thêm lịch</span>'}</div>
+                            ${slot.note ? `<div class="text-[11px] leading-snug mt-1.5 opacity-90 break-words">${esc(slot.note)}</div>` : ''}
                           </div>
                         </td>
                       `;
@@ -2472,11 +2479,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                       </div>
                       ${gs.estProfit !== null ? `
                         <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${gs.estProfit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                          ${gs.estProfit >= 0 ? 'Lời +' : 'Lỗ '}${fmtVND(gs.estProfit)}
+                          ${gs.estProfit >= 0 ? 'Lời +' : 'Lỗ '}${fmtVND(gs.estProfit)}${gs.netCost > 0 ? ` (${gs.estProfit >= 0 ? '+' : ''}${((gs.estProfit / gs.netCost) * 100).toFixed(1)}%)` : ''}
                         </span>
                       ` : ''}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-amber-100">
+                      <button type="button" data-action="gold-price-auto" data-user="${userKey}" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 text-amber-950 text-[11px] font-extrabold transition shadow-sm">🔄 Cập nhật giá vàng hiện tại</button>
                       <span class="text-[10px] font-bold text-amber-800/80 mr-0.5">Đổi giá:</span>
                       <button type="button" data-action="gold-price-step" data-user="${userKey}" data-delta="-100000"
                         class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-extrabold transition" title="Giảm 100.000₫/chỉ">
@@ -2555,7 +2563,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div class="flex items-start justify-between gap-3">
                   <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider opacity-70">Số dư hiện tại</div>
-                    <div class="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight mt-0.5">${fmtVND(pbBalance)}</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight mt-0.5">${piggyMaskSensitive ? '••••••' : fmtVND(pbBalance)}</div>
                   </div>
                   <div class="w-12 h-12 rounded-2xl bg-white border theme-border flex items-center justify-center text-2xl shadow-sm shrink-0">
                     ${pbPct >= 100 && pbTarget > 0 ? '🥳' : '🐷'}
@@ -2611,8 +2619,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   `).join('')}
                 </div>
                 <div class="flex items-center gap-2 text-[10px] font-bold">
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">+${fmtVNDShort(pbTotalIn)}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">-${fmtVNDShort(pbTotalOut)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">${piggyMaskSensitive ? '••••••' : '+' + fmtVNDShort(pbTotalIn)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${piggyMaskSensitive ? '••••••' : '-' + fmtVNDShort(pbTotalOut)}</span>
                 </div>
               </div>
               <div class="border theme-border rounded-2xl overflow-hidden bg-white max-h-[270px] overflow-y-auto divide-y divide-black/5">
@@ -2623,25 +2631,28 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 ` : pbSorted.map(tx => {
                   const isOut = tx.type === 'out';
                   const dtLabel = `${tx.date ? fmtDateVN(tx.date) : '—'}${tx.time ? ' — ' + esc(tx.time) : ''}`;
+                  const maskedTx = !!tx.hidden && !piggyIsOwnerView;
                   return `
                     <div class="px-3.5 py-2.5 flex items-start justify-between gap-2 hover:bg-black/[0.02]">
                       <div class="min-w-0 space-y-0.5">
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${isOut ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
-                            ${esc(tx.category || (isOut ? '💸 Chi tiêu' : '🐷 Bỏ ống'))}
+                            ${maskedTx ? '🔒 Riêng tư' : esc(tx.category || (isOut ? '💸 Chi tiêu' : '🐷 Bỏ ống'))}
                           </span>
                           <span class="text-[10px] opacity-65 font-medium">🕒 ${dtLabel}</span>
                         </div>
-                        <div class="text-xs font-semibold break-words">${esc(tx.note || (isOut ? 'Rút tiền khỏi ống heo' : 'Bỏ ống tiết kiệm'))}</div>
+                        <div class="text-xs font-semibold break-words">${maskedTx ? '🔒 Đã ẩn riêng tư' : esc(tx.note || (isOut ? 'Rút tiền khỏi ống heo' : 'Bỏ ống tiết kiệm'))}</div>
                       </div>
                       <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                        ${!maskedTx && tx.receipt ? `<button type="button" data-action="piggy-receipt-view" data-user="${userKey}" data-id="${tx.id}" class="shrink-0 mr-1" title="Xem hoá đơn/chuyển khoản"><img src="${tx.receipt}" class="w-11 h-11 rounded-xl object-cover border shadow-sm" alt="Hoá đơn" /></button>` : ''}
                         <span class="text-xs sm:text-sm font-extrabold mr-1 ${isOut ? 'text-rose-600' : 'text-emerald-600'}">
-                          ${isOut ? '-' : '+'}${fmtVND(tx.amount)}
+                          ${maskedTx ? '••••••' : (isOut ? '-' : '+') + fmtVND(tx.amount)}
                         </span>
-                        <button type="button" data-action="piggy-edit" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 opacity-60 hover:opacity-100" title="Sửa chi tiết">
+                        ${piggyIsOwnerView ? `<button type="button" data-action="piggy-hide" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 ${tx.hidden ? 'text-pink-500' : 'opacity-50 hover:opacity-100 text-slate-500'}" title="${tx.hidden ? 'Hiện lại cho đối phương thấy' : 'Ẩn riêng tư (đối phương không thấy số tiền/nội dung)'()}">${tx.hidden ? '🙈' : '👁️'}</button>` : ''}
+                        <button type="button" data-action="piggy-edit" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 opacity-60 hover:opacity-100 ${maskedTx ? 'hidden' : ''}" title="Sửa chi tiết">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
-                        <button type="button" data-action="piggy-del" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-rose-100 text-rose-400 hover:text-rose-600" title="Xóa giao dịch">
+                        <button type="button" data-action="piggy-del" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-rose-100 text-rose-400 hover:text-rose-600 ${maskedTx ? 'hidden' : ''}" title="Xóa giao dịch">
                           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                       </div>
@@ -3801,57 +3812,55 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const autoWeek = getAutoWeekInfo(Number(state.ui.weekOffset) || 0);
       let matchCount = 0;
 
-      const rowsHtml = SESSION_META.map(sm => {
-        const cols = DAY_KEYS.map((dk, di) => {
+      const keoBySlot = {};
+      allKeoItems().forEach(it => { if (!it.done && it.scheduledSlot) { (keoBySlot[it.scheduledSlot] = keoBySlot[it.scheduledSlot] || []).push(it); } });
+      const headRow = `<tr>
+        <th style="display:table-cell;position:sticky;left:0;top:0;z-index:30;background:var(--table-head);color:#fff;width:64px;min-width:64px;border-radius:12px;padding:8px 4px;font-size:10px;font-weight:800;letter-spacing:0.06em;text-align:center;">BUỔI</th>
+        ${DAY_KEYS.map((dk, di) => {
+          const dw = autoWeek.days[di];
+          const isWknd = di >= 5;
+          const bg = dw.isToday ? '#fef3c7' : (isWknd ? '#fff1f2' : '#ffffff');
+          const fg = dw.isToday ? '#92400e' : (isWknd ? '#e11d48' : '#334155');
+          return `<th style="display:table-cell;position:sticky;top:0;z-index:20;background:${bg};color:${fg};border:1px solid ${dw.isToday ? '#fcd34d' : '#e2e8f0'};border-radius:12px;padding:6px 4px;font-size:clamp(10px,2.6vw,13px);font-weight:800;text-align:center;min-width:88px;${dw.isToday ? 'box-shadow:inset 0 0 0 2px #fde68a;' : ''}"><span>${dk}</span> <span style="opacity:.65;">${dw.dayNum}</span>${dw.isToday ? '<div style="font-size:8px;font-weight:800;letter-spacing:.04em;color:#b45309;">HÔM NAY</div>' : ''}</th>`;
+        }).join('')}
+      </tr>`;
+      const bodyRows = SESSION_META.map(sm => {
+        const cells = DAY_KEYS.map((dk, di) => {
           const dw = autoWeek.days[di];
           const s1 = xq.timetable[dk][sm.key];
           const s2 = mg.timetable[dk][sm.key];
           const bothFree = isSlotFree(s1) && isSlotFree(s2);
           if (bothFree) matchCount++;
-          const cellKeo = allKeoItems().filter(it => !it.done && it.scheduledSlot === slotKeyOf(dk, sm.key));
-          const keoLabelsHtml = cellKeo.slice(0, 2).map(it => { const c = keoApprovalCount(it); return c >= 2 ? `<div class="px-1.5 py-0.5 rounded-lg bg-pink-500 text-white text-[9px] font-extrabold leading-tight break-words">📌 ${esc(it.title)}</div>` : (c === 1 ? `<div class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-700 border border-amber-200 text-[9px] font-extrabold leading-tight break-words">⏳ Đang duyệt kèo: ${esc(it.title)}</div>` : `<div class="px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 text-[9px] font-extrabold leading-tight break-words">📝 Chưa lên kèo: ${esc(it.title)}</div>`); }).join('') + (cellKeo.length > 2 ? `<div class="text-[9px] font-extrabold text-slate-400 text-center">+${cellKeo.length - 2} kèo nữa</div>` : '');
+          const cellKeo = keoBySlot[slotKeyOf(dk, sm.key)] || [];
+          const keoLabelsHtml = cellKeo.slice(0, 2).map(it => {
+            const c = keoApprovalCount(it);
+            const stl = c >= 2 ? 'background:#ec4899;color:#fff;' : (c === 1 ? 'background:#fef3c7;color:#b45309;border:1px solid #fde68a;' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;');
+            const pre = c >= 2 ? '📌 ' : (c === 1 ? '⏳ Đang duyệt kèo: ' : '📝 Chưa lên kèo: ');
+            return `<div style="${stl}border-radius:8px;padding:2px 6px;font-size:9px;font-weight:800;line-height:1.25;word-break:break-word;">${pre}${esc(it.title)}</div>`;
+          }).join('') + (cellKeo.length > 2 ? `<div style="font-size:9px;font-weight:800;color:#94a3b8;text-align:center;">+${cellKeo.length - 2} kèo nữa</div>` : '');
           const st1 = getStatusStyle(s1.status);
           const st2 = getStatusStyle(s2.status);
-          return `
-            <div class="rounded-xl sm:rounded-2xl p-1 sm:p-1.5 space-y-0.5 sm:space-y-1 border transition-all flex flex-col justify-between min-h-[84px] sm:min-h-[104px] ${
-              bothFree
-                ? 'bg-emerald-50/90 border-emerald-300 ring-2 ring-emerald-200/70 shadow-sm'
-                : (dw.isToday ? 'bg-amber-50/50 border-amber-200/80' : 'bg-white border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.03)]')
-            } ${coupleCalFilter === 'free' && !bothFree ? 'opacity-40' : ''}">
-              <div class="space-y-1.5">
-                ${bothFree ? `<div class="inline-flex w-full items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] sm:text-[10px] font-extrabold tracking-wide shadow-sm">💚 CÙNG RẢNH</div>` : ''}
-                ${keoLabelsHtml}
-                <button type="button" class="w-full text-left rounded-xl px-1.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                  style="background:${st1.bg}; color:${st1.text};"
-                  data-action="edit-slot" data-user="xiquach" data-day="${dk}" data-session="${sm.key}">
-                  <div class="flex items-start gap-1 leading-snug">
-                    <span class="shrink-0">🌵</span>
-                    <span class="whitespace-normal break-words">${s1.status ? esc(s1.status) : 'Trống'}</span>
-                  </div>
-                  ${s1.note ? `<div class="font-normal opacity-85 whitespace-normal break-words leading-snug mt-0.5">${esc(s1.note)}</div>` : ''}
-                </button>
-                <button type="button" class="w-full text-left rounded-xl px-1.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                  style="background:${st2.bg}; color:${st2.text};"
-                  data-action="edit-slot" data-user="mango" data-day="${dk}" data-session="${sm.key}">
-                  <div class="flex items-start gap-1 leading-snug">
-                    <span class="shrink-0">🥭</span>
-                    <span class="whitespace-normal break-words">${s2.status ? esc(s2.status) : 'Trống'}</span>
-                  </div>
-                  ${s2.note ? `<div class="font-normal opacity-85 whitespace-normal break-words leading-snug mt-0.5">${esc(s2.note)}</div>` : ''}
-                </button>
-              </div>
+          const slotBtn = (slot, st, userKey, emoji) => `<button type="button" style="display:block;width:100%;text-align:left;background:${st.bg};color:${st.text};border-radius:12px;padding:6px 8px;font-size:clamp(9px,2.4vw,11px);font-weight:700;cursor:pointer;min-height:44px;" data-action="edit-slot" data-user="${userKey}" data-day="${dk}" data-session="${sm.key}"><span style="display:flex;align-items:flex-start;gap:4px;line-height:1.3;"><span style="flex-shrink:0;">${emoji}</span><span style="word-break:break-word;">${slot.status ? esc(slot.status) : 'Trống'}</span></span>${slot.note ? `<span style="display:block;font-weight:400;opacity:.85;word-break:break-word;line-height:1.3;margin-top:2px;">${esc(slot.note)}</span>` : ''}</button>`;
+          const bg = bothFree ? '#ecfdf5' : (dw.isToday ? '#fffbeb' : '#ffffff');
+          const bd = bothFree ? '#6ee7b7' : (dw.isToday ? '#fcd34d' : '#e2e8f0');
+          const shadow = bothFree ? 'box-shadow:inset 0 0 0 2px #a7f3d0;' : '';
+          const dim = (coupleCalFilter === 'free' && !bothFree) ? 'opacity:.4;' : '';
+          return `<td style="display:table-cell;background:${bg};border:1.5px solid ${bd};border-radius:16px;padding:4px;vertical-align:top;min-width:88px;${shadow}${dim}">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              ${bothFree ? '<div style="background:#10b981;color:#fff;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.03em;text-align:center;padding:2px 6px;">💚 CÙNG RẢNH</div>' : ''}
+              ${keoLabelsHtml}
+              ${slotBtn(s1, st1, 'xiquach', '🌵')}
+              ${slotBtn(s2, st2, 'mango', '🥭')}
             </div>
-          `;
+          </td>`;
         }).join('');
-        return `
-          <div class="grid grid-cols-[64px_repeat(7,minmax(118px,1fr))] sm:grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-1 sm:gap-2 items-stretch">
-            <div class="${sm.cls} sticky left-0 z-10 rounded-xl sm:rounded-2xl px-1 py-2 flex flex-col items-center justify-center text-center shadow-[4px_0_10px_-4px_rgba(15,23,42,0.16)] border border-black/10">
-              <div class="font-cute font-extrabold text-[10px] sm:text-xs leading-tight whitespace-nowrap">${sm.label}</div>
-              <div class="text-[7px] sm:text-[9px] font-semibold opacity-75 mt-0.5 whitespace-nowrap">${sm.time}</div>
-            </div>
-            ${cols}
-          </div>
-        `;
+        return `<tr>
+          <td class="${sm.cls}" style="display:table-cell;position:sticky;left:0;z-index:10;width:64px;min-width:64px;text-align:center;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:8px 4px;vertical-align:middle;">
+            <div class="font-cute" style="font-weight:800;font-size:clamp(10px,2.6vw,13px);line-height:1.2;white-space:nowrap;">${sm.label}</div>
+            <div style="font-size:clamp(7px,1.8vw,10px);font-weight:600;opacity:.75;margin-top:2px;white-space:nowrap;">${sm.time}</div>
+          </td>
+          ${cells}
+        </tr>`;
       }).join('');
 
       ensureAvatars(xq);
@@ -3955,7 +3964,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 label = `${isXq ? '🌵' : '🥭'} ${esc(getNick(who))} Ready!`;
                 title = `${esc(getNick(who))} bấm Ready hôm nay`;
               }
-              return `<button type="button" data-streak-ready="${who}" ${(locked || checked) ? 'disabled' : ''} title="${title}" style="min-height:44px" class="min-w-0 px-2 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center justify-center text-center leading-tight transition active:scale-95 whitespace-nowrap ${cls}"><span class="leading-tight">${label}</span></button>`;
+              return `<button type="button" data-streak-ready="${who}" ${(locked || checked) ? 'disabled' : ''} title="${title}" style="min-height:44px;${(isXq && !checked && !locked) ? 'background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;' : ''}" class="min-w-0 px-2 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center justify-center text-center leading-tight transition active:scale-95 whitespace-nowrap ${cls}"><span class="leading-tight">${label}</span></button>`;
             };
             const statusText = litToday
               ? '✨ Hôm nay đã thắp sáng chuỗi!'
@@ -4044,7 +4053,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         </section>
 
         <div class="flex gap-1.5 overflow-x-auto px-3 sm:px-4 py-2.5 bg-white border-b border-pink-100" style="scrollbar-width:none;">
-          ${[['calendar', '📅 Lịch tự tổng hợp'], ['milestones', '🚨 Cột mốc sắp tới'], ['wishlist', '🎯 Kèo hẹn đang chờ'], ['food', '🍽️ Điểm chung ăn uống']].map(([k, label]) => `<button type="button" data-couple-tab="${k}" class="h-10 px-3.5 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition active:scale-95 ${coupleSubTab === k ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md' : 'bg-pink-50 text-pink-600 border border-pink-200 hover:bg-pink-100'}">${label}</button>`).join('')}
+          ${[['calendar', '📅 Lịch tự tổng hợp'], ['milestones', '🚨 Cột mốc sắp tới'], ['wishlist', '🎯 Kèo hẹn đang chờ'], ['food', '🍽️ Điểm chung ăn uống']].map(([k, label]) => `<button type="button" data-couple-tab="${k}" ${coupleSubTab === k ? 'style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;"' : 'style="background:#ffffff;color:#334155;"'} class="h-10 px-3.5 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition active:scale-95 ${coupleSubTab === k ? 'text-white shadow-md' : 'text-slate-700 border border-pink-200 hover:bg-pink-50'}">${label}</button>`).join('')}
         </div>
 
         <div class="${coupleSubTab === 'calendar' ? '' : 'hidden'}">
@@ -4081,30 +4090,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>`;
             return reminder + todayHtml + filterBar;
           })()}
-          <div class="overflow-auto max-h-[68vh] scroll-x no-scrollbar bg-slate-50 p-2 sm:p-4 pt-0 sm:pt-0">
-            <div class="space-y-1 sm:space-y-2 min-w-[880px] sm:min-w-[1160px]">
-              <div class="sticky top-0 z-20 grid grid-cols-[64px_repeat(7,minmax(118px,1fr))] sm:grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-1 sm:gap-2 text-center bg-slate-50 pt-3 sm:pt-4 pb-2 border-b border-slate-200/70">
-                <div class="sticky left-0 z-30 rounded-xl theme-head py-2 px-1 text-[10px] sm:text-xs font-extrabold tracking-wider uppercase shadow-[4px_0_10px_-4px_rgba(15,23,42,0.18)] flex items-center justify-center">
-                  Buổi
-                </div>
-                ${DAY_KEYS.map((dk, i) => {
-                  const dw = autoWeek.days[i];
-                  const isWknd = i >= 5;
-                  return `
-                    <div class="rounded-xl py-1.5 px-1 text-[10px] sm:text-xs font-extrabold shadow-sm border ${
-                      dw.isToday
-                        ? 'bg-amber-100 text-amber-900 border-amber-300 ring-2 ring-amber-200'
-                        : (isWknd ? 'bg-rose-50 text-rose-600 border-rose-200/80' : 'bg-white theme-text theme-border')
-                    }">
-                      <span>${dk}</span>
-                      <span class="ml-1 opacity-75">${dw.dayNum}</span>
-                      ${dw.isToday ? '<div class="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wide text-amber-700 mt-0.5">Hôm nay</div>' : ''}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-              ${rowsHtml}
-            </div>
+          <div class="w-full overflow-x-auto no-scrollbar bg-slate-50 p-2 sm:p-3" style="max-height:68vh;">
+            <table class="border-separate" style="border-spacing:4px;min-width:680px;width:100%;">
+              <thead>${headRow}</thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
           </div>
           <div class="px-4 py-2.5 bg-white border-t theme-border text-[11px] flex flex-wrap justify-center gap-2 items-center">
             <span class="inline-flex items-center gap-1.5 font-semibold theme-text opacity-85">
@@ -4204,7 +4194,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <label class="block text-[11px] font-extrabold text-slate-500 mb-1">Chọn buổi 💚 CÙNG RẢNH *</label>
                 ${free.length ? `<select name="keoSlot" required class="w-full px-3 py-2.5 rounded-xl border theme-border text-sm">${slotOptions}</select>` : `<div class="text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">Tuần này chưa có buổi cùng rảnh — hãy sửa lịch cá nhân thành trống trước nhé!</div><select name="keoSlot" class="hidden"><option value=""></option></select>`}
               </div>
-              <button type="submit" class="w-full h-11 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">Tạo kèo · Đã duyệt 1/2 ✓</button>
+              <button type="submit" style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;" class="w-full h-11 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95">Tạo kèo · Đã duyệt 1/2 ✓</button>
             </form>` : `<div class="rounded-3xl border border-pink-100 bg-pink-50 p-4 text-center text-xs font-bold text-pink-600">Đăng nhập bằng tài khoản Mango hoặc Xí Quách để tạo kèo!</div>`;
           const cardHtml = (it) => {
             const cat = getKeoCat(it.category);
@@ -4215,8 +4205,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             const warn = it.scheduledSlot && booked[it.scheduledSlot] > 1;
             const badge = (who) => `<span title="${esc(getNick(who))}" class="w-8 h-8 rounded-full flex items-center justify-center text-[15px] border-2 ${it.approvedBy[who] ? 'border-emerald-400 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-slate-50 opacity-60 grayscale'}">${who === 'xiquach' ? '🌵' : '🥭'}</span>`;
             const approveBtn = (my && it.approvedBy[my])
-              ? `<button type="button" disabled class="h-10 px-4 rounded-full bg-emerald-500 text-white text-xs font-extrabold opacity-90">✓ Đã duyệt</button>`
-              : `<button type="button" data-keo-approve="${it.owner}:${it.id}" class="h-10 px-4 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold shadow-md transition active:scale-95">👍 Duyệt kèo</button>`;
+              ? `<button type="button" disabled style="background:#10b981;color:#ffffff;" class="h-10 px-4 rounded-full text-white text-xs font-extrabold opacity-90">✓ Đã duyệt</button>`
+              : `<button type="button" data-keo-approve="${it.owner}:${it.id}" style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;" class="h-10 px-4 rounded-full text-white text-xs font-extrabold shadow-md transition active:scale-95">👍 Duyệt kèo</button>`;
             return `<article class="min-w-[272px] max-w-[272px] sm:min-w-[300px] sm:max-w-[300px] snap-start rounded-3xl border ${both ? 'border-pink-300 ring-1 ring-pink-200' : 'border-pink-100'} bg-white shadow-[0_8px_24px_rgba(244,114,182,0.10)] p-4 flex flex-col gap-2.5 shrink-0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-2 py-1 rounded-full border text-[10px] font-extrabold ${cat.cls}">${esc(cat.label)}</span>
@@ -7450,6 +7440,27 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
     }
 
+    function compressReceiptImage(file) {
+      return new Promise((resolve) => {
+        try {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 680;
+              const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+              const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+              cv.getContext('2d').drawImage(img, 0, 0, w, h);
+              URL.revokeObjectURL(url);
+              resolve(cv.toDataURL('image/jpeg', 0.68));
+            } catch (e) { URL.revokeObjectURL(url); resolve(''); }
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(''); };
+          img.src = url;
+        } catch (e) { resolve(''); }
+      });
+    }
     function openPiggyTxModal(userKey, type = 'in', existing = null) {
       const u = state.users[userKey];
       const pb = ensurePiggyBank(u);
@@ -7488,17 +7499,39 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <label class="block text-xs font-bold mb-1">${isOut ? 'Thực hiện vào việc gì? (Chi tiết lý do rút)' : 'Ghi chú thêm'} ${isOut ? '<span class="text-rose-500">*</span>' : ''}</label>
             <textarea name="note" rows="2" ${isOut ? 'required' : ''} placeholder="${isOut ? 'VD: Mua thuốc trị mụn, đi ăn với ck iu, đóng tiền học...' : 'VD: Tiền dư hôm nay, lương làm thêm...'}" class="w-full px-3 py-2 rounded-xl border theme-border">${esc(existing ? (existing.note || '') : '')}</textarea>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
+                    ${isOut ? `<div>
+            <label class="block text-xs font-bold mb-1">🧾 Ảnh hoá đơn / chuyển khoản (tuỳ chọn)</label>
+            <input type="file" name="receiptFile" accept="image/*" class="w-full px-3 py-2 rounded-xl border theme-border bg-white text-xs" />
+            ${existing && existing.receipt ? `<div class="mt-2 flex items-center gap-2"><img id="piggyReceiptPreview" src="${existing.receipt}" class="w-16 h-16 rounded-xl object-cover border" alt="Hoá đơn" /><button type="button" id="btnRemoveReceipt" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-extrabold">Xóa ảnh cũ</button></div>` : ''}
+            <div class="text-[10px] opacity-60 mt-1">Ảnh được nén vừa phải để lưu trong lịch sử rút heo</div>
+          </div>` : ''}
+          <div>
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" name="txHidden" ${existing && existing.hidden ? 'checked' : ''} class="w-4 h-4 accent-pink-500" /> 🔒 Ẩn riêng tư — đối phương không thấy số tiền &amp; nội dung</label>
+          </div>
+<div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Hủy</button>
             <button type="submit" class="px-4 py-2 rounded-xl theme-head text-xs font-bold">${existing ? 'Lưu thay đổi' : (isOut ? 'Xác nhận rút' : 'Bỏ ống ngay')}</button>
           </div>
         </form>
       `);
-      document.getElementById('formPiggyTx').addEventListener(saveEditEvent, (e) => {
+      let removeReceipt = false;
+      document.getElementById('btnRemoveReceipt')?.addEventListener('click', () => {
+        removeReceipt = true;
+        const pv = document.getElementById('piggyReceiptPreview');
+        if (pv) pv.style.display = 'none';
+        showToast('Sẽ xóa ảnh hoá đơn khi lưu!', '🧾');
+      });
+      document.getElementById('formPiggyTx').addEventListener(saveEditEvent, async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
         const amt = Math.max(0, Number(fd.get('amount')) || 0);
         if (amt <= 0) { showToast('Số tiền phải lớn hơn 0!', '⚠️'); return; }
+        let receiptVal = existing ? (existing.receipt || '') : '';
+        if (removeReceipt) receiptVal = '';
+        try {
+          const rf = fd.get('receiptFile');
+          if (rf && rf.size > 0) { const compressed = await compressReceiptImage(rf); if (compressed) receiptVal = compressed; }
+        } catch (e) {}
         const rec = {
           id: existing ? existing.id : uid('tx'),
           type: isOut ? 'out' : 'in',
@@ -7507,7 +7540,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           time: fd.get('time') || currentTimeHHMM(),
           category: fd.get('category') || cats[0],
           note: (fd.get('note') || '').trim(),
-          createdAt: existing ? (existing.createdAt || Date.now()) : Date.now()
+          createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(),
+          receipt: receiptVal,
+          hidden: !!fd.get('txHidden')
         };
         if (existing) {
           Object.assign(existing, rec);
@@ -8053,6 +8088,51 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             gold.refUpdatedAt = `${fmtDateVN(currentDateISO())} — ${currentTimeHHMM()}`;
             saveState(); render();
             showToast(`Giá vàng: ${fmtVND(gold.refPricePerChi)}/chỉ`, delta >= 0 ? '📈' : '📉');
+          } else if (action === 'gold-price-auto') {
+            (async () => {
+              const gold = ensurePiggyBank(state.users[userKey]).gold;
+              const oldLabel = el.innerHTML;
+              el.disabled = true; el.innerHTML = '⏳ Đang cập nhật…';
+              try {
+                const res = await fetch('https://www.vang.today/api/prices?type=SJL1L10', { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const j = await res.json();
+                const item = Array.isArray(j.data) ? j.data[0] : ((j.prices && j.prices.SJL1L10) ? j.prices.SJL1L10 : j);
+                const buy = Number(item && item.buy) || 0;
+                if (!(buy > 0)) throw new Error('bad data');
+                const perChi = Math.round((buy / 10) / 1000) * 1000;
+                gold.refPricePerChi = perChi;
+                gold.refUpdatedAt = `${fmtDateVN(currentDateISO())} — ${currentTimeHHMM()} (giá SJC mua vào tự động)`;
+                saveState(); render();
+                const gs2 = getGoldStats(gold);
+                showToast(`🥇 Giá vàng mới: ${fmtVND(perChi)}/chỉ${gs2.estProfit !== null ? ` · Ước ${gs2.estProfit >= 0 ? 'lời +' : 'lỗ '}${fmtVND(gs2.estProfit)}` : ''}`, '🥇');
+              } catch (e) {
+                el.disabled = false; el.innerHTML = oldLabel;
+                showToast('Chưa cập nhật được giá vàng (mạng/API lỗi) — nhập tay ở “Mục tiêu & giá” nhé!', '⚠️');
+              }
+            })();
+          } else if (action === 'piggy-hide') {
+            const pb = ensurePiggyBank(state.users[userKey]);
+            const tx = pb.transactions.find(x => x.id === el.dataset.id);
+            if (tx) { tx.hidden = !tx.hidden; saveState(); render(); showToast(tx.hidden ? '🔒 Đã ẩn giao dịch này với đối phương' : 'Đã hiện lại giao dịch', tx.hidden ? '🔒' : '👁️'); }
+          } else if (action === 'piggy-receipt-view') {
+            const pb = ensurePiggyBank(state.users[userKey]);
+            const tx = pb.transactions.find(x => x.id === el.dataset.id);
+            if (tx && tx.receipt) {
+              openModal(`
+                <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
+                  <span>🧾 Hoá đơn / chuyển khoản</span>
+                  <button onclick="closeModal()" class="p-1 hover:bg-white/20 rounded-lg">✕</button>
+                </div>
+                <div class="p-4 space-y-3 text-sm">
+                  <img src="${tx.receipt}" class="w-full max-h-[60vh] object-contain rounded-2xl border bg-white" alt="Hoá đơn" />
+                  <div class="text-center">
+                    <div class="font-extrabold ${tx.type === 'out' ? 'text-rose-600' : 'text-emerald-600'}">${tx.type === 'out' ? '-' : '+'}${fmtVND(tx.amount)}</div>
+                    <div class="text-xs opacity-70 font-semibold">${esc(tx.category || '')} · ${esc(tx.date ? fmtDateVN(tx.date) : '')}${tx.time ? ' — ' + esc(tx.time) : ''}</div>
+                    <div class="text-xs break-words mt-1">${esc(tx.note || '')}</div>
+                  </div>
+                </div>`);
+            }
           } else if (action === 'gold-goal') {
             openGoldGoalModal(userKey);
           } else if (action === 'gold-tx') {
