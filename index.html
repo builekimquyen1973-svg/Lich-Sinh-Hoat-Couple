@@ -4196,6 +4196,45 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     // ==================== GÓC GẮN KẾT (BONDING CORNER) ====================
     let bondingSub = 'coupons';
+    let capsuleFilter = 'all';
+    let capsuleOpenId = '';
+    let capsuleTone = 'ngot';
+    let capsuleDecorOpen = false;
+    let capsuleDraft = '';
+    let capsuleDaysSel = 30;
+    let letterDesign = { paper: 'hong', pattern: 'dots', env: 'hong', seal: '❤️', stickers: [] };
+    const LETTER_PAPERS = {
+      hong: { label: 'Hồng phấn', bg: '#ffe4ef', dot: '#f9a8d4', ring: '#f472b6' },
+      vang: { label: 'Vàng Mango', bg: '#fff3bf', dot: '#f0c94a', ring: '#eab308' },
+      tim: { label: 'Tím XQ', bg: '#f3e8ff', dot: '#c4b5fd', ring: '#a78bfa' },
+      mint: { label: 'Xanh Mint', bg: '#d3f9e5', dot: '#6ee7b7', ring: '#34d399' },
+      may: { label: 'Xanh Mây', bg: '#dbeafe', dot: '#93c5fd', ring: '#60a5fa' },
+      kem: { label: 'Kem Sữa', bg: '#fff1e0', dot: '#fdba74', ring: '#fb923c' }
+    };
+    const LETTER_PATTERNS = { plain: 'Trơn', dots: 'Chấm bi', caro: 'Caro', oly: 'Ô ly' };
+    const LETTER_ENVS = {
+      hong: { label: 'Hồng', from: '#fbcfe8', to: '#f9a8d4' },
+      vang: { label: 'Vàng', from: '#fde68a', to: '#fcd34d' },
+      tim: { label: 'Tím', from: '#ddd6fe', to: '#c4b5fd' },
+      mint: { label: 'Mint', from: '#a7f3d0', to: '#6ee7b7' }
+    };
+    const LETTER_SEALS = ['❤️', '🧸', '⭐', '🌸', '🎀', '🥰'];
+    const LETTER_STICKERS = ['💖', '🌸', '🎀', '🧸', '✨', '🥭', '🌵', '🍓', '🧋', '🦋', '☁️', '💕'];
+    function letterPaperStyle(design) {
+      const d = design || {};
+      const pap = LETTER_PAPERS[d.paper] || LETTER_PAPERS.hong;
+      const pat = d.pattern || 'dots';
+      let img = 'none', sz = 'auto';
+      if (pat === 'dots') { img = `radial-gradient(${pap.dot} 1.6px, transparent 1.7px)`; sz = '18px 18px'; }
+      else if (pat === 'caro') { img = 'linear-gradient(rgba(219,39,119,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(219,39,119,.10) 1px, transparent 1px)'; sz = '22px 22px'; }
+      else if (pat === 'oly') { img = 'linear-gradient(rgba(219,39,119,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(219,39,119,.12) 1px, transparent 1px)'; sz = '13px 13px'; }
+      return { bg: pap.bg, ring: pap.ring, style: `background-color:${pap.bg};background-image:${img};background-size:${sz};border:2px solid ${pap.ring};` };
+    }
+    function letterStickersHtml(stickers) {
+      const list = Array.isArray(stickers) ? stickers : [];
+      const pos = ['top:10px;left:12px;', 'top:10px;right:12px;', 'bottom:38px;left:12px;', 'bottom:38px;right:12px;', 'top:44%;left:8px;', 'top:44%;right:8px;', 'bottom:64px;left:45%;', 'top:38px;left:45%;'];
+      return list.slice(0, 8).map((st, i) => `<span class="absolute z-10 pointer-events-none" style="${pos[i % pos.length]}font-size:22px;line-height:1;">${esc(st)}</span>`).join('');
+    }
     let chillFilter = 'ALL';
     let chillPickId = '';
     let wheelRotation = 0;
@@ -4551,7 +4590,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             actions = `<span class="text-[11px] font-bold text-pink-500">Bạn tạo • chờ người kia dùng 💌</span>` +
               (myLocked ? `<button type="button" disabled title="Phiếu của chính bạn tạo không dùng để tự khôi phục chuỗi được" class="mt-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-400 text-[11px] font-extrabold cursor-not-allowed">🔒 Tự tạo không khôi phục được</button>` : '');
           } else {
-            actions = `<button type="button" data-action="coupon-use" data-id="${c.id}" class="px-3.5 py-1.5 rounded-full text-white text-[11px] font-extrabold shadow-sm transition active:scale-95" style="background:linear-gradient(135deg,#f472b6,#fb923c);">🎟️ Sử dụng</button>` +
+            actions = `<button type="button" data-action="coupon-use" data-id="${c.id}" class="px-3.5 py-1.5 rounded-full text-white text-[11px] font-extrabold shadow-sm transition active:scale-95" style="background:linear-gradient(135deg,#ec4899,#f43f5e);">💖 Sử dụng</button>` +
               (canRestore ? `<button type="button" data-action="coupon-restore" data-id="${c.id}" class="mt-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">✓ Đáp ứng &amp; Khôi phục</button>` : '');
           }
         } else {
@@ -4561,31 +4600,34 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             ((myWho && (myWho === c.usedBy || myWho === c.creator)) ? `<button type="button" data-action="coupon-undo" data-id="${c.id}" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[11px] font-extrabold transition active:scale-95">↩ Hoàn tác</button>` : '');
         }
         return `
-          <div id="bondCoupon-${c.id}" class="relative flex rounded-2xl border-2 border-dashed ${c.usedBy ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-pink-300 bg-white'} ${wheelResult && wheelResult.couponId === c.id ? 'ring-4 ring-pink-300' : ''} shadow-sm overflow-hidden">
-            ${c.usedBy ? '<span class="absolute right-14 top-3 z-10 px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-extrabold tracking-wide" style="transform:rotate(6deg);">ĐÃ DÙNG</span>' : ''}
-            <div class="flex-1 min-w-0 p-3.5">
-              <div class="flex items-center gap-2.5">
-                <span class="w-11 h-11 shrink-0 rounded-2xl ${c.kind === 'penalty' ? 'bg-rose-50 border border-rose-200' : 'bg-amber-50 border border-amber-200'} flex items-center justify-center text-[22px] shadow-sm">${esc(c.icon || '🎟️')}</span>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm sm:text-[15px] leading-snug text-slate-800 break-words">${esc(c.name)}</div>
-                  <div class="flex flex-wrap items-center gap-1 mt-1">
+          <div id="bondCoupon-${c.id}" class="relative rounded-[24px] border-2 border-dashed ${c.usedBy ? 'border-slate-200 opacity-75' : 'border-pink-300'} ${wheelResult && wheelResult.couponId === c.id ? 'ring-4 ring-pink-300' : ''} shadow-sm overflow-visible" style="background:${c.usedBy ? '#f8fafc' : 'linear-gradient(135deg,#fffaf0 0%,#fff6ec 55%,#fff1f2 100%)'};">
+            <span class="absolute -left-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'bg-slate-50 border-slate-200' : 'bg-[#fff7fa] border-pink-300'}" style="border-width:2px;border-style:dashed;"></span>
+            <span class="absolute -right-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'bg-slate-50 border-slate-200' : 'bg-[#fff7fa] border-pink-300'}" style="border-width:2px;border-style:dashed;"></span>
+            ${c.usedBy ? '<span class="absolute right-4 top-3.5 z-10 px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-extrabold tracking-wide" style="transform:rotate(6deg);">ĐÃ DÙNG</span>' : ''}
+            <div class="p-4">
+              <div class="flex items-start gap-3">
+                <span class="w-12 h-12 shrink-0 rounded-2xl bg-white border border-pink-100 flex items-center justify-center text-[24px] shadow-sm">${esc(c.icon || '🎟️')}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="font-extrabold text-[15px] leading-snug text-slate-800 break-words pr-14">${esc(c.name)}</div>
+                  <div class="flex flex-wrap items-center gap-1 mt-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-pink-100 text-pink-700 text-[10px] font-extrabold shadow-sm">${c.creator === 'mango' ? '🥭 Mango tạo' : '🌵 Xí Quách tạo'}</span>
                     ${kindBadge}
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-[10px] font-extrabold">${c.creator === 'mango' ? '🥭 Mango tạo' : '🌵 Xí Quách tạo'}</span>
                   </div>
                 </div>
+                ${mine ? `<button type="button" data-action="coupon-delete" data-id="${c.id}" title="Xóa phiếu" class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
               </div>
-              ${String(c.desc || '').trim() ? `<div class="mt-2 text-xs text-slate-500 break-words whitespace-pre-wrap">${esc(c.desc)}</div>` : ''}
-            </div>
-            <div class="shrink-0 border-l-2 border-dashed" style="width:118px;flex-shrink:0;" ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 text-center">
-              ${String(c.cost || '').trim() ? `<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Chi phí</div><div class="text-[11px] font-extrabold text-rose-500 leading-tight break-words">${esc(c.cost)}</div>` : '<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Miễn phí</div>'}
-              <div class="flex flex-wrap items-center justify-center gap-1.5 mt-0.5">${actions}</div>
-              ${mine ? `<button type="button" data-action="coupon-delete" data-id="${c.id}" title="Xóa phiếu" class="w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              ${String(c.desc || '').trim() ? `<div class="mt-2 text-[13px] text-slate-600 break-words whitespace-pre-wrap">${esc(c.desc)}</div>` : ''}
+              ${String(c.cost || '').trim() ? `<div class="mt-1.5 text-[11px] font-bold text-amber-700">Chi phí: ${esc(c.cost)}</div>` : ''}
+              <div class="mt-3 pt-3 border-t border-dashed ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[12px] font-extrabold ${c.usedBy ? 'text-slate-400' : (mine || !myWho ? 'text-pink-500' : 'text-pink-600')}">${c.usedBy ? 'Đã được dùng rồi' : (!myWho ? 'Đăng nhập để dùng phiếu' : (mine ? '💌 Bạn tạo • chờ người kia dùng' : 'Sẵn sàng dùng'))}</span>
+                <span class="flex flex-wrap items-center justify-end gap-1.5">${actions}</span>
+              </div>
             </div>
           </div>`;
       }).join('');
       return `
         <div id="bondWheelCard" class="card overflow-hidden">
-          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#f9a8d4,#fbbf24);">
+          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(90deg,#f59e0b 0%,#fb7185 55%,#f43f5e 100%);">
             <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">🎡 Vòng quay Phạt / Thưởng</div>
             <div class="text-[11px] text-white/85 font-medium">${wheelData.custom ? 'Vòng quay dùng tên các phiếu hai bạn đã tạo 🎟️' : 'Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!'}</div>
           </div>
@@ -4595,88 +4637,165 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <svg id="bondWheel" class="rounded-full shadow-xl" viewBox="0 0 300 300" style="width:100%;height:100%;display:block;border-radius:50%;overflow:hidden;transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);transform-origin:50% 50%;">${wheelSvgInner}</svg>
               <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-16 h-16 rounded-full bg-white shadow-md flex items-center justify-center text-center text-[10px] font-black leading-tight text-pink-600 border-4 border-pink-200 transition active:scale-95" style="width:64px;height:64px;font-size:10px;font-weight:900;">QUAY<br>NGAY</button>
             </div>
-            ${wheelResult ? `<div class="mt-4 w-full rounded-2xl p-4 text-center border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'}">
+            ${wheelResult ? `<div class="w-full rounded-3xl p-4 text-center border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'}">
               <div class="text-[10px] font-extrabold uppercase tracking-wider ${wheelResult.kind === 'penalty' ? 'text-rose-500' : 'text-emerald-600'}">${wheelResult.kind === 'penalty' ? '😈 Hình phạt dễ thương' : '🎁 Phần thưởng'}</div>
-              <div class="font-extrabold text-sm sm:text-base text-slate-800 mt-0.5">${esc(wheelResult.text)}</div>
-            </div>` : ''}
-            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 py-2.5 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(135deg,#ec4899,#f59e0b);white-space:nowrap;">🎡 Quay ngay</button>
+              <div class="font-extrabold text-base sm:text-lg text-slate-800 mt-0.5">${esc(wheelResult.text)}</div>
+            </div>` : `<div class="w-full rounded-3xl p-4 text-center border border-pink-100 bg-[#fff1f5]">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-500">Kết quả vòng quay</div>
+              <div class="font-extrabold text-base sm:text-lg text-slate-800 mt-0.5">Bấm Quay ngay để thử vận may nhé!</div>
+            </div>`}
+            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 py-2.5 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(90deg,#f43f5e,#f97316,#f59e0b);white-space:nowrap;">🎡 Quay ngay</button>
             ${wheelData.custom ? '' : '<div class="text-[11px] font-bold text-slate-400 text-center">🎟️ Tạo thêm phiếu quyền lực (chưa dùng) để vòng quay dùng tên phiếu của hai bạn!</div>'}
           </div>
         </div>
 
         <div class="card overflow-hidden">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 w-full overflow-hidden ${myLocked ? 'bg-rose-500 text-white' : 'bg-rose-50 border-b border-rose-100'}">
-            <div class="min-w-0">
-              <div class="font-cute font-bold text-base ${myLocked ? 'text-white' : 'text-rose-600'}">🔗 Chuỗi gắn kết — lần mất chuỗi</div>
-              <div class="mt-1 text-[11px] ${myLocked ? 'text-white/90' : 'text-slate-500'}">Mất đủ 5/5 lần, chuỗi sẽ bị khóa. Muốn mở lại, phải Đáp ứng &amp; Khôi phục bằng một phiếu do người kia tạo.</div>
+          <div class="p-4 ${myLocked ? 'bg-rose-500 text-white' : 'bg-white'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-cute font-bold text-base ${myLocked ? 'text-white' : 'text-rose-600'}">🔗 Chuỗi gắn kết – lần mất chuỗi</div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap ${myLocked ? 'bg-white text-rose-600' : 'bg-rose-50 border border-rose-100 text-rose-600'}">${myWho ? `${myLoss}/5 lần` : 'chưa đăng nhập'}</span>
             </div>
-            ${myWho && !myLocked ? `<button type="button" data-action="loss-report" class="min-h-[36px] px-3 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold shadow-sm transition active:scale-95 whitespace-nowrap shrink-0" style="white-space:nowrap;flex-shrink:0;">💔 Báo mất chuỗi</button>` : ''}
-          </div>
-          <div class="px-4 py-3 space-y-1 ${myLocked ? 'bg-rose-50' : 'bg-white'}">
-            ${lossRow('xiquach')}
-            ${lossRow('mango')}
-            ${myLocked ? `<div class="mt-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold px-3 py-2.5 text-center shadow-sm">🔒 Chuỗi của bạn đang bị khóa (5/5) — hãy bấm “✓ Đáp ứng &amp; Khôi phục” trên một phiếu của người kia ở dưới nhé!</div>` : ''}
+            <div class="mt-1.5 text-[12px] leading-relaxed ${myLocked ? 'text-white/90' : 'text-slate-500'}">Mất đủ 5/5 lần, chuỗi sẽ bị khóa. Muốn mở lại, phải Đáp ứng &amp; Khôi phục bằng một phiếu do người kia tạo.</div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-[12px] font-extrabold">🔥 Chuỗi: ${Number(streakData.current) || 0} ngày</span>
+              ${myWho && !myLocked ? `<button type="button" data-action="loss-report" class="min-h-[38px] px-4 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[12px] font-extrabold shadow-sm transition active:scale-95 whitespace-nowrap">💔 Báo mất chuỗi</button>` : ''}
+            </div>
+            <div class="mt-2">${lossRow('xiquach')}${lossRow('mango')}</div>
+            ${myLocked ? `<div class="mt-2 rounded-xl bg-white/15 text-white text-xs font-extrabold px-3 py-2.5 text-center">🔒 Chuỗi của bạn đang bị khóa (5/5) — hãy bấm “✓ Đáp ứng &amp; Khôi phục” trên một phiếu của người kia ở dưới nhé!</div>` : ''}
             ${!myWho ? '<div class="mt-1 text-[11px] font-bold text-slate-400">Đăng nhập để ghi nhận lần mất chuỗi của riêng bạn.</div>' : ''}
           </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 px-0.5">
-          <div class="font-cute font-bold text-base sm:text-lg theme-text">🎟️ Phiếu Quyền Lực</div>
+          <div class="font-cute font-bold text-base sm:text-lg theme-text">🎟️ Phiếu Quyền Lực của 2 đứa</div>
           <button type="button" data-action="coupon-create" class="min-h-[40px] px-3.5 rounded-full text-white text-xs font-extrabold shadow-sm transition active:scale-95 flex items-center gap-1" style="background:linear-gradient(135deg,#ec4899,#f59e0b);"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>+ Tạo phiếu</span></button>
         </div>
         <div id="bondCouponsWrap" class="space-y-2.5">${couponsHtml}</div>`;
     }
     function bondingCapsuleHtml(b, myWho) {
-      const sorted = [...b.capsules].sort((a, b2) => (a.unlockAt || 0) - (b2.unlockAt || 0));
+      const sortedAll = [...b.capsules].sort((a, b2) => (a.unlockAt || 0) - (b2.unlockAt || 0));
+      const fmtDate = (ms) => { const d = new Date(Number(ms) || Date.now()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       const fmtDT = (ms) => { try { return new Date(ms).toLocaleString('vi-VN', { hour12: false }); } catch (e) { return ''; } };
-      const durLabel = (d) => d === 30 ? 'Niêm phong 30 ngày' : d === 180 ? 'Niêm phong 6 tháng' : d === 365 ? 'Niêm phong 1 năm' : `Niêm phong ${d} ngày`;
-      const cards = sorted.length === 0 ? `
-            <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-indigo-200 rounded-2xl bg-white/70" style="border:2px dashed #c7d2fe;background:rgba(255,255,255,.7);border-radius:16px;">Chưa có lá thư nào. Hãy viết một điều ước gửi tương lai nhé! 💌</div>` : sorted.map(c => {
+      const durLabel = (d) => d === 0 ? 'Mở ngay' : d === 30 ? 'Niêm phong 30 ngày' : d === 180 ? 'Niêm phong 6 tháng' : d === 365 ? 'Niêm phong 1 năm' : `Niêm phong ${d} ngày`;
+      const partnerLabel = myWho ? bondingWhoLabel(myWho === 'mango' ? 'xiquach' : 'mango') : 'người thương';
+      const designOf = (c) => ({
+        paper: (c.design && c.design.paper) || 'hong',
+        pattern: (c.design && c.design.pattern) || 'dots',
+        env: (c.design && c.design.env) || (c.sender === 'mango' ? 'tim' : 'hong'),
+        seal: (c.design && c.design.seal) || (c.sender === 'mango' ? '🧸' : '❤️'),
+        stickers: (c.design && c.design.stickers) || []
+      });
+      const filtered = sortedAll.filter(c => {
+        const open = Number(c.unlockAt || 0) <= Date.now();
+        return capsuleFilter === 'all' ? true : (capsuleFilter === 'open' ? open : !open);
+      });
+      const filterPill = (v, label) => `<button type="button" data-action="capsule-filter" data-filter="${v}" class="px-3.5 py-1.5 rounded-full text-[11px] font-extrabold transition active:scale-95 ${capsuleFilter === v ? 'text-white shadow-sm' : 'bg-rose-50 text-rose-600 border border-rose-100'}" ${capsuleFilter === v ? 'style="background:linear-gradient(135deg,#ec4899,#f43f5e);"' : ''}>${label}</button>`;
+      const cards = filtered.length === 0 ? `
+            <div class="py-8 px-4 text-center text-xs text-slate-500 border-2 border-dashed border-pink-200 rounded-[24px] bg-white/70">Chưa có lá thư nào ở mục này. Hãy viết một lá thư gửi tương lai nhé! 💌</div>` : filtered.map(c => {
         const isOpen = Number(c.unlockAt || 0) <= Date.now();
         const mine = !!myWho && c.sender === myWho;
+        const des = designOf(c);
+        const env = LETTER_ENVS[des.env] || LETTER_ENVS.hong;
+        const pap = letterPaperStyle(des);
+        const expanded = capsuleOpenId === c.id;
         return `
-            <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-4 relative overflow-hidden" style="background:#ffffff;border:1px solid #e0e7ff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);">
-              <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:linear-gradient(180deg,#a5b4fc,#f9a8d4);"></div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold" style="background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;">${c.sender === 'mango' ? '🥭 Mango gửi' : c.sender === 'xiquach' ? '🌵 Xí Quách gửi' : '💌 Lá thư'}</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-500 text-[10px] font-extrabold" style="background:#f8fafc;border:1px solid #e2e8f0;color:#64748b;">⏳ ${esc(durLabel(Number(c.days) || 30))}</span>
-                ${isOpen ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold" style="background:#10b981;color:#ffffff;border:none;">🔓 Đã mở khóa</span>' : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-700 text-[10px] font-extrabold" style="background:#fef3c7;border:1px solid #fde68a;color:#b45309;">🔒 Đang niêm phong</span>'}
-                ${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" class="ml-auto w-8 h-8 rounded-full flex items-center justify-center bg-slate-50 hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-              </div>
-              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 font-semibold">
-                <span>📭 Gửi lúc: ${esc(fmtDT(c.createdAt))}</span>
-                <span>🔓 Mở lúc: ${esc(fmtDT(c.unlockAt))}</span>
-              </div>
-              <div class="mt-2 text-center">
-                ${isOpen ? '<span class="text-sm font-extrabold text-emerald-600">🎉 Đã tới ngày mở thư!</span>' : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-extrabold tabular-nums" style="background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;">⏳ Còn lại <span data-capsule-unlock="${c.unlockAt}">${esc(capsuleCountdownText(Number(c.unlockAt) - Date.now()))}</span></span>`}
-              </div>
-              <div class="mt-3 rounded-xl ${isOpen ? 'bg-emerald-50/70 border border-emerald-100' : 'bg-slate-50 border border-slate-200'} px-3.5 py-3" style="${isOpen ? 'background:rgba(236,253,245,.7);border:1px solid #d1fae5;' : 'background:#f8fafc;border:1px solid #e2e8f0;'}">
+            <div class="relative rounded-[24px] overflow-hidden shadow-sm border ${isOpen ? 'border-pink-100' : 'border-slate-200'}" style="background:${isOpen ? `linear-gradient(135deg,${env.from},${env.to})` : 'linear-gradient(135deg,#dbe3ec,#c3cedb)'};">
+              <div class="absolute left-0 right-0 top-0 h-[58%] bg-white/30 pointer-events-none" style="clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+              <div class="relative p-4">
+                <div class="flex items-center justify-between gap-2 text-[12px] font-extrabold text-slate-700">
+                  <span>${c.sender === 'mango' ? '🥭 Mango' : c.sender === 'xiquach' ? '🌵 Xí Quách' : '💌 Lá thư'}</span>
+                  <span class="flex items-center gap-1.5"><span class="tabular-nums">${fmtDate(c.unlockAt)}</span>${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" class="w-7 h-7 rounded-full flex items-center justify-center bg-white/80 hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</span>
+                </div>
+                <div class="mt-3 flex justify-center">
+                  <span class="w-12 h-12 rounded-full bg-white shadow-md border-2 border-pink-200 flex items-center justify-center text-[22px]">${isOpen ? esc(des.seal) : '🔒'}</span>
+                </div>
                 ${isOpen
-                  ? `<div class="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words">${esc(c.text)}</div>`
-                  : `<div class="text-sm leading-relaxed text-slate-500 whitespace-pre-wrap break-words select-none" style="filter:blur(6px);">${esc(c.text)}</div><div class="mt-1.5 text-[11px] font-bold text-slate-400">🔒 Nội dung mờ dần cho tới ngày mở khóa — hồi hộp chờ nhé!</div>`}
+                  ? `<button type="button" data-action="capsule-toggle" data-id="${c.id}" class="mt-3 w-full text-center text-[12px] font-extrabold text-slate-700 transition active:scale-95">${expanded ? 'Ẩn thư ▲' : 'Chạm để mở 3D ✨'}</button>`
+                  : `<div class="mt-3 text-center">
+                       <div class="text-[12px] font-extrabold text-slate-600">Đang khóa hẹn ngày</div>
+                       <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/70 border border-slate-200 text-[11px] font-extrabold text-indigo-700 tabular-nums">⏳ Còn lại <span data-capsule-unlock="${c.unlockAt}">${esc(capsuleCountdownText(Number(c.unlockAt) - Date.now()))}</span></div>
+                       <div class="mt-1 text-[10px] font-bold text-slate-500">${esc(durLabel(Number(c.days) || 30))} • Gửi lúc ${esc(fmtDT(c.createdAt))}</div>
+                     </div>`}
               </div>
+              ${isOpen && expanded ? `
+              <div class="relative m-3 mt-0 rounded-[20px] p-4 pt-5 overflow-hidden" style="${pap.style}">
+                ${letterStickersHtml(des.stickers)}
+                <div class="relative text-[11px] font-bold text-slate-500 mb-1.5">Gửi lúc: ${esc(fmtDT(c.createdAt))} • ${esc(durLabel(Number(c.days) || 30))}</div>
+                <div class="relative text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words" style="font-style:italic;">${esc(c.text)}</div>
+                <div class="relative mt-4 text-center text-[11px] font-extrabold tracking-wide" style="color:${pap.ring};">${c.tone === 'dong' ? '💪 CỐ LÊN NHÉ 💪' : '💕 YÊU THƯƠNG 💕'}</div>
+              </div>` : ''}
             </div>`;
       }).join('');
+      const writePap = letterPaperStyle(letterDesign);
+      const tonePill = (v, label) => `<button type="button" data-action="capsule-tone" data-tone="${v}" class="px-3.5 py-1.5 rounded-full text-[11px] font-extrabold transition active:scale-95 ${capsuleTone === v ? 'text-white shadow-sm' : 'bg-white border border-pink-100 text-slate-600'}" ${capsuleTone === v ? 'style="background:linear-gradient(135deg,#818cf8,#ec4899);"' : ''}>${label}</button>`;
+      const paperBtn = (k, meta) => `<button type="button" data-action="letter-paper" data-value="${k}" class="px-2 py-2 rounded-2xl text-[11px] font-extrabold transition active:scale-95 ${letterDesign.paper === k ? 'ring-2 ring-pink-500 text-rose-700' : 'text-slate-700'}" style="background:${meta.bg};border:1px solid ${meta.ring};">${meta.label}</button>`;
+      const patternBtn = (k, label) => `<button type="button" data-action="letter-pattern" data-value="${k}" class="px-2 py-2 rounded-2xl text-[11px] font-extrabold bg-white transition active:scale-95 ${letterDesign.pattern === k ? 'ring-2 ring-pink-500 text-rose-700 border border-pink-300' : 'border border-pink-100 text-slate-600'}">${label}</button>`;
+      const envBtn = (k, meta) => `<button type="button" data-action="letter-env" data-value="${k}" class="px-2 py-2.5 rounded-2xl text-[11px] font-extrabold text-slate-700 transition active:scale-95 ${letterDesign.env === k ? 'ring-2 ring-pink-500' : ''}" style="background:linear-gradient(135deg,${meta.from},${meta.to});">${meta.label}</button>`;
+      const sealBtn = (em) => `<button type="button" data-action="letter-seal" data-value="${em}" class="h-11 rounded-2xl bg-white text-[20px] flex items-center justify-center transition active:scale-95 ${letterDesign.seal === em ? 'ring-2 ring-pink-500' : 'border border-pink-100'}">${em}</button>`;
+      const stickerBtn = (em) => {
+        const on = (letterDesign.stickers || []).includes(em);
+        return `<button type="button" data-action="letter-sticker" data-value="${em}" class="h-11 rounded-2xl text-[20px] flex items-center justify-center transition active:scale-95 ${on ? 'ring-2 ring-pink-500 bg-pink-100' : 'bg-pink-50/60 border border-pink-100'}">${em}</button>`;
+      };
+      const decorSection = capsuleDecorOpen ? `
+            <div class="mt-3 rounded-3xl border border-pink-100 bg-white p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-cute font-bold text-sm text-slate-800">🎨 Trang trí thư &amp; phong bì</div>
+                <button type="button" data-action="letter-decor-toggle" class="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 text-slate-500 font-extrabold transition active:scale-95">✕</button>
+              </div>
+              <div class="mt-3 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Màu nền giấy</div>
+              <div class="grid grid-cols-3 gap-1.5 mt-1.5">${Object.entries(LETTER_PAPERS).map(([k, m]) => paperBtn(k, m)).join('')}</div>
+              <div class="mt-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Họa tiết giấy</div>
+              <div class="grid grid-cols-4 gap-1.5 mt-1.5">${Object.entries(LETTER_PATTERNS).map(([k, l]) => patternBtn(k, l)).join('')}</div>
+              <div class="mt-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Màu phong bì</div>
+              <div class="grid grid-cols-4 gap-1.5 mt-1.5">${Object.entries(LETTER_ENVS).map(([k, m]) => envBtn(k, m)).join('')}</div>
+              <div class="mt-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Con dấu sáp</div>
+              <div class="grid grid-cols-6 gap-1.5 mt-1.5">${LETTER_SEALS.map(em => sealBtn(em)).join('')}</div>
+              <div class="mt-3.5 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Thả sticker lên thư <span class="normal-case font-bold text-pink-500">(đã thả ${(letterDesign.stickers || []).length}/8)</span></div>
+              <div class="grid grid-cols-6 gap-1.5 mt-1.5">${LETTER_STICKERS.map(em => stickerBtn(em)).join('')}</div>
+              <button type="button" data-action="letter-decor-toggle" class="mt-4 w-full min-h-[44px] rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95" style="background:linear-gradient(135deg,#ec4899,#f43f5e);">Xong thiết kế</button>
+            </div>` : '';
       return `
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3.5 text-white" style="background:linear-gradient(135deg,#818cf8,#e879f9);">
-            <div class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.2);">⏳ Hộp Thời Gian</div>
-            <div class="text-[11px] text-white/85 font-medium">Viết một điều ước hay lời nhắn gửi tương lai, niêm phong lại và chờ ngày mở ra bất ngờ.</div>
+      <div class="space-y-4 max-w-3xl mx-auto">
+        <section class="card overflow-hidden">
+          <div class="p-4">
+            <div class="font-cute font-bold text-base sm:text-lg theme-text">📬 Kệ Hộp Thư Đã Lưu</div>
+            <div class="flex flex-wrap gap-1.5 mt-2.5">${filterPill('all', 'Tất cả')}${filterPill('open', 'Đã mở')}${filterPill('locked', 'Đang khóa')}</div>
+            <div class="mt-3 space-y-3">${cards}</div>
           </div>
-          <form id="formCapsule" class="p-4 space-y-3 bg-indigo-50/60 border-b border-indigo-100" style="background:rgba(238,242,255,.65);border-bottom:1px solid #e0e7ff;">
-            <textarea name="capsuleText" rows="3" maxlength="500" required placeholder="💌 Viết lời nhắn gửi tương lai của 2 đứa..." class="w-full px-3.5 py-2.5 rounded-2xl border border-indigo-200 bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-200" style="border:1px solid #c7d2fe;background:#ffffff;border-radius:16px;width:100%;padding:10px 14px;resize:none;"></textarea>
-            <div class="flex flex-wrap items-center gap-2">
-              <select name="capsuleDays" class="px-3 py-2 rounded-full border border-indigo-200 bg-white text-xs font-extrabold text-indigo-700" style="border:1px solid #c7d2fe;background:#ffffff;color:#4338ca;border-radius:999px;padding:8px 12px;font-weight:800;">
-                <option value="30">⏳ Niêm phong 30 ngày</option>
-                <option value="180">⏳ Niêm phong 6 tháng</option>
-                <option value="365">⏳ Niêm phong 1 năm</option>
-              </select>
-              <button type="submit" class="min-h-[40px] px-4 rounded-full text-white text-xs font-extrabold shadow-sm transition active:scale-95" style="background:linear-gradient(135deg,#6366f1,#ec4899);border:none;color:#ffffff;padding:10px 16px;border-radius:999px;font-weight:800;">🔒 Niêm phong lá thư</button>
+        </section>
+        <section class="card overflow-hidden">
+          <div class="p-4">
+            <div class="flex items-center gap-2">
+              <span class="font-cute font-bold text-base sm:text-lg theme-text">✍️ Tờ giấy viết thư</span>
+              <span id="capsuleCharCount" class="text-[11px] font-bold text-slate-400">${capsuleDraft.length} chữ</span>
             </div>
-            <div class="text-[11px] text-slate-500">Nội dung sẽ bị làm mờ tới đúng ngày mở khóa — chỉ người gửi mới xem trước được ở bản thân mình sau khi mở.</div>
-          </form>
-          <div class="p-3 sm:p-4 space-y-2.5" style="background:#f5f3ff;">${cards}</div>
-        </div>`;
+            <div class="flex flex-wrap gap-1.5 mt-2.5">${tonePill('ngot', 'Ngọt ngào')}${tonePill('dong', 'Động viên')}</div>
+            <form id="formCapsule" class="mt-1">
+              <div class="relative mt-3 rounded-[28px] p-4 overflow-hidden shadow-sm" style="${writePap.style}">
+                ${letterStickersHtml(letterDesign.stickers)}
+                <div class="relative z-[1] text-[13px] font-extrabold" style="color:${writePap.ring};">Gửi đến: ${partnerLabel}</div>
+                <textarea id="capsuleTextInput" name="capsuleText" rows="6" maxlength="500" required placeholder="${capsuleTone === 'dong' ? '✍️ Viết vài dòng động viên người thương ở đây…' : '💌 Viết vài dòng yêu thương ở đây…'}" class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none text-sm leading-relaxed text-slate-700" style="font-style:italic;">${esc(capsuleDraft)}</textarea>
+                <div class="relative z-[1] mt-2 text-center text-[11px] font-extrabold tracking-wide" style="color:${writePap.ring};">${capsuleTone === 'dong' ? '💪 CỐ LÊN NHÉ 💪' : '💕 YÊU THƯƠNG 💕'}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-3">
+                <button type="button" data-action="letter-decor-toggle" class="min-h-[42px] px-4 rounded-full text-white text-xs font-extrabold shadow-md transition active:scale-95" style="background:linear-gradient(135deg,#a855f7,#ec4899);">🎨 Trang trí</button>
+                <button type="button" data-action="letter-random" class="min-h-[42px] px-4 rounded-full text-xs font-extrabold shadow-sm transition active:scale-95 border border-amber-200" style="background:#fff3bf;color:#92400e;">🎲 Phối màu</button>
+              </div>
+              ${decorSection}
+              <div class="flex flex-col gap-2 mt-3">
+                <select name="capsuleDays" id="capsuleDaysSel" class="self-start px-4 py-2.5 rounded-full bg-[#eef2ff] border border-indigo-200 text-indigo-800 text-xs font-extrabold outline-none shadow-sm">
+                  <option value="0"${capsuleDaysSel === 0 ? ' selected' : ''}>💌 Mở ngay</option>
+                  <option value="30"${capsuleDaysSel === 30 ? ' selected' : ''}>🔒 Niêm phong 30 ngày</option>
+                  <option value="180"${capsuleDaysSel === 180 ? ' selected' : ''}>⏳ Niêm phong 6 tháng</option>
+                  <option value="365"${capsuleDaysSel === 365 ? ' selected' : ''}>🕰️ Niêm phong 1 năm</option>
+                </select>
+                <button type="submit" class="self-start min-h-[44px] px-6 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95" style="background:#111827;">🔒 Niêm phong &amp; Gửi</button>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500">Thư niêm phong sẽ bị làm mờ tới đúng ngày mở khóa. Chọn “Mở ngay” để người kia đọc được liền nhé!</div>
+            </form>
+          </div>
+        </section>
+      </div>`;
     }
     function bondingChillHtml(b, myWho) {
       const kindMeta = {
@@ -4744,7 +4863,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function renderBondingView() {
       const b = ensureBonding();
       const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
-      const subBtn = (v, label) => `<button type="button" data-action="bonding-sub" data-sub="${v}" class="flex-1 min-h-[42px] px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition active:scale-[0.98] ${bondingSub === v ? 'text-white shadow-md' : 'bg-white/70 border border-pink-100 text-slate-600'}" ${bondingSub === v ? 'style="background:linear-gradient(135deg,#ec4899,#f59e0b);"' : ''}>${label}</button>`;
+      const subBtn = (v, label) => `<button type="button" data-action="bonding-sub" data-sub="${v}" class="flex-1 min-h-[40px] px-2 rounded-full text-[12px] font-extrabold transition active:scale-[0.98] whitespace-nowrap ${bondingSub === v ? 'text-white shadow-md' : 'text-slate-600'}" ${bondingSub === v ? 'style="background:linear-gradient(90deg,#ec4899,#fb923c,#f59e0b);"' : ''}>${label}</button>`;
       return `
       <div class="space-y-4 max-w-3xl mx-auto overflow-x-hidden">
         <section class="card overflow-hidden">
@@ -4755,10 +4874,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
             <div class="text-4xl leading-none animate-pulse">💌</div>
           </div>
-          <div class="p-3 sm:p-4 flex items-center gap-2 bg-rose-50/70 border-b border-rose-100 overflow-x-hidden">
-            ${subBtn('coupons', '🎟️ Phiếu Quyền Lực')}
-            ${subBtn('capsule', '⏳ Hộp Thời Gian')}
-            ${subBtn('chill', '🍿 Chill Corner')}
+          <div class="p-3 bg-rose-50/70 border-b border-rose-100">
+            <div class="flex items-center gap-1.5 rounded-full bg-white p-1.5 shadow-sm border border-pink-100 max-w-xl mx-auto">
+              ${subBtn('coupons', '🎟️ Phiếu')}
+              ${subBtn('capsule', '💌 Hộp thư')}
+              ${subBtn('chill', '🍿 Chill')}
+            </div>
           </div>
         </section>
         ${bondingSub === 'capsule' ? bondingCapsuleHtml(b, myWho) : (bondingSub === 'chill' ? bondingChillHtml(b, myWho) : bondingCouponsHtml(b, myWho))}
@@ -4767,6 +4888,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function bindBondingEvents() {
       const capForm = document.getElementById('formCapsule');
       if (capForm) {
+        const ta = capForm.querySelector('#capsuleTextInput');
+        if (ta) ta.addEventListener('input', () => {
+          capsuleDraft = ta.value;
+          const cc = document.getElementById('capsuleCharCount');
+          if (cc) cc.textContent = `${capsuleDraft.length} chữ`;
+        });
+        const sel = capForm.querySelector('#capsuleDaysSel');
+        if (sel) sel.addEventListener('change', () => { capsuleDaysSel = Number(sel.value); });
         capForm.addEventListener(saveEditEvent, (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -4774,19 +4903,23 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           if (!text) { showToast('Hãy viết vài dòng cho lá thư tương lai nhé!', '💌'); return; }
           const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
           if (!myWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách để niêm phong thư!', '🔒'); return; }
-          const days = [30, 180, 365].includes(Number(fd.get('capsuleDays'))) ? Number(fd.get('capsuleDays')) : 30;
+          const days = [0, 30, 180, 365].includes(Number(fd.get('capsuleDays'))) ? Number(fd.get('capsuleDays')) : 30;
           const now = Date.now();
           ensureBonding().capsules.unshift({
             id: uid('cap'),
             sender: myWho,
             text,
             days,
+            tone: capsuleTone,
+            design: { paper: letterDesign.paper, pattern: letterDesign.pattern, env: letterDesign.env, seal: letterDesign.seal, stickers: [...(letterDesign.stickers || [])] },
             createdAt: now,
             unlockAt: now + days * 86400000
           });
+          capsuleDraft = '';
+          capsuleDaysSel = 30;
           saveState(); render();
           playSfx('approveHalf');
-          showToast('⏳ Đã niêm phong lá thư vào Hộp Thời Gian!', '⏳');
+          showToast(days === 0 ? '💌 Đã gửi thư mở ngay vào Hộp Thư!' : '⏳ Đã niêm phong lá thư vào Hộp Thư!', '⏳');
         });
       }
       const chillForm = document.getElementById('formChill');
@@ -9276,6 +9409,45 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             reportStreakLoss();
           } else if (action === 'capsule-delete') {
             deleteCapsule(el.dataset.id);
+          } else if (action === 'capsule-filter') {
+            capsuleFilter = el.dataset.filter || 'all';
+            render();
+          } else if (action === 'capsule-toggle') {
+            capsuleOpenId = capsuleOpenId === el.dataset.id ? '' : el.dataset.id;
+            render();
+          } else if (action === 'capsule-tone') {
+            capsuleTone = el.dataset.tone || 'ngot';
+            render();
+          } else if (action === 'letter-decor-toggle') {
+            capsuleDecorOpen = !capsuleDecorOpen;
+            render();
+          } else if (action === 'letter-random') {
+            const pk = (o) => { const ks = Object.keys(o); return ks[Math.floor(Math.random() * ks.length)]; };
+            letterDesign.paper = pk(LETTER_PAPERS);
+            letterDesign.pattern = pk(LETTER_PATTERNS);
+            letterDesign.env = pk(LETTER_ENVS);
+            letterDesign.seal = LETTER_SEALS[Math.floor(Math.random() * LETTER_SEALS.length)];
+            render();
+          } else if (action === 'letter-paper') {
+            letterDesign.paper = el.dataset.value;
+            render();
+          } else if (action === 'letter-pattern') {
+            letterDesign.pattern = el.dataset.value;
+            render();
+          } else if (action === 'letter-env') {
+            letterDesign.env = el.dataset.value;
+            render();
+          } else if (action === 'letter-seal') {
+            letterDesign.seal = el.dataset.value;
+            render();
+          } else if (action === 'letter-sticker') {
+            const st = el.dataset.value;
+            const arr = letterDesign.stickers || [];
+            const ix = arr.indexOf(st);
+            if (ix >= 0) arr.splice(ix, 1);
+            else if (arr.length < 8) arr.push(st);
+            letterDesign.stickers = arr;
+            render();
           } else if (action === 'chill-filter') {
             chillFilter = el.dataset.filter || 'ALL';
             chillPickId = '';
