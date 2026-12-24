@@ -3827,8 +3827,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="px-4 pt-3 flex items-center gap-2.5">
             <span class="w-8 h-8 rounded-full ${myWho === 'xiquach' ? 'bg-pink-100 border border-pink-200' : 'bg-amber-100 border border-amber-200'} flex items-center justify-center text-[15px] shadow-sm">${myWho === 'xiquach' ? '🌵' : (myWho === 'mango' ? '🥭' : '🔒')}</span>
             <div class="min-w-0">
-              <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Đang nhắn với tư cách</div>
-              <div class="text-sm font-extrabold text-slate-700 truncate">${myLabel}${myWho ? ` <span class="text-[10px] font-bold text-slate-400">${emailOfRole(myWho)}</span>` : ''}</div>
+              <div class="text-sm font-extrabold text-slate-700 truncate">${myWho ? `Bạn - ${myWho === 'xiquach' ? '🌵' : '🥭'}${esc(getNick(myWho))} <span class="text-[10px] font-bold text-slate-400">(${emailOfRole(myWho)})</span>` : 'Chưa đăng nhập'}</div>
             </div>
           </div>
           <div id="keoChatList" class="px-3.5 py-3 max-h-[46vh] overflow-y-auto" style="scrollbar-width:thin;">${html}</div>
@@ -6641,10 +6640,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <!-- Sender Switcher + Quick Prompts -->
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl min-w-0" title="Người gửi được xác định tự động theo tài khoản đăng nhập">
-                <span class="text-sm leading-none shrink-0">${myWhoChat === 'xiquach' ? '🌵' : (myWhoChat === 'mango' ? '🥭' : '🔒')}</span>
-                <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">Đang nhắn với tư cách:</span>
-                <span class="text-xs font-extrabold truncate" style="color:${effSenderChat === 'xiquach' ? '#be185d' : '#b45309'};">${myWhoChat ? esc(getChatNick(myWhoChat)) : 'Chưa đăng nhập'}</span>
-                ${myWhoChat ? `<span class="text-[10px] font-bold text-slate-400 truncate hidden sm:inline">${myWhoChat === 'xiquach' ? 'trinhnguyenhv0541208@gmail.com' : 'builekimquyen1973@gmail.com'}</span>` : ''}
+                <span class="text-xs font-extrabold truncate" style="color:${effSenderChat === 'xiquach' ? '#be185d' : '#b45309'};">${myWhoChat ? `Bạn - ${myWhoChat === 'xiquach' ? '🌵' : '🥭'}${esc(getChatNick(myWhoChat))} <span class="font-bold opacity-60">(${myWhoChat === 'xiquach' ? 'trinhnguyenhv0541208@gmail.com' : 'builekimquyen1973@gmail.com'})</span>` : '🔒 Chưa đăng nhập'}</span>
               </div>
               <div class="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5">
                 ${CHAT_QUICK_PROMPTS.map(qp => `
@@ -9570,7 +9566,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         <form id="formQuickChat" class="p-5 space-y-3 text-sm">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold opacity-80">Người gửi:</span>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${qSender === 'mango' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-pink-100 text-pink-700 border border-pink-300'}">${qSender ? ((qSender === 'xiquach' ? '🌵 ' : '🥭 ') + esc(getNick(qSender))) : '🔒 Chưa đăng nhập'}</span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${qSender === 'mango' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-pink-100 text-pink-700 border border-pink-300'}">${qSender ? `Bạn - ${qSender === 'xiquach' ? '🌵' : '🥭'}${esc(getNick(qSender))} (${qSender === 'xiquach' ? 'trinhnguyenhv0541208@gmail.com' : 'builekimquyen1973@gmail.com'})` : '🔒 Chưa đăng nhập'}</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${quickReplies.map(t => `<button type="button" data-qc-chip="${esc(t)}" class="px-2.5 py-1 rounded-full bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[11px] font-semibold text-pink-800">${t}</button>`).join('')}
