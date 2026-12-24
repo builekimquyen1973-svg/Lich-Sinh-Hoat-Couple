@@ -487,6 +487,8 @@
     .subtab-3d-left-2 { transform: rotateY(22deg) scale(0.84); opacity: 0.56; z-index: 1; }
     @keyframes streakLitFlicker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     .lit { animation: streakLitFlicker 1.6s ease-in-out infinite; }
+    @keyframes hubPulse { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.06); } }
+    .spin-hub-idle { animation: hubPulse 2s ease-in-out infinite; }
     @keyframes streakGlowPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     .streak-flame-big { animation: streakGlowPulse 2.2s ease-in-out infinite; transform-origin: center 70%; }
     @keyframes streakRainbowFlash {
@@ -3163,13 +3165,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const confirmBtn = document.getElementById('spinConfirmBtn');
       const hubBtn = document.getElementById('spinHubBtn');
       const hubLabel = document.getElementById('spinHubLabel');
+      const hubIcon = document.getElementById('spinHubIcon');
       if (!wheelEl) return;
       spinning = true;
       if (resultEl) resultEl.textContent = 'Đang quay…';
       if (metaEl) metaEl.textContent = '';
       if (mainBtn) { mainBtn.disabled = true; mainBtn.classList.add('opacity-60', 'pointer-events-none'); const lb = mainBtn.querySelector('[data-spin-label]'); if (lb) lb.textContent = 'Đang quay…'; }
-      if (hubBtn) { hubBtn.disabled = true; hubBtn.classList.add('opacity-60', 'pointer-events-none'); }
+      if (hubBtn) { hubBtn.disabled = true; hubBtn.classList.add('opacity-70', 'pointer-events-none'); hubBtn.classList.remove('spin-hub-idle'); }
       if (hubLabel) hubLabel.textContent = 'ĐANG QUAY';
+      if (hubIcon) hubIcon.classList.add('animate-spin');
       if (confirmBtn) confirmBtn.classList.add('hidden');
       const idx = Math.floor(Math.random() * items.length);
       const seg = 360 / items.length;
@@ -3186,8 +3190,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         if (resultEl) resultEl.textContent = spinCurrent.text;
         if (metaEl) metaEl.textContent = 'Nguồn: ' + spinCurrent.source;
         if (mainBtn) { mainBtn.disabled = false; mainBtn.classList.remove('opacity-60', 'pointer-events-none'); const lb2 = mainBtn.querySelector('[data-spin-label]'); if (lb2) lb2.textContent = 'Quay lại'; }
-        if (hubBtn) { hubBtn.disabled = false; hubBtn.classList.remove('opacity-60', 'pointer-events-none'); }
-        if (hubLabel) hubLabel.textContent = 'QUAY';
+        if (hubBtn) { hubBtn.disabled = false; hubBtn.classList.remove('opacity-70', 'pointer-events-none'); hubBtn.classList.add('spin-hub-idle'); }
+        if (hubLabel) hubLabel.textContent = 'QUAY LẠI';
+        if (hubIcon) hubIcon.classList.remove('animate-spin');
         if (confirmBtn) confirmBtn.classList.remove('hidden');
         showToast(`🎡 Kết quả quay: ${spinCurrent.text}!`, '🎡');
       }, 4900);
@@ -4387,21 +4392,18 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <span class="text-xs opacity-70">Từ Kèo đang chờ + Điểm chung ăn uống + Tự nhập</span>
               </div>
               <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-start gap-6">
-                <div class="flex flex-col items-center gap-4 shrink-0 mx-auto">
+                <div class="flex flex-col items-center shrink-0 mx-auto">
                   <div class="relative shrink-0" style="width:260px;height:260px;">
-                    <div class="absolute left-1/2 -translate-x-1/2 z-20 text-rose-600 text-[28px] leading-none drop-shadow pointer-events-none" style="top:-10px;">▼</div>
+                    <div class="absolute left-1/2 -translate-x-1/2 z-20 text-rose-500 text-[28px] leading-none pointer-events-none" style="top:-10px; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.25));">▼</div>
                     <div id="spinWheel" class="w-full h-full rounded-full border-4 border-white shadow-xl relative overflow-hidden" style="background: ${conic}; transition: transform 4.8s cubic-bezier(0.12, 0.8, 0.08, 1); will-change: transform;">
                       ${labels}
                     </div>
-                    <button type="button" id="spinHubBtn" data-spin-action="start" title="Bấm vào tâm vòng để quay" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px] rounded-full bg-gradient-to-br from-rose-500 to-orange-500 shadow-lg border-4 border-white flex flex-col items-center justify-center gap-0.5 z-10 transition hover:scale-105 active:scale-95 cursor-pointer">
-                      <span class="text-[22px] leading-none">🎡</span>
-                      <span id="spinHubLabel" class="text-[10px] font-extrabold text-white tracking-widest leading-none text-center">QUAY</span>
+                    <button type="button" id="spinHubBtn" data-spin-action="start" title="Bấm vào tâm vòng để quay" class="spin-hub-idle absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center gap-1 z-10 transition hover:scale-105 active:scale-95 cursor-pointer" style="width:88px;height:88px;background:linear-gradient(145deg,#fb7185,#f43f5e 45%,#f97316);border:4px solid #ffffff;box-shadow:0 12px 30px rgba(244,63,94,0.45), inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -4px 10px rgba(0,0,0,0.18);">
+                      <span id="spinHubIcon" class="text-[26px] leading-none" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.25));">🎡</span>
+                      <span id="spinHubLabel" class="text-[11px] font-black text-white leading-none text-center" style="letter-spacing:0.18em; text-shadow:0 1px 3px rgba(0,0,0,0.3);">${shownPick ? 'QUAY LẠI' : 'QUAY'}</span>
                     </button>
                   </div>
-                  <button type="button" id="spinMainBtn" data-spin-action="start" class="h-12 px-9 rounded-full bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white text-base font-extrabold flex items-center gap-2 shadow-lg transition active:scale-95">
-                    <span class="text-lg leading-none">🎡</span><span data-spin-label>${shownPick ? 'Quay lại' : 'Quay ngay!'}</span>
-                  </button>
-                  <div class="text-[11px] opacity-60 -mt-2">hoặc bấm vào tâm vòng quay 🎡</div>
+                  <div class="text-[11px] font-bold text-slate-400 mt-2.5">Bấm vào tâm vòng để quay 🎡</div>
                 </div>
                 <div class="flex-1 w-full min-w-0 space-y-3">
                   <div class="rounded-2xl border theme-border bg-white p-3.5 text-center shadow-sm">
@@ -4413,7 +4415,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     <button type="button" id="spinConfirmBtn" data-spin-action="confirm" class="h-11 px-7 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold flex items-center gap-1.5 shadow-md transition active:scale-95 ${shownPick ? '' : 'hidden'}">
                       <span>✅</span><span>Chốt kèo này!</span>
                     </button>
-                    ${shownPick ? '' : `<div class="w-full text-center text-[11px] opacity-55">Bấm nút Quay ngay dưới vòng quay để bắt đầu</div>`}
+                    ${shownPick ? '' : `<div class="w-full text-center text-[11px] opacity-55">Bấm vào tâm vòng quay 🎡 để bắt đầu</div>`}
                   </div>
                   <div class="flex gap-2">
                     <input id="spinCustomInput" type="text" maxlength="60" placeholder="Tự nhập thêm món/kèo… (VD: trà sữa, đi dạo Hồ Gươm)" class="flex-1 min-w-0 rounded-xl border theme-border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-200" />
