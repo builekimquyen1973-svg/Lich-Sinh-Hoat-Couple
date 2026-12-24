@@ -146,7 +146,9 @@
     @media (max-width: 639px) {
       [data-action="edit-slot"], [data-streak-ready], [data-streak-restore], [data-streak-light],
       [data-spin-action], [data-couple-tab], [data-couple-cal-filter], [data-milestone-filter],
-      [data-milestone-unit], [data-milestone-add], [data-keo-approve], [data-keo-done] { min-height: 44px; }
+      [data-milestone-unit], [data-milestone-add], [data-keo-approve], [data-keo-done],
+      #personTabXq, #personTabMg, #personTabMine, #sharedPrevBtn, #sharedNextBtn, #sharedActivePill,
+      [data-action="piggy-subtab"], [data-action="user-subtab-piggy"] { min-height: 44px; }
     }
     .card {
       background: var(--bg-card);
@@ -3581,7 +3583,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
     document.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-couple-tab]');
-      if (tabBtn) { coupleSubTab = tabBtn.dataset.coupleTab; render(); return; }
+      if (tabBtn) {
+        coupleSubTab = tabBtn.dataset.coupleTab;
+        render();
+        setTimeout(() => { try { document.querySelector('[data-couple-tab][style*="ec4899"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (err) {} }, 60);
+        return;
+      }
       const calF = e.target.closest('[data-couple-cal-filter]');
       if (calF) { coupleCalFilter = calF.dataset.coupleCalFilter; render(); return; }
       const msFilterBtn = e.target.closest('[data-milestone-filter]');
@@ -4040,8 +4047,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
         </section>
 
-        <div class="flex gap-1.5 overflow-x-auto px-3 sm:px-4 py-2.5 bg-white border-b border-pink-100" style="scrollbar-width:none;">
-          ${[['calendar', '📅 Lịch tự tổng hợp'], ['milestones', '🚨 Cột mốc sắp tới'], ['wishlist', '🎯 Kèo hẹn đang chờ'], ['food', '🍽️ Điểm chung ăn uống']].map(([k, label]) => `<button type="button" data-couple-tab="${k}" ${coupleSubTab === k ? 'style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;"' : 'style="background:#ffffff;color:#334155;"'} class="h-10 px-3.5 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 transition active:scale-95 ${coupleSubTab === k ? 'text-white shadow-md' : 'text-slate-700 border border-pink-200 hover:bg-pink-50'}">${label}</button>`).join('')}
+        <div class="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap px-3 sm:px-4 py-2.5 bg-white border-b border-pink-100">
+          ${[['calendar', '📅', 'Lịch tự tổng hợp'], ['milestones', '🚨', 'Cột mốc sắp tới'], ['wishlist', '🎯', 'Kèo hẹn đang chờ'], ['food', '🍽️', 'Điểm chung ăn uống']].map(([k, icon, label]) => `<button type="button" data-couple-tab="${k}" ${coupleSubTab === k ? 'style="background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;"' : 'style="background:#ffffff;color:#334155;"'} class="min-h-[52px] sm:min-h-0 sm:h-10 px-1.5 sm:px-3.5 py-1.5 sm:py-0 rounded-2xl sm:rounded-full text-[10px] sm:text-sm font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition active:scale-95 min-w-0 ${coupleSubTab === k ? 'text-white shadow-md' : 'text-slate-700 border border-pink-200 hover:bg-pink-50'}"><span class="text-base sm:text-sm leading-none">${icon}</span><span class="leading-tight text-center sm:whitespace-nowrap">${label}</span></button>`).join('')}
         </div>
 
         <div class="${coupleSubTab === 'calendar' ? '' : 'hidden'}">
