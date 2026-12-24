@@ -4491,7 +4491,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const flip = ang > 90 && ang < 270;
         return `
                 <div class="absolute inset-0 pointer-events-none" style="transform:rotate(${ang}deg);">
-                  <span class="absolute left-1/2 text-[11px] font-extrabold whitespace-nowrap pointer-events-none" style="top:12px;transform:translateX(-50%)${flip ? ' rotate(180deg)' : ''};color:${BOND_WHEEL_LABEL_COLORS[i]};text-shadow:0 1px 3px rgba(0,0,0,.45);">${esc(it.short)}</span>
+                  <span class="absolute left-1/2 text-[11px] font-extrabold whitespace-nowrap pointer-events-none" style="top:12px;font-size:11px;line-height:1.1;transform:translateX(-50%)${flip ? ' rotate(180deg)' : ''};color:${BOND_WHEEL_LABEL_COLORS[i]};text-shadow:0 1px 3px rgba(0,0,0,.45);">${esc(it.short)}</span>
                 </div>`;
       }).join('');
       const lossRow = (w) => {
@@ -4545,7 +4545,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               ${String(c.desc || '').trim() ? `<div class="mt-2 text-xs text-slate-500 break-words whitespace-pre-wrap">${esc(c.desc)}</div>` : ''}
             </div>
-            <div class="shrink-0 w-[118px] border-l-2 border-dashed ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 text-center">
+            <div class="shrink-0 border-l-2 border-dashed" style="width:118px;flex-shrink:0;" ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 text-center">
               ${String(c.cost || '').trim() ? `<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Chi phí</div><div class="text-[11px] font-extrabold text-rose-500 leading-tight break-words">${esc(c.cost)}</div>` : '<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Miễn phí</div>'}
               <div class="flex flex-wrap items-center justify-center gap-1.5 mt-0.5">${actions}</div>
               ${mine ? `<button type="button" data-action="coupon-delete" data-id="${c.id}" title="Xóa phiếu" class="w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
@@ -4559,12 +4559,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="text-[11px] text-white/85 font-medium">Quay một cái, trúng gì chơi nấy — dễ thương thôi nhé!</div>
           </div>
           <div class="p-4 flex flex-col items-center gap-3 overflow-x-hidden" style="background:#fff7fa;">
-            <div class="relative w-56 h-56 max-w-full">
+            <div class="relative" style="width:224px;height:224px;max-width:100%;">
               <div class="absolute -top-1 left-1/2 -translate-x-1/2 z-20" style="width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
               <div id="bondWheel" class="absolute inset-0 rounded-full border-4 border-white shadow-xl" style="background:conic-gradient(from -22.5deg, ${gradStops});transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);">
                 ${wheelLabels}
               </div>
-              <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[60px] h-[60px] rounded-full bg-white border-4 border-pink-200 shadow-lg text-pink-600 text-[10px] font-extrabold leading-tight transition active:scale-95">QUAY<br>NGAY</button>
+              <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[60px] h-[60px] rounded-full bg-white border-4 border-pink-200 shadow-lg text-pink-600 text-[10px] font-extrabold leading-tight transition active:scale-95" style="width:60px;height:60px;">QUAY<br>NGAY</button>
             </div>
             ${wheelResult ? `<div class="w-full max-w-sm text-center rounded-2xl border ${wheelResult.kind === 'penalty' ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'} px-4 py-3">
               <div class="text-[10px] font-extrabold uppercase tracking-wider ${wheelResult.kind === 'penalty' ? 'text-rose-500' : 'text-emerald-600'}">${wheelResult.kind === 'penalty' ? '😈 Hình phạt dễ thương' : '🎁 Phần thưởng'}</div>
