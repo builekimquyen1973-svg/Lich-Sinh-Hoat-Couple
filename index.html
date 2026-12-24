@@ -4248,7 +4248,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       { text: '🍮 Mua một món tráng miệng', short: 'Tráng miệng', kind: 'reward' },
       { text: '🧺 Rửa bát sau bữa tối', short: 'Rửa bát', kind: 'penalty' },
       { text: '💌 Viết một lời nhắn ngọt ngào', short: 'Thư ngọt', kind: 'reward' },
-      { text: '🙈 Không dùng điện thoại 15 phút', short: 'Không dùng ĐT', kind: 'penalty' }
+      { text: '🙈 Không dùng điện thoại 15 phút', short: 'Nghỉ ĐT', kind: 'penalty' }
     ];
     const BOND_WHEEL_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#8b5cf6', '#ec4899', '#f43f5e'];
     const BOND_WHEEL_LABEL_COLORS = ['#ffffff', '#ffffff', '#713f12', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'];
@@ -4261,7 +4261,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           custom: true,
           items: avail.map(c => ({
             text: `${c.icon || '🎟️'} ${c.name}`,
-            short: c.name.length > 11 ? c.name.slice(0, 10) + '…' : c.name,
+            short: c.name.length > 9 ? c.name.slice(0, 8) + '…' : c.name,
             kind: c.kind === 'penalty' ? 'penalty' : 'reward',
             couponId: c.id
           }))
@@ -4559,10 +4559,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const wheelSvgInner = wheelItems.map((it, i) => {
         const ang = i * seg + seg / 2;
         const rad = ang * Math.PI / 180;
-        const tx = 150 + 92 * Math.sin(rad);
-        const ty = 150 - 92 * Math.cos(rad);
+        const tx = 150 + 99 * Math.sin(rad);
+        const ty = 150 - 99 * Math.cos(rad);
         const rot = (ang > 90 && ang < 270) ? ang - 180 : ang;
-        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i % BOND_WHEEL_COLORS.length]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="800" paint-order="stroke" stroke="rgba(0,0,0,0.35)" stroke-width="2.5" fill="${BOND_WHEEL_LABEL_COLORS[i % BOND_WHEEL_LABEL_COLORS.length]}">${esc(it.short)}</text>`;
+        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i % BOND_WHEEL_COLORS.length]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${it.short.length > 9 ? 9 : it.short.length > 6 ? 10.5 : 12}" font-weight="800" paint-order="stroke" stroke="rgba(0,0,0,0.35)" stroke-width="2.5" fill="${BOND_WHEEL_LABEL_COLORS[i % BOND_WHEEL_LABEL_COLORS.length]}">${esc(it.short)}</text>`;
       }).join('');
       const lossRow = (w) => {
         const n = Number(b.losses[w] || 0);
@@ -4644,7 +4644,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-500">Kết quả vòng quay</div>
               <div class="font-extrabold text-base sm:text-lg text-slate-800 mt-0.5">Bấm Quay ngay để thử vận may nhé!</div>
             </div>`}
-            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[44px] px-6 py-2.5 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(90deg,#f43f5e,#f97316,#f59e0b);white-space:nowrap;">🎡 Quay ngay</button>
+            <button type="button" id="bondSpinBtn" data-action="bonding-spin" ${wheelSpinning ? 'disabled' : ''} class="min-h-[48px] px-10 py-3 rounded-full whitespace-nowrap text-white text-base font-extrabold shadow-md transition active:scale-95 ${wheelSpinning ? 'opacity-60 pointer-events-none' : ''}" style="background:linear-gradient(90deg,#f43f5e,#f97316,#f59e0b);white-space:nowrap;width:min(300px,85%);">🎡 Quay ngay</button>
             ${wheelData.custom ? '' : '<div class="text-[11px] font-bold text-slate-400 text-center">🎟️ Tạo thêm phiếu quyền lực (chưa dùng) để vòng quay dùng tên phiếu của hai bạn!</div>'}
           </div>
         </div>
@@ -4783,13 +4783,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               ${decorSection}
               <div class="flex flex-col gap-2 mt-3">
-                <select name="capsuleDays" id="capsuleDaysSel" class="self-start px-4 py-2.5 rounded-full bg-[#eef2ff] border border-indigo-200 text-indigo-800 text-xs font-extrabold outline-none shadow-sm">
+                <select name="capsuleDays" id="capsuleDaysSel" class="self-start max-w-full px-4 py-2.5 rounded-full bg-[#eef2ff] border border-indigo-200 text-indigo-800 text-xs font-extrabold outline-none shadow-sm">
                   <option value="0"${capsuleDaysSel === 0 ? ' selected' : ''}>💌 Mở ngay</option>
                   <option value="30"${capsuleDaysSel === 30 ? ' selected' : ''}>🔒 Niêm phong 30 ngày</option>
                   <option value="180"${capsuleDaysSel === 180 ? ' selected' : ''}>⏳ Niêm phong 6 tháng</option>
                   <option value="365"${capsuleDaysSel === 365 ? ' selected' : ''}>🕰️ Niêm phong 1 năm</option>
                 </select>
-                <button type="submit" class="self-start min-h-[44px] px-6 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95" style="background:#111827;">🔒 Niêm phong &amp; Gửi</button>
+                <button type="submit" class="self-start max-w-full min-h-[44px] px-6 rounded-full whitespace-nowrap text-white text-sm font-extrabold shadow-md transition active:scale-95" style="background:#111827;">🔒 Niêm phong &amp; Gửi</button>
               </div>
               <div class="mt-2 text-[11px] text-slate-500">Thư niêm phong sẽ bị làm mờ tới đúng ngày mở khóa. Chọn “Mở ngay” để người kia đọc được liền nhé!</div>
             </form>
