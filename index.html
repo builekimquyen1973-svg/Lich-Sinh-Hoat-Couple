@@ -254,7 +254,7 @@
     .scroll-x::-webkit-scrollbar-thumb { background: var(--accent-border); border-radius: 99px; }
 
     .nav-pill {
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
     }
     .nav-pill.active {
       background: #ffffff;
@@ -502,15 +502,15 @@
     @keyframes streakGlowPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     .streak-flame-big { animation: streakGlowPulse 2.2s ease-in-out infinite; transform-origin: center 70%; }
     @keyframes streakRainbowFlash {
-      0%   { filter: hue-rotate(0deg) saturate(1.8) brightness(1.08); transform: scale(1); }
-      25%  { filter: hue-rotate(90deg) saturate(2.0) brightness(1.22); transform: scale(1.12); }
-      50%  { filter: hue-rotate(180deg) saturate(2.0) brightness(1.10); transform: scale(1.02); }
-      75%  { filter: hue-rotate(270deg) saturate(2.1) brightness(1.24); transform: scale(1.14); }
-      100% { filter: hue-rotate(360deg) saturate(1.8) brightness(1.08); transform: scale(1); }
+      0%   { transform: scale(1); opacity: 1; }
+      25%  { transform: scale(1.12); opacity: 0.92; }
+      50%  { transform: scale(1.02); opacity: 1; }
+      75%  { transform: scale(1.14); opacity: 0.95; }
+      100% { transform: scale(1); opacity: 1; }
     }
     .streak-flame-1000 {
       animation: streakRainbowFlash 1.2s linear infinite;
-      will-change: transform, filter;
+      will-change: transform, opacity;
     }
     .subtab-3d-right-2 { transform: rotateY(-22deg) scale(0.84); opacity: 0.56; z-index: 1; }
     @media (max-width: 640px) {
@@ -6052,12 +6052,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
       const sInput = document.getElementById('memSearchInput');
       if (sInput) {
+        let memSearchTimer = null;
+        let memSearchPos = 0;
         sInput.addEventListener('input', (e) => {
           memSearchQuery = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const ni = document.getElementById('memSearchInput');
-          if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+          memSearchPos = e.target.selectionStart;
+          clearTimeout(memSearchTimer);
+          memSearchTimer = setTimeout(() => {
+            render();
+            const ni = document.getElementById('memSearchInput');
+            if (ni) { ni.focus(); ni.setSelectionRange(memSearchPos, memSearchPos); }
+          }, 250);
         });
       }
       document.querySelectorAll('[data-mem-view]').forEach(btn => {
@@ -6769,12 +6774,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
       const sInput = document.getElementById('chatSearchInput');
       if (sInput) {
+        let chatSearchTimer = null;
+        let chatSearchPos = 0;
         sInput.addEventListener('input', (e) => {
           chatSearch = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const ni = document.getElementById('chatSearchInput');
-          if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+          chatSearchPos = e.target.selectionStart;
+          clearTimeout(chatSearchTimer);
+          chatSearchTimer = setTimeout(() => {
+            render();
+            const ni = document.getElementById('chatSearchInput');
+            if (ni) { ni.focus(); ni.setSelectionRange(chatSearchPos, chatSearchPos); }
+          }, 250);
         });
       }
 
@@ -7325,11 +7335,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (btnAdd) btnAdd.addEventListener('click', openPhotoUploadModal);
       const searchInp = document.getElementById('photoSearchInput');
       if (searchInp) {
+        let photoSearchTimer = null;
         searchInp.addEventListener('input', (e) => {
           photoSearch = e.target.value;
-          render();
-          const newInp = document.getElementById('photoSearchInput');
-          if (newInp) { newInp.focus(); newInp.setSelectionRange(photoSearch.length, photoSearch.length); }
+          clearTimeout(photoSearchTimer);
+          photoSearchTimer = setTimeout(() => {
+            render();
+            const newInp = document.getElementById('photoSearchInput');
+            if (newInp) { newInp.focus(); newInp.setSelectionRange(photoSearch.length, photoSearch.length); }
+          }, 250);
         });
       }
       document.querySelectorAll('[data-photo-filter]').forEach(btn => {
@@ -9429,15 +9443,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
       const searchEl = document.getElementById('annualSearchInput');
       if (searchEl) {
+        let annualSearchTimer = null;
+        let annualSearchPos = 0;
         searchEl.addEventListener('input', (e) => {
           state.ui.eventSearch = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const newInput = document.getElementById('annualSearchInput');
-          if (newInput) {
-            newInput.focus();
-            newInput.setSelectionRange(pos, pos);
-          }
+          annualSearchPos = e.target.selectionStart;
+          clearTimeout(annualSearchTimer);
+          annualSearchTimer = setTimeout(() => {
+            render();
+            const newInput = document.getElementById('annualSearchInput');
+            if (newInput) {
+              newInput.focus();
+              newInput.setSelectionRange(annualSearchPos, annualSearchPos);
+            }
+          }, 250);
         });
       }
     }
@@ -10695,6 +10714,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (weeksMigrated) saveState();
     } catch (e) {}
     try { if (!state.bonding) { ensureBonding(); saveState(); } } catch (e) {}
+    // Cache-first mở app: có dữ liệu lưu lần trước thì hiện ngay, cổng đăng nhập Firebase kiểm tra sau ở module riêng.
+    try {
+      if (calendarStorage.getItem(STORAGE_KEY)) {
+        const gateEl = document.getElementById('auth-gate');
+        if (gateEl) gateEl.style.display = 'none';
+      }
+    } catch (e) {}
     bindSfxToggleButtons();
     maybePlayBirthdaySfx();
     initPrivacyLockEvents();
@@ -14444,6 +14470,11 @@ WebPRiffParser dominikhlbg@gmail.com
   const gate = document.getElementById("auth-gate");
   const statusEl = document.getElementById("auth-status");
 
+  // Cache-first: hiện ngay dữ liệu đã lưu lần trước trên máy này; handler auth bên dưới sẽ hiện lại cổng nếu chưa đăng nhập / sai quyền.
+  try {
+    if (localStorage.getItem("lich_sinh_hoat_2_nguoi_v1")) gate.style.display = "none";
+  } catch (e) {}
+
   document.getElementById("btn-google-login").onclick = () => {
     statusEl.textContent = "";
     signInWithPopup(auth, provider).catch(err => {
@@ -14486,14 +14517,15 @@ WebPRiffParser dominikhlbg@gmail.com
   const originalSetItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
     originalSetItem.apply(this, arguments);
-    if (!dangNhanTuCloud) {
+    const syncIncluded = typeof key === "string" && key.indexOf("lich_sinh_hoat_") === 0 && key !== "lich_sinh_hoat_privacy_lock_v1";
+    if (!dangNhanTuCloud && syncIncluded) {
       if (auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
         syncPending = true;
         setSyncStatus("saving", "Đang lưu lên Firebase…");
         clearTimeout(timerDongBo);
         timerDongBo = setTimeout(() => {
           dayToanBoLenCloud();
-        }, 600);
+        }, 350);
       } else if (auth.currentUser) {
         setSyncStatus("error", "Chưa lưu lên Firebase — tài khoản chưa được cấp quyền");
       } else {
@@ -14502,26 +14534,52 @@ WebPRiffParser dominikhlbg@gmail.com
     }
   };
 
+  let syncInFlight = false;
+  let lastUploadedPayload = null;
+  function flushSyncNow() {
+    clearTimeout(timerDongBo);
+    if (syncPending && auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
+      dayToanBoLenCloud();
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushSyncNow();
+  });
+  window.addEventListener("beforeunload", flushSyncNow);
+
   async function dayToanBoLenCloud() {
+    if (syncInFlight) return;
+    syncInFlight = true;
     syncPending = true;
     setSyncStatus("saving", "Đang lưu lên Firebase…");
     try {
       const allData = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
+        if (!k || k.indexOf("lich_sinh_hoat_") !== 0) continue;
+        if (k === "lich_sinh_hoat_privacy_lock_v1") continue;
         allData[k] = localStorage.getItem(k);
+      }
+      const payloadJson = JSON.stringify(allData);
+      if (payloadJson === lastUploadedPayload) {
+        syncPending = false;
+        setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
+        return;
       }
       await setDoc(docRef, {
         payload: allData,
         updatedAt: new Date().toISOString(),
         updatedBy: auth.currentUser?.email || "unknown"
       });
+      lastUploadedPayload = payloadJson;
       syncPending = false;
       setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
       console.log("✅ Đã tự động đồng bộ lên Firebase");
     } catch (e) {
       setSyncStatus("error", "Mất mạng / Chưa lưu được — sẽ thử lại khi có mạng");
       console.error("❌ Lỗi đồng bộ:", e);
+    } finally {
+      syncInFlight = false;
     }
   }
 
@@ -14535,6 +14593,7 @@ WebPRiffParser dominikhlbg@gmail.com
         setSyncStatus("idle", "Đã kết nối Firebase — chờ thay đổi mới");
         batDongBoRealtime();
       } else {
+        gate.style.display = "flex";
         statusEl.textContent = `Tài khoản ${user.email} không có quyền truy cập app này.`;
         setSyncStatus("error", "Tài khoản này chưa được cấp quyền đồng bộ");
         signOut(auth);
