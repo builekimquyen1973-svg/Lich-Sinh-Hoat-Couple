@@ -2644,7 +2644,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         <span class="text-xs sm:text-sm font-extrabold mr-1 ${isOut ? 'text-rose-600' : 'text-emerald-600'}">
                           ${maskedTx ? '••••••' : (isOut ? '-' : '+') + fmtVND(tx.amount)}
                         </span>
-                        ${piggyIsOwnerView ? `<button type="button" data-action="piggy-hide" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 ${tx.hidden ? 'text-pink-500' : 'opacity-50 hover:opacity-100 text-slate-500'}" title="${tx.hidden ? 'Hiện lại cho đối phương thấy' : 'Ẩn riêng tư (đối phương không thấy số tiền/nội dung)'()}">${tx.hidden ? '🙈' : '👁️'}</button>` : ''}
+                        ${piggyIsOwnerView ? `<button type="button" data-action="piggy-hide" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 ${tx.hidden ? 'text-pink-500' : 'opacity-50 hover:opacity-100 text-slate-500'}" title="${tx.hidden ? 'Hiện lại cho đối phương thấy' : 'Ẩn riêng tư (đối phương không thấy số tiền/nội dung)'}">${tx.hidden ? '🙈' : '👁️'}</button>` : ''}
                         <button type="button" data-action="piggy-edit" data-user="${userKey}" data-id="${tx.id}" class="p-1 rounded hover:bg-black/5 opacity-60 hover:opacity-100 ${maskedTx ? 'hidden' : ''}" title="Sửa chi tiết">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
@@ -3798,55 +3798,57 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const autoWeek = getAutoWeekInfo(Number(state.ui.weekOffset) || 0);
       let matchCount = 0;
 
-      const keoBySlot = {};
-      allKeoItems().forEach(it => { if (!it.done && it.scheduledSlot) { (keoBySlot[it.scheduledSlot] = keoBySlot[it.scheduledSlot] || []).push(it); } });
-      const headRow = `<tr>
-        <th style="display:table-cell;position:sticky;left:0;top:0;z-index:30;background:var(--table-head);color:#fff;width:64px;min-width:64px;border-radius:12px;padding:8px 4px;font-size:10px;font-weight:800;letter-spacing:0.06em;text-align:center;">BUỔI</th>
-        ${DAY_KEYS.map((dk, di) => {
-          const dw = autoWeek.days[di];
-          const isWknd = di >= 5;
-          const bg = dw.isToday ? '#fef3c7' : (isWknd ? '#fff1f2' : '#ffffff');
-          const fg = dw.isToday ? '#92400e' : (isWknd ? '#e11d48' : '#334155');
-          return `<th style="display:table-cell;position:sticky;top:0;z-index:20;background:${bg};color:${fg};border:1px solid ${dw.isToday ? '#fcd34d' : '#e2e8f0'};border-radius:12px;padding:6px 4px;font-size:clamp(10px,2.6vw,13px);font-weight:800;text-align:center;min-width:88px;${dw.isToday ? 'box-shadow:inset 0 0 0 2px #fde68a;' : ''}"><span>${dk}</span> <span style="opacity:.65;">${dw.dayNum}</span>${dw.isToday ? '<div style="font-size:8px;font-weight:800;letter-spacing:.04em;color:#b45309;">HÔM NAY</div>' : ''}</th>`;
-        }).join('')}
-      </tr>`;
-      const bodyRows = SESSION_META.map(sm => {
-        const cells = DAY_KEYS.map((dk, di) => {
+      const rowsHtml = SESSION_META.map(sm => {
+        const cols = DAY_KEYS.map((dk, di) => {
           const dw = autoWeek.days[di];
           const s1 = xq.timetable[dk][sm.key];
           const s2 = mg.timetable[dk][sm.key];
           const bothFree = isSlotFree(s1) && isSlotFree(s2);
           if (bothFree) matchCount++;
-          const cellKeo = keoBySlot[slotKeyOf(dk, sm.key)] || [];
-          const keoLabelsHtml = cellKeo.slice(0, 2).map(it => {
-            const c = keoApprovalCount(it);
-            const stl = c >= 2 ? 'background:#ec4899;color:#fff;' : (c === 1 ? 'background:#fef3c7;color:#b45309;border:1px solid #fde68a;' : 'background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;');
-            const pre = c >= 2 ? '📌 ' : (c === 1 ? '⏳ Đang duyệt kèo: ' : '📝 Chưa lên kèo: ');
-            return `<div style="${stl}border-radius:8px;padding:2px 6px;font-size:9px;font-weight:800;line-height:1.25;word-break:break-word;">${pre}${esc(it.title)}</div>`;
-          }).join('') + (cellKeo.length > 2 ? `<div style="font-size:9px;font-weight:800;color:#94a3b8;text-align:center;">+${cellKeo.length - 2} kèo nữa</div>` : '');
+          const cellKeo = allKeoItems().filter(it => !it.done && it.scheduledSlot === slotKeyOf(dk, sm.key));
+          const keoLabelsHtml = cellKeo.slice(0, 2).map(it => { const c = keoApprovalCount(it); return c >= 2 ? `<div class="px-1.5 py-0.5 rounded-lg bg-pink-500 text-white text-[9px] font-extrabold leading-tight break-words">📌 ${esc(it.title)}</div>` : (c === 1 ? `<div class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-700 border border-amber-200 text-[9px] font-extrabold leading-tight break-words">⏳ Đang duyệt kèo: ${esc(it.title)}</div>` : `<div class="px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 text-[9px] font-extrabold leading-tight break-words">📝 Chưa lên kèo: ${esc(it.title)}</div>`); }).join('') + (cellKeo.length > 2 ? `<div class="text-[9px] font-extrabold text-slate-400 text-center">+${cellKeo.length - 2} kèo nữa</div>` : '');
           const st1 = getStatusStyle(s1.status);
           const st2 = getStatusStyle(s2.status);
-          const slotBtn = (slot, st, userKey, emoji) => `<button type="button" style="display:block;width:100%;text-align:left;background:${st.bg};color:${st.text};border-radius:12px;padding:6px 8px;font-size:clamp(9px,2.4vw,11px);font-weight:700;cursor:pointer;min-height:44px;" data-action="edit-slot" data-user="${userKey}" data-day="${dk}" data-session="${sm.key}"><span style="display:flex;align-items:flex-start;gap:4px;line-height:1.3;"><span style="flex-shrink:0;">${emoji}</span><span style="word-break:break-word;">${slot.status ? esc(slot.status) : 'Trống'}</span></span>${slot.note ? `<span style="display:block;font-weight:400;opacity:.85;word-break:break-word;line-height:1.3;margin-top:2px;">${esc(slot.note)}</span>` : ''}</button>`;
-          const bg = bothFree ? '#ecfdf5' : (dw.isToday ? '#fffbeb' : '#ffffff');
-          const bd = bothFree ? '#6ee7b7' : (dw.isToday ? '#fcd34d' : '#e2e8f0');
-          const shadow = bothFree ? 'box-shadow:inset 0 0 0 2px #a7f3d0;' : '';
-          const dim = (coupleCalFilter === 'free' && !bothFree) ? 'opacity:.4;' : '';
-          return `<td style="display:table-cell;background:${bg};border:1.5px solid ${bd};border-radius:16px;padding:4px;vertical-align:top;min-width:88px;${shadow}${dim}">
-            <div style="display:flex;flex-direction:column;gap:4px;">
-              ${bothFree ? '<div style="background:#10b981;color:#fff;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.03em;text-align:center;padding:2px 6px;">💚 CÙNG RẢNH</div>' : ''}
-              ${keoLabelsHtml}
-              ${slotBtn(s1, st1, 'xiquach', '🌵')}
-              ${slotBtn(s2, st2, 'mango', '🥭')}
+          return `
+            <div class="rounded-2xl p-2 space-y-1.5 border transition-all flex flex-col justify-between min-h-[104px] ${
+              bothFree
+                ? 'bg-emerald-50/90 border-emerald-300 ring-2 ring-emerald-200/70 shadow-sm'
+                : (dw.isToday ? 'bg-amber-50/50 border-amber-200/80' : 'bg-white border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.03)]')
+            } ${coupleCalFilter === 'free' && !bothFree ? 'opacity-40' : ''}">
+              <div class="space-y-1.5">
+                ${bothFree ? `<div class="inline-flex w-full items-center justify-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold tracking-wide shadow-sm">💚 CÙNG RẢNH</div>` : ''}
+                ${keoLabelsHtml}
+                <button type="button" class="w-full text-left rounded-xl px-2 py-1.5 text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
+                  style="background:${st1.bg}; color:${st1.text};"
+                  data-action="edit-slot" data-user="xiquach" data-day="${dk}" data-session="${sm.key}">
+                  <div class="flex items-start gap-1 leading-snug">
+                    <span class="shrink-0">🌵</span>
+                    <span class="whitespace-normal break-words">${s1.status ? esc(s1.status) : 'Trống'}</span>
+                  </div>
+                  ${s1.note ? `<div class="font-normal opacity-85 whitespace-normal break-words leading-snug mt-0.5">${esc(s1.note)}</div>` : ''}
+                </button>
+                <button type="button" class="w-full text-left rounded-xl px-2 py-1.5 text-[10px] font-bold cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all"
+                  style="background:${st2.bg}; color:${st2.text};"
+                  data-action="edit-slot" data-user="mango" data-day="${dk}" data-session="${sm.key}">
+                  <div class="flex items-start gap-1 leading-snug">
+                    <span class="shrink-0">🥭</span>
+                    <span class="whitespace-normal break-words">${s2.status ? esc(s2.status) : 'Trống'}</span>
+                  </div>
+                  ${s2.note ? `<div class="font-normal opacity-85 whitespace-normal break-words leading-snug mt-0.5">${esc(s2.note)}</div>` : ''}
+                </button>
+              </div>
             </div>
-          </td>`;
+          `;
         }).join('');
-        return `<tr>
-          <td class="${sm.cls}" style="display:table-cell;position:sticky;left:0;z-index:10;width:64px;min-width:64px;text-align:center;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:8px 4px;vertical-align:middle;">
-            <div class="font-cute" style="font-weight:800;font-size:clamp(10px,2.6vw,13px);line-height:1.2;white-space:nowrap;">${sm.label}</div>
-            <div style="font-size:clamp(7px,1.8vw,10px);font-weight:600;opacity:.75;margin-top:2px;white-space:nowrap;">${sm.time}</div>
-          </td>
-          ${cells}
-        </tr>`;
+        return `
+          <div class="grid grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-2 items-stretch">
+            <div class="${sm.cls} sticky left-0 z-10 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center shadow-[4px_0_10px_-4px_rgba(15,23,42,0.16)] border border-black/10">
+              <div class="font-cute font-extrabold text-xs sm:text-sm leading-tight">${sm.label}</div>
+              <div class="text-[10px] font-semibold opacity-75 mt-0.5">${sm.time}</div>
+            </div>
+            ${cols}
+          </div>
+        `;
       }).join('');
 
       ensureAvatars(xq);
@@ -4076,11 +4078,30 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>`;
             return reminder + todayHtml + filterBar;
           })()}
-          <div class="w-full overflow-x-auto no-scrollbar bg-slate-50 p-2 sm:p-3" style="max-height:68vh;">
-            <table class="border-separate" style="border-spacing:4px;min-width:680px;width:100%;">
-              <thead>${headRow}</thead>
-              <tbody>${bodyRows}</tbody>
-            </table>
+          <div class="overflow-auto max-h-[68vh] scroll-x bg-slate-50 p-3 sm:p-4 pt-0 sm:pt-0">
+            <div class="space-y-2 min-w-[1160px]">
+              <div class="sticky top-0 z-20 grid grid-cols-[96px_repeat(7,minmax(148px,1fr))] gap-2 text-center bg-slate-50 pt-3 sm:pt-4 pb-2 border-b border-slate-200/70">
+                <div class="sticky left-0 z-30 rounded-xl theme-head py-2 px-2 text-[11px] font-extrabold tracking-wider uppercase shadow-[4px_0_10px_-4px_rgba(15,23,42,0.18)] flex items-center justify-center">
+                  Buổi
+                </div>
+                ${DAY_KEYS.map((dk, i) => {
+                  const dw = autoWeek.days[i];
+                  const isWknd = i >= 5;
+                  return `
+                    <div class="rounded-xl py-2 px-2 text-xs font-extrabold shadow-sm border ${
+                      dw.isToday
+                        ? 'bg-amber-100 text-amber-900 border-amber-300 ring-2 ring-amber-200'
+                        : (isWknd ? 'bg-rose-50 text-rose-600 border-rose-200/80' : 'bg-white theme-text theme-border')
+                    }">
+                      <span>${dk}</span>
+                      <span class="ml-1 opacity-75">${dw.dayNum}</span>
+                      ${dw.isToday ? '<div class="text-[9px] font-extrabold uppercase tracking-wide text-amber-700 mt-0.5">Hôm nay</div>' : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              ${rowsHtml}
+            </div>
           </div>
           <div class="px-4 py-2.5 bg-white border-t theme-border text-[11px] flex flex-wrap justify-center gap-2 items-center">
             <span class="inline-flex items-center gap-1.5 font-semibold theme-text opacity-85">
