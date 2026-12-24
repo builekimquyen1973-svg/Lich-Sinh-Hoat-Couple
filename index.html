@@ -757,17 +757,13 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
       <!-- Row 2: Minimalist Frosted Segmented Control (Left) + Sleek Shared Pill Carousel (Right) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist">
         <!-- Left: Direct 2-way Segmented Switch (1 tap, zero arrows) -->
-        <div id="personSegWrap" class="h-11 bg-black/15 p-1 rounded-full flex gap-1 items-center" aria-label="Trang cá nhân của tôi">
-          <button id="personTabMine" type="button" data-person-switch="mine" title="Vào trang cá nhân của tài khoản đang đăng nhập"
-            class="flex-1 h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all text-white/90 hover:text-white min-w-0">
-            <span id="personTabMineEmoji">🥭</span><span id="personTabMineName" class="truncate">Trang của tôi</span>
-          </button>
-          <button id="personTabXq" type="button" data-person-switch="xiquach" class="hidden"
-            aria-hidden="true" tabindex="-1">
+        <div id="personSegWrap" class="h-11 bg-black/15 p-1 rounded-full grid grid-cols-2 gap-1 items-center" aria-label="Chọn trang cá nhân">
+          <button id="personTabXq" type="button" data-person-switch="xiquach"
+            class="h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all bg-white theme-text shadow-sm">
             <span>🌵</span><span id="personTabXqName">Xí Quách</span>
           </button>
-          <button id="personTabMg" type="button" data-person-switch="mango" class="hidden"
-            aria-hidden="true" tabindex="-1">
+          <button id="personTabMg" type="button" data-person-switch="mango"
+            class="h-9 rounded-full text-sm font-cute font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-all text-white/90 hover:text-white">
             <span>🥭</span><span id="personTabMgName">Mango</span>
           </button>
         </div>
@@ -3137,17 +3133,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       showToast(`🔥 Đã thắp sáng chuỗi ngày thứ ${streakData.current}!`, '🔥');
     }
     // Firebase báo tài khoản đang đăng nhập -> vẽ lại để khóa nút thắp của người còn lại
-    window.addEventListener('app-email-changed', () => {
-      try {
-        const my = getStreakMyWho();
-        if (my && (state.ui.activeTab === 'xiquach' || state.ui.activeTab === 'mango') && state.ui.activeTab !== my) {
-          state.ui.activeTab = my;
-          lastPersonTab = my;
-          saveState();
-        }
-        render();
-      } catch (e) {}
-    });
+    window.addEventListener('app-email-changed', () => { try { render(); } catch (e) {} });
     document.addEventListener('click', (e) => {
       const collToggle = e.target.closest('[data-streak-collection-toggle]');
       if (collToggle) { streakCollectionOpen = !streakCollectionOpen; render(); if (streakCollectionOpen) setTimeout(() => { try { document.getElementById('streakCollSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }, 60); return; }
