@@ -3001,6 +3001,117 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (who === 'xiquach' || who === 'mango') toggleStreakReady(who);
     });
 
+    // ==================== SPIN WHEEL: CHON KEO DI DAU / AN GI ====================
+    const SPIN_CUSTOM_KEY = 'lich_sinh_hoat_spin_custom_v1';
+    const SPIN_PICK_KEY = 'lich_sinh_hoat_spin_pick_v1';
+    const SPIN_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b', '#64748b'];
+    let spinCurrent = null;
+    let spinRenderedItems = [];
+    let spinRotation = 0;
+    let spinning = false;
+    function loadSpinCustom() {
+      try { const a = JSON.parse(calendarStorage.getItem(SPIN_CUSTOM_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()) : []; } catch (e) { return []; }
+    }
+    function saveSpinCustom(arr) { try { calendarStorage.setItem(SPIN_CUSTOM_KEY, JSON.stringify(arr)); } catch (e) {} }
+    function loadSpinPick() {
+      try { const p = JSON.parse(calendarStorage.getItem(SPIN_PICK_KEY) || 'null'); return (p && typeof p.text === 'string' && p.text.trim()) ? p : null; } catch (e) { return null; }
+    }
+    function buildSpinItems() {
+      const norm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const items = [];
+      [['xiquach', state.users.xiquach], ['mango', state.users.mango]].forEach(([uk, u]) => {
+        (Array.isArray(u.wants) ? u.wants : []).filter(w => !w.done).forEach(w => {
+          if (w.text && String(w.text).trim()) items.push({ text: String(w.text).trim(), source: 'Kèo đang chờ', colorIdx: items.length, wantUser: uk, wantId: w.id });
+        });
+      });
+      const fpOf = (u) => (u.foodPrefs && typeof u.foodPrefs === 'object') ? u.foodPrefs : {};
+      const xqFp = fpOf(state.users.xiquach), mgFp = fpOf(state.users.mango);
+      const seenFood = new Set();
+      ['favoriteFoods', 'favoriteDrinks'].forEach(k => {
+        const bNames = new Set((Array.isArray(mgFp[k]) ? mgFp[k] : []).map(it => norm(it.name)));
+        (Array.isArray(xqFp[k]) ? xqFp[k] : []).forEach(it => {
+          const key = norm(it.name);
+          if (key && bNames.has(key) && !seenFood.has(key)) { seenFood.add(key); items.push({ text: String(it.name).trim(), source: 'Điểm chung ăn uống', colorIdx: items.length }); }
+        });
+      });
+      loadSpinCustom().forEach((t, idx) => items.push({ text: t, source: 'Tự nhập', colorIdx: items.length, customIdx: idx }));
+      return items;
+    }
+    function spinWheelNow() {
+      if (spinning) return;
+      const items = buildSpinItems();
+      if (items.length < 2) { showToast('Cần ít nhất 2 lựa chọn để quay — thêm kèo chờ, món chung hoặc tự nhập thêm nhé!', '🎡'); return; }
+      const sig = (a) => a.map(i => i.source + ':' + i.text).join('|');
+      if (sig(items) !== sig(spinRenderedItems)) { render(); showToast('Danh sách vừa thay đổi, bấm Quay lại lần nữa nhé!', '🎡'); return; }
+      const wheelEl = document.getElementById('spinWheel');
+      const resultEl = document.getElementById('spinResultText');
+      const metaEl = document.getElementById('spinResultMeta');
+      const mainBtn = document.getElementById('spinMainBtn');
+      const confirmBtn = document.getElementById('spinConfirmBtn');
+      if (!wheelEl) return;
+      spinning = true;
+      if (resultEl) resultEl.textContent = 'Đang quay…';
+      if (metaEl) metaEl.textContent = '';
+      if (mainBtn) { mainBtn.disabled = true; mainBtn.classList.add('opacity-60', 'pointer-events-none'); mainBtn.querySelector('[data-spin-label]').textContent = 'Đang quay…'; }
+      if (confirmBtn) confirmBtn.classList.add('hidden');
+      const idx = Math.floor(Math.random() * items.length);
+      const seg = 360 / items.length;
+      const center = idx * seg + seg / 2;
+      const targetMod = (360 - center) % 360;
+      const delta = 360 * 5 + ((targetMod - (spinRotation % 360)) % 360 + 360) % 360;
+      spinRotation += delta;
+      wheelEl.style.transition = 'transform 4.8s cubic-bezier(0.12, 0.8, 0.08, 1)';
+      wheelEl.style.transform = `rotate(${spinRotation}deg)`;
+      setTimeout(() => {
+        spinning = false;
+        spinCurrent = items[idx];
+        if (resultEl) resultEl.textContent = spinCurrent.text;
+        if (metaEl) metaEl.textContent = 'Nguồn: ' + spinCurrent.source;
+        if (mainBtn) { mainBtn.disabled = false; mainBtn.classList.remove('opacity-60', 'pointer-events-none'); mainBtn.querySelector('[data-spin-label]').textContent = 'Quay lại'; }
+        if (confirmBtn) confirmBtn.classList.remove('hidden');
+        showToast(`🎡 Kết quả quay: ${spinCurrent.text}!`, '🎡');
+      }, 4900);
+    }
+    function confirmSpinPick() {
+      const item = spinCurrent || loadSpinPick();
+      if (!item) { showToast('Quay một vòng trước rồi hãy chốt kèo nhé!', '🎡'); return; }
+      try { calendarStorage.setItem(SPIN_PICK_KEY, JSON.stringify({ text: item.text, source: item.source, wantUser: item.wantUser || '', wantId: item.wantId || '', ts: new Date().toISOString() })); } catch (e) {}
+      spinCurrent = item;
+      render();
+      showToast(`✅ Đã chốt kèo: ${item.text}!`, '🎉');
+    }
+    function addSpinCustomFromInput() {
+      const inp = document.getElementById('spinCustomInput');
+      const v = inp ? inp.value.trim() : '';
+      if (!v) { showToast('Nhập món/kèo muốn thêm rồi bấm Thêm nhé!', '✏️'); return; }
+      const arr = loadSpinCustom();
+      if (arr.some(x => x.toLowerCase() === v.toLowerCase())) { showToast('Mục này đã có trong danh sách quay rồi!', 'ℹ️'); return; }
+      arr.push(v);
+      saveSpinCustom(arr);
+      render();
+      setTimeout(() => { const ni = document.getElementById('spinCustomInput'); if (ni) ni.focus(); }, 60);
+      showToast(`Đã thêm “${v}” vào vòng quay!`, '🎡');
+    }
+    document.addEventListener('click', (e) => {
+      const actBtn = e.target.closest('[data-spin-action]');
+      if (actBtn) {
+        const a = actBtn.dataset.spinAction;
+        if (a === 'confirm') confirmSpinPick();
+        else if (a === 'add') addSpinCustomFromInput();
+        else spinWheelNow();
+        return;
+      }
+      const delBtn = e.target.closest('[data-spin-del]');
+      if (delBtn) {
+        const idx = Number(delBtn.dataset.spinDel);
+        const arr = loadSpinCustom();
+        if (idx >= 0 && idx < arr.length) { arr.splice(idx, 1); saveSpinCustom(arr); render(); showToast('Đã xóa khỏi vòng quay!', '🗑️'); }
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target && e.target.id === 'spinCustomInput' && e.key === 'Enter') { e.preventDefault(); addSpinCustomFromInput(); }
+    });
+
     // RENDER COUPLE COMPARISON VIEW
     function renderCoupleView() {
       const xq = state.users.xiquach;
@@ -3106,6 +3217,32 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div class="text-[10px] font-bold uppercase tracking-wider mt-0.5">Buổi cùng rảnh</div>
               </div>
             </div>
+            ${(() => {
+              const love = getLoveStats();
+              const chipCls = 'px-2.5 py-1 rounded-full bg-white/20 border border-white/35 text-[11px] font-bold shadow-sm';
+              const fmtDMY = (d) => `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
+              const startMs = Date.UTC(2024, 4, 28);
+              const next100 = love.days % 100 === 0 ? love.days : Math.ceil(love.days / 100) * 100;
+              const d100 = new Date(startMs + next100 * 86400000);
+              const left100 = next100 - love.days;
+              const now = new Date();
+              const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+              const bdays = (Array.isArray(state.annualEvents) ? state.annualEvents : [])
+                .filter(ev => ev.category === 'Sinh nhật' || String(ev.title || '').includes('HPBD'))
+                .map(ev => {
+                  let y = now.getFullYear();
+                  let when = Date.UTC(y, Number(ev.month) - 1, Number(ev.day));
+                  if (when < todayUtc) { y++; when = Date.UTC(y, Number(ev.month) - 1, Number(ev.day)); }
+                  return { title: ev.title, when, left: Math.round((when - todayUtc) / 86400000) };
+                })
+                .sort((a, b) => a.when - b.when)
+                .slice(0, 2);
+              return `<div class="flex flex-wrap justify-center gap-1.5 w-full">
+                <span class="${chipCls}">💕 Mốc ${next100} ngày: ${fmtDMY(d100)}${left100 > 0 ? ` · còn ${left100} ngày` : ' · hôm nay!'}</span>
+                <span class="${chipCls}">💑 Tròn ${love.nextCount} năm: 28/05/${love.nextYear}${love.daysToNext > 0 ? ` · còn ${love.daysToNext} ngày` : ' · hôm nay!'}</span>
+                ${bdays.map(b => `<span class="${chipCls}">🎂 ${esc(b.title)}: ${String(new Date(b.when).getUTCDate()).padStart(2, '0')}/${String(new Date(b.when).getUTCMonth() + 1).padStart(2, '0')}${b.left > 0 ? ` · còn ${b.left} ngày` : ' · hôm nay!'}</span>`).join('')}
+              </div>`;
+            })()}
           </div>
           <!-- MINIMALIST DAILY STREAK PILL (matching user reference style) -->
           ${(() => {
@@ -3356,6 +3493,72 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     </div>
                   </div>
                 ` : ''}
+              </div>
+            </section>
+          `;
+        })()}
+
+        <!-- SPIN WHEEL: CHON KEO DI DAU / AN GI -->
+        ${(() => {
+          const items = buildSpinItems();
+          spinRenderedItems = items;
+          const custom = loadSpinCustom();
+          const storedPick = loadSpinPick();
+          const shownPick = spinCurrent || storedPick;
+          const seg = items.length > 0 ? 360 / items.length : 360;
+          const conic = items.length >= 2
+            ? 'conic-gradient(' + items.map((it, i) => `${SPIN_COLORS[i % SPIN_COLORS.length]} ${(i * seg).toFixed(1)}deg ${((i + 1) * seg).toFixed(1)}deg`).join(', ') + ')'
+            : '#cbd5e1';
+          const labels = items.map((it, i) => {
+            const center = i * seg + seg / 2;
+            return `<span class="absolute left-1/2 top-1/2 pointer-events-none text-center font-extrabold text-white" style="transform: translate(-50%,-50%) rotate(${center.toFixed(1)}deg) translateY(-88px); font-size:10px; line-height:1.15; max-width:78px; text-shadow: 0 1px 3px rgba(0,0,0,0.55);">${esc(it.text.length > 18 ? it.text.slice(0, 17) + '…' : it.text)}</span>`;
+          }).join('');
+          return `
+            <section class="card overflow-hidden">
+              <div class="px-4 py-3 theme-soft border-b theme-border flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-cute font-bold text-base theme-text">🎡 VÒNG QUAY CHỌN KÈO</h3>
+                <span class="text-xs opacity-70">Từ Kèo đang chờ + Điểm chung ăn uống + Tự nhập</span>
+              </div>
+              <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center gap-6">
+                <div class="relative shrink-0" style="width:260px;height:260px;">
+                  <div class="absolute left-1/2 -translate-x-1/2 z-20 text-rose-600 text-[26px] leading-none drop-shadow" style="top:-8px;">▼</div>
+                  <div id="spinWheel" class="w-full h-full rounded-full border-4 border-white shadow-xl relative overflow-hidden" style="background: ${conic};">
+                    ${labels}
+                  </div>
+                  <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-white shadow-lg border-4 border-pink-100 flex items-center justify-center text-2xl z-10 pointer-events-none">🎡</div>
+                </div>
+                <div class="flex-1 w-full min-w-0 space-y-3">
+                  <div class="rounded-2xl border theme-border bg-white p-3.5 text-center shadow-sm">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-60">Kết quả quay</div>
+                    <div id="spinResultText" class="font-cute font-extrabold text-lg sm:text-xl theme-text leading-snug break-words mt-0.5">${shownPick ? esc(shownPick.text) : 'Bấm Quay để chọn kèo đi đâu / ăn gì!'}</div>
+                    <div id="spinResultMeta" class="text-[11px] font-bold text-rose-500 mt-0.5">${shownPick ? esc((storedPick && !spinCurrent ? 'Kèo đã chốt: ' : 'Nguồn: ') + (shownPick.source || '')) : ''}</div>
+                  </div>
+                  <div class="flex flex-wrap justify-center gap-2">
+                    <button type="button" id="spinMainBtn" data-spin-action="start" class="h-10 px-5 rounded-full bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white text-sm font-extrabold flex items-center gap-1.5 shadow-md transition active:scale-95">
+                      <span>🎡</span><span data-spin-label>${shownPick ? 'Quay lại' : 'Quay ngay!'}</span>
+                    </button>
+                    <button type="button" id="spinConfirmBtn" data-spin-action="confirm" class="h-10 px-5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold flex items-center gap-1.5 shadow-md transition active:scale-95 ${shownPick ? '' : 'hidden'}">
+                      <span>✅</span><span>Chốt kèo này!</span>
+                    </button>
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="spinCustomInput" type="text" maxlength="60" placeholder="Tự nhập thêm món/kèo… (VD: trà sữa, đi dạo Hồ Gươm)" class="flex-1 min-w-0 rounded-xl border theme-border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-200" />
+                    <button type="button" data-spin-action="add" class="h-10 px-4 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold shadow-sm transition active:scale-95 shrink-0">+ Thêm</button>
+                  </div>
+                  <div class="rounded-2xl border theme-border bg-white p-3 shadow-sm">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider theme-text opacity-70 mb-1.5">Danh sách đang quay (${items.length})</div>
+                    <div class="max-h-44 overflow-auto space-y-1 pr-1">
+                      ${items.length === 0 ? `<div class="text-xs italic opacity-60 py-2 text-center">Chưa có lựa chọn nào — thêm ở Wishlist, Sở thích ăn uống hoặc tự nhập nhé!</div>` : items.map((it, i) => `
+                        <div class="flex items-center gap-2 text-xs">
+                          <span class="w-3 h-3 rounded-full shrink-0 border border-black/10" style="background:${SPIN_COLORS[i % SPIN_COLORS.length]}"></span>
+                          <span class="font-bold break-words min-w-0">${esc(it.text)}</span>
+                          <span class="ml-auto px-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-extrabold text-slate-600 whitespace-nowrap">${esc(it.source)}</span>
+                          ${it.source === 'Tự nhập' ? `<button type="button" data-spin-del="${it.customIdx}" title="Xóa khỏi vòng quay" class="w-5 h-5 rounded-full bg-rose-50 text-rose-500 text-[11px] font-extrabold flex items-center justify-center shrink-0 hover:bg-rose-100">✕</button>` : ''}
+                        </div>`).join('')}
+                    </div>
+                    ${custom.length ? `<div class="text-[10px] opacity-55 mt-1.5">Mục tự nhập lưu chung cho cả 2 máy qua Firebase.</div>` : ''}
+                  </div>
+                </div>
               </div>
             </section>
           `;
