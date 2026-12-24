@@ -5100,22 +5100,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             let todayHtml = '';
             if (tIdx >= 0) {
               const tDay = DAY_KEYS[tIdx];
-              const freeLabels = [];
               const keoLines = [];
               SESSION_META.forEach(sm => {
-                const free = isSlotFree(getSlotAt('xiquach', mondayIsoOfOffset(0), tDay, sm.key)) && isSlotFree(getSlotAt('mango', mondayIsoOfOffset(0), tDay, sm.key));
-                if (free) freeLabels.push(sm.label);
                 const keoToday = items.filter(it => !it.done && it.scheduledSlot === slotKeyOf(tDay, sm.key));
                 if (keoToday.length) {
                   keoLines.push(`<div class="text-xs text-slate-600"><span class="font-extrabold text-slate-700">${sm.label}:</span> ${keoToday.map(it => `<span class="font-bold ${keoApprovalCount(it) >= 2 ? 'text-pink-600' : 'text-amber-600'}">${keoApprovalCount(it) >= 2 ? '📌' : '⏳'} ${esc(it.title)}</span>`).join(' · ')}</div>`);
                 }
               });
-              const freeLine = freeLabels.length
-                ? `<div class="text-sm text-slate-600">🌵🥭 <span class="font-bold text-emerald-600">Cùng rảnh:</span> ${freeLabels.map(esc).join(' · ')}</div>`
-                : `<div class="text-sm text-slate-500">🌵🥭 Hôm nay chưa có buổi nào cả hai cùng rảnh.</div>`;
               todayHtml = `<div class="px-3 sm:px-4 pt-3"><div class="rounded-3xl border border-pink-100 p-3.5" style="background:linear-gradient(140deg,#fff1f5,#ffffff 60%,#fff7ea);">
                 <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-cute font-extrabold text-base theme-text">📅 Hôm nay: ${DAY_LABELS_VN[tIdx]} ${aw0.days[tIdx].dayNum}</span><span class="text-[10px] font-bold text-pink-400">${esc(aw0.label || '')}</span></div>
-                <div class="space-y-1">${freeLine}${keoLines.join('')}</div>
+                <div class="space-y-1">${keoLines.join('')}</div>
               </div></div>`;
             }
             const filterBar = `<div class="px-3 sm:px-4 pt-3 flex flex-wrap gap-1.5 items-center">
