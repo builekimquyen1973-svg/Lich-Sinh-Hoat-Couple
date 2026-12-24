@@ -4223,7 +4223,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           custom: true,
           items: avail.map(c => ({
             text: `${c.icon || '🎟️'} ${c.name}`,
-            short: c.name.length > 13 ? c.name.slice(0, 12) + '…' : c.name,
+            short: c.name.length > 11 ? c.name.slice(0, 10) + '…' : c.name,
             kind: c.kind === 'penalty' ? 'penalty' : 'reward',
             couponId: c.id
           }))
@@ -4521,10 +4521,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const wheelSvgInner = wheelItems.map((it, i) => {
         const ang = i * seg + seg / 2;
         const rad = ang * Math.PI / 180;
-        const tx = 150 + 102 * Math.sin(rad);
-        const ty = 150 - 102 * Math.cos(rad);
+        const tx = 150 + 92 * Math.sin(rad);
+        const ty = 150 - 92 * Math.cos(rad);
         const rot = (ang > 90 && ang < 270) ? ang - 180 : ang;
-        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i % BOND_WHEEL_COLORS.length]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="800" fill="${BOND_WHEEL_LABEL_COLORS[i % BOND_WHEEL_LABEL_COLORS.length]}">${esc(it.short)}</text>`;
+        return `<path d="${wedgePath(i)}" fill="${BOND_WHEEL_COLORS[i % BOND_WHEEL_COLORS.length]}" stroke="#ffffff" stroke-width="3"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="800" paint-order="stroke" stroke="rgba(0,0,0,0.35)" stroke-width="2.5" fill="${BOND_WHEEL_LABEL_COLORS[i % BOND_WHEEL_LABEL_COLORS.length]}">${esc(it.short)}</text>`;
       }).join('');
       const lossRow = (w) => {
         const n = Number(b.losses[w] || 0);
@@ -4592,7 +4592,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           </div>
           <div class="p-4 flex flex-col items-center gap-3 overflow-x-hidden" style="background:#fff7fa;">
             <div class="relative mx-auto my-4 bond-wheel-frame">
-              <div class="absolute left-1/2 -translate-x-1/2 z-20" style="top:-4px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
+              <div class="absolute left-1/2 -translate-x-1/2 z-20" style="top:-13px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #e11d48;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));"></div>
               <svg id="bondWheel" class="rounded-full shadow-xl" viewBox="0 0 300 300" style="width:100%;height:100%;display:block;border-radius:50%;overflow:hidden;transition:transform 3.8s cubic-bezier(.12,.8,.08,1);transform:rotate(${wheelRotation}deg);transform-origin:50% 50%;">${wheelSvgInner}</svg>
               <button type="button" data-action="bonding-spin" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-16 h-16 rounded-full bg-white shadow-md flex items-center justify-center text-center text-[10px] font-black leading-tight text-pink-600 border-4 border-pink-200 transition active:scale-95" style="width:64px;height:64px;font-size:10px;font-weight:900;">QUAY<br>NGAY</button>
             </div>
