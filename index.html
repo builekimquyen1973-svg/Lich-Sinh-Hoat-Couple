@@ -905,20 +905,24 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       function playTone(freq, startOffset, duration, type, gainScale, endFreq) {
         var ctx = getCtx();
         if (!ctx || isMuted) return;
-        var now = ctx.currentTime + startOffset;
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = type || 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
-        var peak = Math.max(0.001, volume * (gainScale || 1));
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
+        var schedule = function () {
+          var now = ctx.currentTime + startOffset;
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          var peak = Math.max(0.001, volume * (gainScale || 1));
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        };
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume().then(schedule).catch(schedule);
+        else schedule();
       }
 
       var EFFECTS = {
@@ -3931,7 +3935,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="text-[11px] font-bold text-slate-400">Người tạo kèo: ${it.owner === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(it.owner))}${it.scheduledSlot ? ' — 📅 ' + esc(slotLabelOf(it.scheduledSlot)) : ''}</div>
             <div class="flex justify-center gap-3 pt-1">
               <button type="button" id="matchSkipBtn" class="h-12 px-5 rounded-full bg-white border border-slate-200 text-slate-600 text-sm font-extrabold shadow-sm transition active:scale-95">⏭️ Để sau</button>
-              <button type="button" id="matchLikeBtn" class="h-12 px-6 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-extrabold shadow-md transition active:scale-95">❤️ Muốn đi</button>
+              <button type="button" id="matchLikeBtn" class="h-12 px-6 rounded-full text-white text-sm font-extrabold shadow-md transition active:scale-95" style="background:linear-gradient(90deg,#f43f5e,#ec4899);color:#ffffff;">❤️ Muốn đi</button>
             </div>
           </div>`;
         document.getElementById('matchLikeBtn')?.addEventListener('click', () => {
@@ -4042,6 +4046,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       }
       const foodRandomBtn = e.target.closest('[data-food-random]');
       if (foodRandomBtn) { randomFoodPick(); return; }
+      const msAddBtn = e.target.closest('[data-milestone-add]');
+      if (msAddBtn) {
+        const myMs = (typeof getStreakMyWho === 'function') ? getStreakMyWho() : '';
+        if (!myMs) { showToast('Đăng nhập bằng tài khoản Mango hoặc Xí Quách để thêm cột mốc nhé!', '🔒'); return; }
+        openMilestoneModal(myMs);
+        return;
+      }
     });
     document.addEventListener('submit', (e) => {
       if (e.target && e.target.id === 'formCreateKeo') { e.preventDefault(); createKeoFromForm(e.target); }
@@ -4535,7 +4546,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <input type="file" id="couponImageInput" accept="image/*" class="hidden">
               <button type="button" id="couponImageRemove" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-500 transition active:scale-95 ${existing?.image ? '' : 'hidden'}">✕ Xóa ảnh</button>
             </div>
-            <img id="couponImagePreview" src="${esc(existing?.image || '')}" alt="" class="mt-2 w-full h-24 object-cover rounded-xl border border-pink-100 ${existing?.image ? '' : 'hidden'}">
+            <img id="couponImagePreview" src="${esc(existing?.image || '')}" alt="" class="mt-2 ${existing?.image ? '' : 'hidden'}" style="width:100%;height:96px;object-fit:cover;border-radius:12px;border:1px solid #fce7f3;display:block;">
           </div>
           <div class="flex justify-end gap-2 pt-1">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Hủy</button>
@@ -4664,12 +4675,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         }
         return `
           <div id="bondCoupon-${c.id}" class="relative rounded-[24px] border-2 border-dashed ${c.usedBy ? 'border-slate-200 opacity-75' : 'border-pink-300'} ${wheelResult && wheelResult.couponId === c.id ? 'ring-4 ring-pink-300' : ''} shadow-sm overflow-visible" style="background:${c.usedBy ? '#f8fafc' : 'linear-gradient(135deg,#fffaf0 0%,#fff6ec 55%,#fff1f2 100%)'};">
-            <span class="absolute -left-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'bg-slate-50 border-slate-200' : 'bg-[#fff7fa] border-pink-300'}" style="border-width:2px;border-style:dashed;"></span>
-            <span class="absolute -right-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'bg-slate-50 border-slate-200' : 'bg-[#fff7fa] border-pink-300'}" style="border-width:2px;border-style:dashed;"></span>
+            <span class="absolute -left-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'border-slate-200' : 'border-pink-300'}" style="border-width:2px;border-style:dashed;background:${c.usedBy ? '#f8fafc' : '#fff7fa'};"></span>
+            <span class="absolute -right-[11px] top-1/2 -translate-y-1/2 w-[22px] h-[22px] rounded-full z-10 ${c.usedBy ? 'border-slate-200' : 'border-pink-300'}" style="border-width:2px;border-style:dashed;background:${c.usedBy ? '#f8fafc' : '#fff7fa'};"></span>
             ${c.usedBy ? '<span class="absolute right-4 top-3.5 z-10 px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-extrabold tracking-wide" style="transform:rotate(6deg);">ĐÃ DÙNG</span>' : ''}
             <div class="p-4">
               <div class="flex items-start gap-3">
-                <span class="w-12 h-12 shrink-0 rounded-2xl bg-white border border-pink-100 flex items-center justify-center text-[24px] shadow-sm">${esc(c.icon || '🎟️')}</span>
+                <span class="w-12 h-12 shrink-0 rounded-2xl bg-white border border-pink-100 flex items-center justify-center text-[24px] shadow-sm" style="display:flex;align-items:center;justify-content:center;line-height:1;">${esc(c.icon || '🎟️')}</span>
                 <div class="min-w-0 flex-1">
                   <div class="font-extrabold text-[15px] leading-snug text-slate-800 break-words pr-14">${esc(c.name)}</div>
                   <div class="flex flex-wrap items-center gap-1 mt-1.5">
@@ -4680,7 +4691,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 ${mine ? `<span class="shrink-0 flex items-center gap-1"><button type="button" data-action="coupon-edit" data-id="${c.id}" title="Sửa phiếu" class="w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-amber-100 border border-slate-200 text-amber-500 transition active:scale-95 text-[12px]">✏️</button><button type="button" data-action="coupon-delete" data-id="${c.id}" title="Xóa phiếu" class="w-7 h-7 rounded-full flex items-center justify-center bg-white hover:bg-rose-100 border border-slate-200 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></span>` : ''}
               </div>
               ${String(c.desc || '').trim() ? `<div class="mt-2 text-[13px] text-slate-600 break-words whitespace-pre-wrap">${esc(c.desc)}</div>` : ''}
-              ${String(c.image || '').trim() ? `<img src="${esc(c.image)}" alt="" loading="lazy" class="mt-2.5 w-full h-24 object-cover rounded-xl border border-pink-100 shadow-sm">` : ''}
+              ${String(c.image || '').trim() ? `<img src="${esc(c.image)}" alt="" loading="lazy" class="mt-2.5" style="width:100%;height:96px;object-fit:cover;border-radius:12px;border:1px solid #fce7f3;box-shadow:0 1px 3px rgba(0,0,0,.08);display:block;">` : ''}
               ${String(c.cost || '').trim() ? `<div class="mt-1.5 text-[11px] font-bold text-amber-700">Chi phí: ${esc(c.cost)}</div>` : ''}
               <div class="mt-3 pt-3 border-t border-dashed ${c.usedBy ? 'border-slate-200' : 'border-pink-200'} flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[12px] font-extrabold ${c.usedBy ? 'text-slate-400' : (mine || !myWho ? 'text-pink-500' : 'text-pink-600')}">${c.usedBy ? 'Đã được dùng rồi' : (!myWho ? 'Đăng nhập để dùng phiếu' : (mine ? '💌 Bạn tạo • chờ người kia dùng' : 'Sẵn sàng dùng'))}</span>
@@ -4742,17 +4753,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         const ctx = window.__letterAudioCtx || (window.__letterAudioCtx = new AC());
-        if (ctx.state === 'suspended') ctx.resume();
-        [1318.5, 1567.98, 2093.0, 2637.0].forEach((f, i) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.value = f;
-          const t = ctx.currentTime + i * 0.11;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(t); o.stop(t + 0.75);
-        });
+        const schedule = () => {
+          [1318.5, 1567.98, 2093.0, 2637.0].forEach((f, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.frequency.value = f;
+            const t = ctx.currentTime + 0.03 + i * 0.11;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t); o.stop(t + 0.75);
+          });
+        };
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume().then(schedule).catch(schedule);
+        else schedule();
       } catch (e) {}
     }
     function openLetter3D(id) {
@@ -4781,18 +4795,22 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 text-slate-500 font-extrabold transition active:scale-95">✕</button>
           </span>
         </div>
-        <div class="p-5 pt-2 pb-6 bg-gradient-to-b from-white to-rose-50/60">
-          <div id="letter3dScene" class="relative mx-auto" style="perspective:900px;max-width:420px;">
-            <div class="relative" style="height:350px;">
-              <div id="letter3dPaper" class="absolute left-3 right-3 top-0 rounded-[20px] p-4 pt-5 shadow-lg overflow-hidden transition-all duration-700" style="${pap.style};height:275px;opacity:0;transform:translateY(135px) scale(.94);z-index:1;">
-                ${letterStickersHtml(des.stickers)}
-                <div class="relative text-[11px] font-bold text-slate-500 mb-1">Từ ${senderLabel} • ${esc(durLabelOfCapsule(c))}</div>
-                <div class="relative text-slate-700 whitespace-pre-wrap break-words" style="font-family:'Dancing Script',cursive;font-size:23px;line-height:1.45;">${esc(c.text)}</div>
-                <div class="relative mt-3 text-center text-[11px] font-extrabold tracking-wide" style="color:${pap.ring};">${c.tone === 'dong' ? '💪 CỐ LÊN NHÉ 💪' : '💕 YÊU THƯƠNG 💕'}</div>
+        <div class="p-5 pt-3 pb-6" style="background:linear-gradient(180deg,#ffffff,#fff1f2);">
+          <div id="letter3dScene" style="max-width:420px;margin:0 auto;perspective:900px;">
+            <div style="position:relative;padding-top:8px;">
+              <div id="letter3dPaper" style="position:relative;z-index:1;margin:0 12px;height:250px;opacity:0;transform:translateY(150px);transition:all .7s ease;overflow:hidden;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.12);${pap.style}">
+                <div style="position:relative;z-index:2;height:100%;overflow-y:auto;padding:16px;">
+                  ${letterStickersHtml(des.stickers)}
+                  <div class="text-[11px] font-bold text-slate-500 mb-1">Từ ${senderLabel} • ${esc(durLabelOfCapsule(c))}</div>
+                  <div class="text-slate-700 whitespace-pre-wrap break-words" style="font-family:'Dancing Script',cursive;font-size:23px;line-height:1.45;">${esc(c.text)}</div>
+                  <div class="mt-3 text-center text-[11px] font-extrabold tracking-wide" style="color:${pap.ring};">${c.tone === 'dong' ? '💪 CỐ LÊN NHÉ 💪' : '💕 YÊU THƯƠNG 💕'}</div>
+                </div>
               </div>
-              <div class="absolute left-0 right-0 bottom-0 rounded-[24px] shadow-xl overflow-hidden" style="background:linear-gradient(135deg,${env.from},${env.to});height:195px;z-index:2;transform-style:preserve-3d;">
-                <div id="letter3dFlap" class="absolute left-0 right-0 top-0 transition-transform duration-700" style="height:62%;background:rgba(255,255,255,.45);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;backface-visibility:hidden;"></div>
-                <button type="button" id="letter3dSeal" title="Chạm để mở thư" class="absolute left-1/2 z-10 w-14 h-14 rounded-full bg-white shadow-lg border-2 border-pink-200 flex items-center justify-center text-[26px] transition active:scale-95" style="top:56%;transform:translate(-50%,-50%);">${esc(des.seal)}</button>
+              <div id="letter3dEnv" title="Chạm để mở thư" style="position:relative;z-index:2;height:195px;margin-top:-150px;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,${env.from},${env.to});box-shadow:0 18px 40px rgba(0,0,0,.18);cursor:pointer;">
+                <div id="letter3dFlap" style="position:absolute;left:0;right:0;top:0;height:62%;background:rgba(255,255,255,.5);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .7s ease;backface-visibility:hidden;"></div>
+                <div style="position:absolute;left:0;top:0;width:46%;height:100%;background:rgba(0,0,0,.05);clip-path:polygon(0 0,50% 62%,0 100%);pointer-events:none;"></div>
+                <div style="position:absolute;right:0;top:0;width:46%;height:100%;background:rgba(0,0,0,.05);clip-path:polygon(100% 0,50% 62%,100% 100%);pointer-events:none;"></div>
+                <button type="button" id="letter3dSeal" title="Chạm để mở thư" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:9999px;background:#ffffff;border:2px solid #f9a8d4;box-shadow:0 8px 20px rgba(0,0,0,.18);font-size:26px;line-height:1;z-index:10;cursor:pointer;">${esc(des.seal)}</button>
               </div>
             </div>
             <div id="letter3dHint" class="mt-3 text-center text-sm font-extrabold text-pink-600">Chạm con dấu để mở phong bì 3D ✨</div>
@@ -4811,18 +4829,25 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         soundBtn.textContent = letterSoundOn ? '🔊' : '🔇';
         if (letterSoundOn) playLetterOpenSound();
       });
-      const seal = document.querySelector('#letter3dSeal');
-      if (seal) seal.addEventListener('click', () => {
+      let opened3d = false;
+      const doOpenLetter = () => {
+        if (opened3d) return;
+        opened3d = true;
         const flap = document.querySelector('#letter3dFlap');
         const paper = document.querySelector('#letter3dPaper');
         const hint = document.querySelector('#letter3dHint');
+        const sealEl = document.querySelector('#letter3dSeal');
         if (flap) flap.style.transform = 'rotateX(180deg)';
-        if (paper) { paper.style.opacity = '1'; paper.style.transform = 'translateY(0) scale(1)'; paper.style.zIndex = '10'; }
+        if (paper) { paper.style.opacity = '1'; paper.style.transform = 'translateY(-28px)'; paper.style.zIndex = '10'; }
         if (hint) hint.textContent = '💌 Đã mở thư rồi nè!';
-        seal.style.pointerEvents = 'none';
+        if (sealEl) sealEl.style.pointerEvents = 'none';
         playLetterOpenSound();
         setTimeout(() => spawnHearts(document.querySelector('#letter3dScene')), 200);
-      });
+      };
+      const seal = document.querySelector('#letter3dSeal');
+      if (seal) seal.addEventListener('click', doOpenLetter);
+      const envEl = document.querySelector('#letter3dEnv');
+      if (envEl) envEl.addEventListener('click', doOpenLetter);
     }
     function durLabelOfCapsule(c) {
       const d = Number(c && c.days) || 30;
@@ -4857,10 +4882,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         return `
             <div>
               <${isOpen ? `button type="button" data-action="capsule-open" data-id="${c.id}" class="block w-full text-left transition active:scale-[0.99]"` : `button type="button" data-action="capsule-locked" class="block w-full text-left transition active:scale-[0.99]"`}>
-                <span class="relative block rounded-[22px] overflow-hidden shadow-sm" style="background:${envBg};height:118px;${frozen ? 'border:2px solid #7dd3fc;' : ''}">
-                  <span class="absolute left-0 right-0 top-0 block bg-white/30 pointer-events-none" style="height:58%;clip-path:polygon(0 0,100% 0,50% 100%);"></span>
+                <span class="relative block overflow-hidden" style="background:${envBg};height:168px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.10);${frozen ? 'border:2px solid #7dd3fc;' : ''}">
+                  <span class="block pointer-events-none" style="position:absolute;left:0;right:0;top:0;height:58%;background:rgba(255,255,255,.55);clip-path:polygon(0 0,100% 0,50% 100%);"></span>
+                  <span class="block pointer-events-none" style="position:absolute;left:0;top:0;width:46%;height:100%;background:rgba(0,0,0,.05);clip-path:polygon(0 0,50% 62%,0 100%);"></span>
+                  <span class="block pointer-events-none" style="position:absolute;right:0;top:0;width:46%;height:100%;background:rgba(0,0,0,.05);clip-path:polygon(100% 0,50% 62%,100% 100%);"></span>
                   ${frozen ? '<span class="absolute inset-0 block pointer-events-none" style="background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(186,230,253,.30));"></span><span class="absolute right-3 top-3 z-10 px-2 py-0.5 rounded-full bg-sky-400 text-white text-[10px] font-extrabold shadow">❄️ Mới</span>' : ''}
-                  <span class="absolute left-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-md border-2 border-pink-200 flex items-center justify-center text-[20px]" style="top:56%;transform:translate(-50%,-50%);">${isOpen ? esc(des.seal) : '🔒'}</span>
+                  <span style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:9999px;background:#ffffff;border:2px solid #f9a8d4;box-shadow:0 6px 16px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;z-index:10;">${isOpen ? esc(des.seal) : '🔒'}</span>
                 </span>
               </button>
               <div class="flex items-center justify-between gap-2 mt-1.5 px-0.5">
@@ -5039,7 +5066,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="p-3 bg-rose-50/70 border-b border-rose-100">
             <div class="grid grid-cols-2 gap-1.5 rounded-full bg-white p-1.5 shadow-sm border border-pink-100 max-w-xl mx-auto">
               ${subBtn('coupons', '🎟️ Phiếu')}
-              ${subBtn('capsule', '💌 Hộp thư' + (unreadCapsules > 0 ? ` <span id="capsuleUnreadBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold align-middle ${bondingSub === 'capsule' ? 'bg-white text-rose-600' : 'bg-rose-500 text-white'}">${unreadCapsules}</span>` : ''))}
+              ${subBtn('capsule', '💌 Hộp thư' + (unreadCapsules > 0 ? ` <span id="capsuleUnreadBadge" class="inline-flex items-center justify-center h-[18px] px-1 rounded-full text-[9px] font-extrabold align-middle" style="min-width:18px;" ${bondingSub === 'capsule' ? 'bg-white text-rose-600' : 'bg-rose-500 text-white'}">${unreadCapsules}</span>` : ''))}
             </div>
           </div>
         </section>
@@ -5501,7 +5528,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const rowHtml = (m) => {
             const isPast = String(m.date) < todayIso;
             return `<div class="flex items-center gap-3 p-3 rounded-2xl border ${m.date === todayIso ? 'border-amber-300 bg-amber-50 ring-1 ring-amber-200' : 'border-pink-100 bg-white'} shadow-sm">
-              <div class="w-11 h-11 shrink-0 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-[22px]">${esc(iconOf(m))}</div>
+              <div class="w-11 h-11 shrink-0 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-[22px]" style="display:flex;align-items:center;justify-content:center;line-height:1;">${esc(iconOf(m))}</div>
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-extrabold leading-snug break-words">${esc(m.title)}</div>
                 <div class="text-[11px] font-bold text-slate-400">${m.ownerKey === 'xiquach' ? '🌵' : '🥭'} ${esc(getNick(m.ownerKey))} — ${esc(fmtDateVN(m.date))}</div>
@@ -5776,7 +5803,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     <div id="spinResultMeta" class="text-[11px] font-bold text-rose-500 mt-0.5">${shownPick ? esc((storedPick && !spinCurrent ? 'Kèo đã chốt: ' : 'Nguồn: ') + (shownPick.source || '')) : ''}</div>
                   </div>
                   <div class="flex flex-wrap justify-center gap-2">
-                    <button type="button" id="spinConfirmBtn" data-spin-action="confirm" class="h-11 px-7 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold flex items-center gap-1.5 shadow-md transition active:scale-95 ${shownPick ? '' : 'hidden'}">
+                    <button type="button" id="spinConfirmBtn" data-spin-action="confirm" class="h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-md transition active:scale-95" style="padding-left:28px;padding-right:28px;background:#10b981;color:#ffffff;white-space:nowrap;" ${shownPick ? '' : 'hidden'}">
                       <span>✅</span><span>Chốt kèo này!</span>
                     </button>
                     ${shownPick ? '' : `<div class="w-full text-center text-[11px] opacity-55">Bấm vào tâm vòng quay 🎡 để bắt đầu</div>`}
@@ -14991,5 +15018,5 @@ WebPRiffParser dominikhlbg@gmail.com
     });
   }
 </script>
-<script>window.__CF$cv$params={r:'a6f2f1228f99b42d',t:'MTc5ODE1MDI4Nw==',u:'01a2aa1bf4ea71f99c6bc373d993af46',ut:'CsIsh2gK_6__wFOi2w5YS5m1MfOnI_K-e9Oz3eApH-eNvmCvzabbg0kIuHBtiUtpftQ0Ep9TT3hsIcq22pkH062F2B6dNrBECTMu979sNIHL_ThDlkGWxWt65reVa_bRSc9bN3gjLVYHdbPKEE6z4E6MnOy8oS0418kAMKmuwe6h1BQ48FxIl6SNxoHGBb6KKw',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a6f2f1228f99b42d',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a6f32a7bc8f15df3',t:'MTc5ODE1MjYzNg==',u:'01a2aa3fcc6474459bb1f39775317f0b',ut:'CuNnyDb_9_G0QivmFX9i5kgYPjMsVjsq3d1ED1iMqNOO2WEiCPTvLjzB5YV2ztlsePDxK7Fn0nrGT0jdvTXGB2IHzJATp-35FTo967wgxXgKM3nWO-Ryz-9k0IDbILIXb4Ysm_Wn1k1s0UP1CL1oBkt0sIsHXyRoO0szcn50ceNnKHVQkGJgXq66FUhzUG10yA',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a6f32a7bc8f15df3',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
