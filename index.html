@@ -3365,7 +3365,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const gid = 'sfg_' + n + (forceGray ? '_g' : '');
       const cls = forceGray ? '' : ('lit' + (big ? ' streak-flame-big' : '') + (n >= 500 ? ' streak-flame-1000' : ''));
       const sz = big ? 'w-[62px] h-[62px]' : 'w-7 h-7';
-      return `<svg class="${sz} shrink-0 ${cls}" viewBox="0 0 32 32" fill="none" style="${(big ? 'width:34px;height:34px;' : '')}${forceGray ? 'filter: grayscale(0.8) opacity(0.45);' : (m.glow !== 'none' ? `filter: drop-shadow(${m.glow});` : '')}" aria-hidden="true">
+      return `<svg class="${sz} shrink-0 ${cls}" viewBox="0 0 32 32" fill="none" style="${(big ? 'width:48px;height:48px;' : '')}${forceGray ? 'filter: grayscale(0.8) opacity(0.45);' : (m.glow !== 'none' ? `filter: drop-shadow(${m.glow});` : '')}" aria-hidden="true">
         <defs>
           <linearGradient id="${gid}" x1="6" y1="30" x2="26" y2="4" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="${m.c1}" />
@@ -4994,10 +4994,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 label = `${isXq ? '🌵' : '🥭'} ${esc(getNick(who))} Ready!`;
                 title = `${esc(getNick(who))} bấm Ready hôm nay`;
               }
-              return `<button type="button" data-streak-ready="${who}" ${(locked || checked) ? 'disabled' : ''} title="${title}" style="min-height:44px;${(isXq && !checked && !locked) ? 'background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;' : ''}" class="min-w-0 px-2 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center justify-center text-center leading-tight transition active:scale-95 whitespace-nowrap ${cls}"><span class="leading-tight">${label}</span></button>`;
+              return `<button type="button" data-streak-ready="${who}" ${(locked || checked) ? 'disabled' : ''} title="${title}" style="min-height:44px;${(isXq && !checked && !locked) ? 'background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%);color:#ffffff;' : ((!isXq && !checked && !locked) ? 'background:#fff7cf;border-color:#eec25a;color:#8a5a00;' : '')}" class="min-w-0 px-2 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center justify-center text-center leading-tight transition active:scale-95 whitespace-nowrap ${cls}"><span class="leading-tight">${label}</span></button>`;
             };
             const statusText = litToday
-              ? '✨ Hôm nay đã thắp sáng chuỗi!'
+              ? 'Hôm nay chuỗi đã thắp – rực rỡ cùng nhau!'
               : (isBroken
                 ? `Chuỗi đã đứt${canRestore ? ` — bấm Khôi phục để lấy lại ${prevCount} ngày (hạn ${fmtDateVN(deadlineIso)})` : (restoreExpired ? ' — đã quá hạn khôi phục' : '')}`
                 : (bothReady ? 'Đủ 2 người Ready rồi!' : ((xqChecked || mgChecked) ? 'Còn thiếu 1 người Ready nữa thôi!' : 'Hôm nay chưa ai Ready — chuỗi đang xám')));
@@ -5008,23 +5008,28 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               ? 'background:linear-gradient(90deg,#d1fae5,#ecfdf5); color:#047857; border:1px solid #a7f3d0;'
               : 'background:linear-gradient(90deg,#fff1f2,#fff7ed); color:#e11d48; border:1px solid #ffe4e6;';
             const captionText = litToday
-              ? `🔥 Kỷ lục cao nhất: ${streakData.best || 0} ngày${cur > 0 ? ` — ${getStreakNextTierText(cur)}` : ''}`
+              ? `${bothReady ? 'Hôm nay chuỗi đã thắp – Mango & Xí Quách đều Ready' : 'Hôm nay chuỗi đã thắp – rực rỡ cùng nhau!'}${cur > 0 ? `<br>${getStreakNextTierText(cur)}` : ''}`
               : (isBroken
                 ? `Chuỗi cũ ${prevCount} ngày đang chờ khôi phục${canRestore ? ` — hạn đến ${fmtDateVN(deadlineIso)}` : ''}`
                 : `${(xqChecked || mgChecked) ? 'Mới có 1 người Ready hôm nay' : 'Hôm nay chưa ai Ready'}${myWho ? ` — Bạn đang Ready với tư cách ${esc(getNick(myWho))}` : ''}${cur > 0 ? ` — ${esc(getStreakNextTierText(cur))}` : ''}`);
             return `
               <div class="px-3 sm:px-4 py-3.5 border-b border-pink-100" style="background:#fff7fa;">
                 <div class="rounded-[28px] p-4 w-full mx-auto" style="background:linear-gradient(140deg,#fff1f5 0%,#ffffff 55%,#fff7ea 100%); border:1px solid #ffe0ec; box-shadow:0 12px 34px rgba(244,114,182,0.13); max-width:560px;">
-                  <div class="flex gap-3 items-center">
-                    <div class="rounded-2xl flex flex-col items-center justify-center shrink-0 py-1" style="width:64px; min-height:64px; background:linear-gradient(165deg,#3d1828 0%,#1d0a14 100%); border:1px solid #ffd3e6; border-radius:18px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 20px rgba(80,20,60,0.20);">
-                      <div class="font-extrabold text-center" style="font-size:8.5px;line-height:1.15;color:#f9a8d4;padding:0 3px;margin-bottom:1px;text-wrap:balance;">${esc(st.name)}</div>
+                  <div class="flex gap-3.5 items-center">
+                    <div class="flex flex-col items-center justify-center shrink-0 py-2" style="width:78px; min-height:90px; background:linear-gradient(165deg,#3d1828 0%,#1d0a14 100%); border:1px solid #ffd3e6; border-radius:22px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), ${litToday ? '0 0 0 2px rgba(255,180,80,0.35), 0 10px 28px rgba(255,140,60,0.45)' : '0 8px 20px rgba(80,20,60,0.20)'};">
                       ${renderStreakFlameSvg(cur, !litToday, true)}
-                      <div class="font-cute font-extrabold text-[19px] leading-none text-white mt-0.5" style="text-shadow: 0 2px 10px rgba(255,120,80,0.5);">${cur}</div>
-                      <div class="text-[8px] font-bold mt-0.5 whitespace-nowrap" style="color:rgba(255,255,255,0.55);">${esc(st.code)}</div>
+                      <div class="font-cute font-extrabold text-[22px] leading-none text-white mt-1" style="text-shadow: 0 2px 10px rgba(255,120,80,0.5);">${cur}</div>
                     </div>
-                    <div class="flex-1 min-w-0 space-y-1.5">
-                      <div class="rounded-2xl px-3 py-2 text-center text-[12px] font-extrabold leading-snug" style="${statusStyle}">${esc(statusText)}</div>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-[17px] sm:text-[20px] font-extrabold leading-snug" style="color:${litToday ? '#047857' : (isBroken ? '#e11d48' : '#be185d')}; text-wrap:balance;">${esc(statusText)}</div>
+                      <div class="mt-2"><span class="inline-block px-3 py-1 rounded-full bg-white/85 border border-pink-100 text-[12px] font-bold text-slate-700 shadow-sm">Tên chuỗi: ${esc(st.code)} ${esc(st.name)}</span></div>
                     </div>
+                  </div>
+                  <div class="mt-3 flex items-center gap-2.5 rounded-full bg-white/70 border border-pink-100 px-3 py-2 shadow-sm">
+                    <div class="flex-1 h-2.5 rounded-full overflow-hidden" style="background:#ffe8f0;">
+                      <div class="h-full rounded-full transition-all duration-700" style="width:${cur > 0 ? Math.max(3, progPct) : 0}%; background:linear-gradient(90deg, ${st.c1}, ${st.c2}, ${st.c3});"></div>
+                    </div>
+                    <span class="text-[11px] font-extrabold whitespace-nowrap px-2 py-0.5 rounded-full" style="background:#fff1f5; color:#db2777;">${cur}/${progNext} ngày</span>
                   </div>
                   <div class="grid grid-cols-2 gap-2 w-full mt-3">
                     ${readyBtn('xiquach', xqChecked, canPressXiq, STREAK_ACCOUNT_BY_WHO.xiquach)}
@@ -5034,13 +5039,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     <button type="button" data-streak-restore="1" title="Còn ${streakData.restoresLeft}/${streakData.restoreMax || 5} lượt khôi phục tháng này" style="min-height:44px" class="min-w-0 px-2 rounded-full text-xs font-bold flex items-center justify-center text-center gap-1 leading-tight transition active:scale-95 whitespace-nowrap border ${restoreCls}"><span>🛟</span><span class="leading-tight">Khôi phục (${streakData.restoreUsed || 0}/${streakData.restoreMax || 5})</span></button>
                     <button type="button" data-streak-collection-toggle="1" title="Xem bộ sưu tập màu lửa" style="min-height:44px" class="min-w-0 px-2 rounded-full text-xs font-bold flex items-center justify-center text-center gap-1 leading-tight transition active:scale-95 whitespace-nowrap bg-pink-50 border border-pink-200 text-pink-600 hover:bg-pink-100 shadow-sm"><span>🔒</span><span class="leading-tight">Kho 1000 kiểu</span><span class="text-[9px] leading-none">${streakCollectionOpen ? '🔺' : '🔻'}</span></button>
                   </div>
-                  <div class="mt-3 flex items-center gap-2.5">
-                    <div class="flex-1 h-2 rounded-full overflow-hidden" style="background:#ffe8f0;">
-                      <div class="h-full rounded-full transition-all duration-700" style="width:${cur > 0 ? Math.max(3, progPct) : 0}%; background:linear-gradient(90deg, ${st.c1}, ${st.c2}, ${st.c3});"></div>
-                    </div>
-                    <span class="text-[11px] font-extrabold whitespace-nowrap px-2 py-0.5 rounded-full" style="background:#fff1f5; color:#db2777;">${cur}/${progNext} ngày</span>
-                  </div>
-                  <div class="text-center text-[11px] text-slate-400 leading-snug mt-2 px-1" style="text-wrap:balance;">${esc(captionText)}</div>
+                  <div class="text-center text-[12px] text-slate-500 leading-snug mt-2.5 px-1" style="text-wrap:balance;">${captionText}</div>
                 </div>
               </div>
             `;
