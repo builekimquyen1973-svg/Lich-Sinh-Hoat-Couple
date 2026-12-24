@@ -2839,6 +2839,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                                 </div>
                               ` : ''}
                             </div>
+                            ${(g.key === 'favoriteFoods' || g.key === 'favoriteDrinks') ? `<button type="button" data-food-craving="${g.key}:${encodeURIComponent(item.name)}" title="${item.craving ? 'Đang thèm 🔥 — bấm để bỏ đánh dấu' : 'Đánh dấu đang thèm 🔥'}" class="w-8 h-8 shrink-0 rounded-full hover:bg-rose-50 flex items-center justify-center text-[15px] leading-none transition self-start ${item.craving ? '' : 'opacity-35 grayscale'}">🔥</button>` : ''}
                             <button type="button" data-food-del="${userKey}" data-food-key="${g.key}" data-food-id="${item.id}" title="Xóa"
                               class="w-6 h-6 rounded-full hover:bg-rose-100 text-rose-500 font-extrabold flex items-center justify-center leading-none shrink-0 transition self-start">×</button>
                           </div>
@@ -4300,7 +4301,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const favChip = (it) => `
             <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border shadow-sm text-xs font-bold ${it.kind === 'favoriteFoods' ? 'bg-white border-rose-200 text-rose-900' : 'bg-white border-amber-200 text-amber-900'}">
               <span class="break-words">${esc(it.name)}</span>
-              <button type="button" data-food-craving="${it.kind}:${encodeURIComponent(it.name)}" title="${it.craving ? 'Đang thèm 🔥 — bấm để bỏ đánh dấu' : 'Đánh dấu đang thèm 🔥'}" class="text-[13px] leading-none ${it.craving ? '' : 'opacity-35 grayscale'}">🔥</button>
+              ${it.craving ? '<span title="Đang thèm" class="text-[13px] leading-none">🔥</span>' : ''}
               <button type="button" data-food-keo="${it.kind}:${encodeURIComponent(it.name)}" title="Đẩy sang tab Kèo hẹn" class="px-1.5 py-0.5 rounded-full bg-pink-500 text-white text-[9px] font-extrabold shrink-0">+ Kèo</button>
             </span>`;
           const plainChip = (name, cls) => `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border shadow-sm text-xs font-bold ${cls}"><span class="break-words">${esc(name)}</span></span>`;
@@ -4378,8 +4379,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     </div>
                   </div>
                 ` : ''}
-                ${myHtml}
-                <div class="text-center text-[10px] text-slate-400">Bấm 🔥 để đánh dấu đang thèm (món đang thèm nổi lên đầu), bấm + Kèo để đẩy món sang tab 🎯 Kèo hẹn</div>
+                <div class="text-center text-[10px] text-slate-400">Món đang thèm 🔥 luôn nổi lên đầu — đánh dấu thèm và quản lý món riêng trong trang cá nhân của bạn. Bấm + Kèo để đẩy món sang tab 🎯 Kèo hẹn</div>
               </div>
             </section>`;
         })()}
@@ -7074,6 +7074,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const slot = u.timetable[dayKey][sessionKey];
       const sm = SESSION_META.find(s => s.key === sessionKey);
       const dayIdx = DAY_KEYS.indexOf(dayKey);
+      const prevSlot = (u.slotBackup && u.slotBackup[dayKey + '_' + sessionKey] && (u.slotBackup[dayKey + '_' + sessionKey].status || u.slotBackup[dayKey + '_' + sessionKey].note)) ? u.slotBackup[dayKey + '_' + sessionKey] : null;
+      const hasPrevSlot = !!prevSlot;
+      const repeatBtnStyle = userKey === 'mango'
+        ? 'background:#fffbeb;color:#92400e;border:1.5px solid #fde68a;'
+        : 'background:#fdf4ff;color:#a21caf;border:1.5px solid #f5d0fe;';
       openModal(`
         <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
           <span>${u.emoji} ${DAY_LABELS_VN[dayIdx]} — ${sm.label} ${sm.time}</span>
@@ -7081,9 +7086,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         </div>
         <form id="formSlot" class="p-5 space-y-3.5 text-sm">
           <div>
-            <div class="flex items-center justify-between mb-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
               <label class="block text-xs font-bold">Hoạt động / Trạng thái</label>
-              <button type="button" id="btnAddStatusFromSlot" class="text-[11px] font-bold theme-text hover:underline">+ Thêm trạng thái mới</button>
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <button type="button" id="btnRepeatLastWeek" ${hasPrevSlot ? '' : 'disabled'} title="${hasPrevSlot ? 'Điền lại lịch của ô này ở lần sửa trước' : 'Tuần trước ô này chưa có lịch!'}" style="${repeatBtnStyle}${hasPrevSlot ? '' : 'opacity:.45;cursor:not-allowed;'}" class="text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition active:scale-95">🔁 Lặp lại tuần trước</button>
+                <button type="button" id="btnAddStatusFromSlot" class="text-[11px] font-bold theme-text hover:underline">+ Thêm trạng thái mới</button>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
               ${getAllStatusOptions().map(opt => `
@@ -7112,7 +7120,21 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (addStatusBtn) {
         addStatusBtn.addEventListener('click', () => openManageStatusesModal(() => openSlotModal(userKey, dayKey, sessionKey)));
       }
+      const repeatBtn = document.getElementById('btnRepeatLastWeek');
+      if (repeatBtn && prevSlot) {
+        repeatBtn.addEventListener('click', () => {
+          document.querySelectorAll('#formSlot input[name="status"]').forEach(r => { r.checked = r.value === (prevSlot.status || ''); });
+          const ta = document.querySelector('#formSlot textarea[name="note"]');
+          if (ta) ta.value = prevSlot.note || '';
+          showToast('🔁 Đã điền theo lịch tuần trước — kiểm tra lại rồi bấm Lưu nhé!', '🔁');
+        });
+      }
       document.getElementById('btnClearSlot').addEventListener('click', () => {
+        try {
+          if (!u.slotBackup || typeof u.slotBackup !== 'object') u.slotBackup = {};
+          const oldSlotC = u.timetable[dayKey][sessionKey];
+          if (oldSlotC && (oldSlotC.status || oldSlotC.note)) u.slotBackup[dayKey + '_' + sessionKey] = { status: oldSlotC.status || '', note: oldSlotC.note || '' };
+        } catch (e) {}
         u.timetable[dayKey][sessionKey] = { status: '', note: '' };
         try { resetKeoApprovalsForSlot(userKey, dayKey, sessionKey); } catch (e) {}
         saveState(); closeModal(); render(); showToast('Đã xóa ô lịch tuần', '🗑️');
@@ -7120,6 +7142,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       document.getElementById('formSlot').addEventListener(saveEditEvent, (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
+        try {
+          if (!u.slotBackup || typeof u.slotBackup !== 'object') u.slotBackup = {};
+          const oldSlot = u.timetable[dayKey][sessionKey];
+          if (oldSlot && (oldSlot.status || oldSlot.note)) u.slotBackup[dayKey + '_' + sessionKey] = { status: oldSlot.status || '', note: oldSlot.note || '' };
+        } catch (e) {}
         u.timetable[dayKey][sessionKey] = {
           status: fd.get('status') || '',
           note: (fd.get('note') || '').trim()
