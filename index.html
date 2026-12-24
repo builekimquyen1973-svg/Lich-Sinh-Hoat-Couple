@@ -1551,6 +1551,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     ];
     let piggyFilter = { xiquach: 'ALL', mango: 'ALL' };
     let goalFilter = { xiquach: 'ALL', mango: 'ALL' };
+    let todoFilter = { xiquach: 'ALL', mango: 'ALL' };
 
     const GOLD_TYPES = [
       '💍 Nhẫn trơn 9999',
@@ -1950,6 +1951,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const cells = getMonthMatrix(y, m0);
 
       const doneTodos = u.todos.filter(t => t.done).length;
+      const todoTotal = u.todos.length;
+      const todoPct = todoTotal > 0 ? Math.round((doneTodos / todoTotal) * 100) : 0;
+      const todoActiveFilter = todoFilter[userKey] || 'ALL';
+      const todoShown = u.todos.filter(t => todoActiveFilter === 'DONE' ? todoIsDone(t) : (todoActiveFilter === 'PENDING' ? !todoIsDone(t) : true));
       const doneWants = u.wants.filter(w => w.done).length;
       const doneGoals = u.goals.filter(g => g.achieved).length;
       const goalTotal = u.goals.length;
@@ -2382,65 +2387,74 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         ${showSec('todo') ? `
         <!-- SECTION 3A: CHECK - LIST (TO-DO LIST) -->
         <section class="card overflow-hidden flex flex-col">
-          <div>
-            <div class="px-4 py-3 theme-soft border-b theme-border flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="font-cute font-bold text-base theme-text inline-flex items-center gap-1.5"><span class="inline-flex items-center justify-center w-[18px] h-[18px] rounded-md bg-gradient-to-br from-emerald-400 to-teal-500 shadow-sm ring-1 ring-white/40 align-middle shrink-0"><svg viewBox="0 0 16 16" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span><span>TO DO LIST</span></span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border theme-border">${doneTodos}/${u.todos.length} xong</span>
+          <div class="px-4 py-3.5 border-b theme-border" style="background:${goalGrad};color:${userKey === 'mango' ? '#451a03' : '#ffffff'};">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-cute font-bold text-base sm:text-lg" style="text-shadow:0 1px 2px rgba(0,0,0,.18);">✅ TO DO LIST</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white/85 text-slate-700">${doneTodos}/${todoTotal} xong</span>
               </div>
-              <button data-action="add-todo" data-user="${userKey}" class="px-2.5 py-1.5 rounded-xl theme-head text-xs font-semibold flex items-center gap-1 hover:opacity-90 transition">
+              <button data-action="add-todo" data-user="${userKey}" class="px-3 py-1.5 rounded-xl bg-white text-slate-800 hover:bg-white/90 text-xs font-extrabold flex items-center gap-1 shadow-sm transition shrink-0">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Thêm task</span>
               </button>
             </div>
-            <div class="overflow-x-auto scroll-x flex-1">
-              <table class="w-full min-w-[520px] text-xs sm:text-sm">
-                <thead class="theme-soft/60 text-[11px] uppercase tracking-wider font-bold border-b theme-border">
-                  <tr>
-                    <th class="py-2 px-3 text-left">START</th>
-                    <th class="py-2 px-2 text-center">Deadline</th>
-                    <th class="py-2 px-2 text-center w-10">✓</th>
-                    <th class="py-2 px-2 text-left">TASKS</th>
-                    <th class="py-2 px-2 text-center">TRẠNG THÁI</th>
-                    <th class="py-2 px-2 w-14"></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-black/5">
-                  ${u.todos.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-xs opacity-55">Chưa có task nào. Bấm "Thêm task" để bắt đầu nhé!</td></tr>
-                  ` : u.todos.map(t => {
-                    const statusBadge = t.status === 'Đã hoàn thành'
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : t.status === 'Trì hoãn'
-                        ? 'bg-rose-100 text-rose-700'
-                        : t.status === 'Đang làm'
-                          ? 'bg-sky-100 text-sky-700'
-                          : 'bg-slate-100 text-slate-600';
-                    return `
-                      <tr class="${t.done ? 'bg-emerald-50/30' : 'hover:bg-black/[0.02]'}">
-                        <td class="py-2.5 px-3 text-xs whitespace-nowrap opacity-80">${t.start ? fmtDateVN(t.start) : '—'}</td>
-                        <td class="py-2.5 px-2 text-center text-[11px] font-semibold whitespace-nowrap ${t.done ? 'text-emerald-600' : 'opacity-80'}">${esc(t.done ? 'COMPLETED' : (t.deadlineText || 'Chưa xong'))}</td>
-                        <td class="py-2.5 px-2 text-center">
-                          <input type="checkbox" ${t.done ? 'checked' : ''} data-action="toggle-todo" data-user="${userKey}" data-id="${t.id}"
-                            class="w-4 h-4 rounded accent-fuchsia-600 cursor-pointer" />
-                        </td>
-                        <td class="py-2.5 px-2 font-medium ${t.done ? 'line-through opacity-55' : ''}">
-                          <span class="mr-1">${esc(t.priority || '🟡')}</span>${esc(t.text)}
-                        </td>
-                        <td class="py-2.5 px-2 text-center whitespace-nowrap">
-                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadge}">${esc(t.status)}</span>
-                        </td>
-                        <td class="py-2.5 px-2 text-right whitespace-nowrap">
-                          <button data-action="edit-todo" data-user="${userKey}" data-id="${t.id}" class="p-1 rounded hover:bg-black/5 opacity-60 hover:opacity-100"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                          <button data-action="delete-todo" data-user="${userKey}" data-id="${t.id}" class="p-1 rounded hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
+            <div class="flex items-center gap-2 mt-2.5">
+              <div class="flex-1 h-2.5 rounded-full bg-black/15 overflow-hidden">
+                <div class="h-full rounded-full bg-white transition-all duration-500" style="width:${todoPct}%;"></div>
+              </div>
+              <span class="text-[11px] font-extrabold tabular-nums whitespace-nowrap" style="text-shadow:0 1px 2px rgba(0,0,0,.18);">${todoPct}%</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-2.5">
+              ${[['ALL', 'Tất cả'], ['PENDING', 'Chưa làm'], ['DONE', 'Đã xong']].map(f => `
+                <button type="button" data-action="todo-filter" data-user="${userKey}" data-filter="${f[0]}"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${todoActiveFilter === f[0] ? 'bg-white text-slate-800 shadow-sm' : 'bg-black/10 hover:bg-black/20'}">${f[1]}</button>
+              `).join('')}
             </div>
           </div>
-
+          <div class="p-3 sm:p-4 space-y-2.5 flex-1 overflow-x-hidden" style="background:${goalSoftBg};">
+            ${todoTotal === 0 ? `
+              <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-black/10 rounded-2xl bg-white/60">Chưa có task nào. Bấm "Thêm task" để bắt đầu nhé!</div>
+            ` : todoShown.length === 0 ? `
+              <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-black/10 rounded-2xl bg-white/60">${todoActiveFilter === 'DONE' ? 'Chưa có task nào đã xong — bắt đầu một task thôi! 💪' : 'Tất cả task đều đã xong hết rồi! 🎉'}</div>
+            ` : todoShown.map(t => {
+              const effStatus = todoEffStatus(t);
+              const isDone = effStatus === 'Đã hoàn thành';
+              const statusPill = isDone
+                ? { label: '✓ Đã xong', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+                : effStatus === 'Đang làm'
+                  ? { label: 'Đang làm', cls: 'bg-sky-100 text-sky-700 border-sky-200' }
+                  : effStatus === 'Trì hoãn'
+                    ? { label: 'Trì hoãn', cls: 'bg-rose-100 text-rose-700 border-rose-200' }
+                    : { label: 'Chưa làm', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+              const dlRaw = String(t.deadlineText || '').trim();
+              let dlShort = '';
+              const dlM1 = dlRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+              const dlM2 = dlRaw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+              if (dlM1) dlShort = `${dlM1[3]}/${dlM1[2]}/${dlM1[1]}`;
+              else if (dlM2) dlShort = dlM2[3] ? `${String(dlM2[1]).padStart(2, '0')}/${String(dlM2[2]).padStart(2, '0')}/${dlM2[3]}` : `${String(dlM2[1]).padStart(2, '0')}/${String(dlM2[2]).padStart(2, '0')}`;
+              const startTxt = t.start ? fmtDateVN(t.start) : '';
+              const datePill = (startTxt && dlShort) ? `📅 ${startTxt} → ${dlShort}` : (startTxt ? `📅 ${startTxt}` : (dlShort ? `📅 Hạn ${dlShort}` : ''));
+              const notePill = (!isDone && dlRaw && !dlShort && dlRaw !== 'COMPLETED' && dlRaw !== 'Chưa hoàn thành')
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">⏳ ${esc(dlRaw)}</span>` : '';
+              return `
+              <div class="flex items-start gap-3 bg-white rounded-2xl border border-black/5 shadow-sm p-3" style="border-left:4px solid ${isDone ? '#10b981' : goalAccent};">
+                <input type="checkbox" ${isDone ? 'checked' : ''} data-action="toggle-todo" data-user="${userKey}" data-id="${t.id}" aria-label="Đánh dấu hoàn thành task"
+                  class="w-6 h-6 shrink-0 mt-0.5 rounded-md accent-emerald-600 cursor-pointer" />
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-sm sm:text-[15px] leading-snug break-words ${isDone ? 'line-through opacity-60' : 'text-slate-800'}"><span class="mr-1">${esc(t.priority || '🟡')}</span>${esc(t.text)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    ${datePill ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold" style="background:${goalGrad};">${esc(datePill)}</span>` : ''}
+                    ${notePill}
+                    <button type="button" data-action="todo-status-cycle" data-user="${userKey}" data-id="${t.id}" title="Bấm để đổi trạng thái: Chưa làm → Đang làm → ✓ Đã xong"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold transition active:scale-95 cursor-pointer ${statusPill.cls}">${statusPill.label}</button>
+                  </div>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                  <button type="button" data-action="edit-todo" data-user="${userKey}" data-id="${t.id}" title="Sửa task" class="w-8 h-8 rounded-full flex items-center justify-center bg-slate-50 hover:bg-rose-50 text-slate-500 hover:text-rose-500 transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button type="button" data-action="delete-todo" data-user="${userKey}" data-id="${t.id}" title="Xóa task" class="w-8 h-8 rounded-full flex items-center justify-center bg-slate-50 hover:bg-rose-100 text-rose-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
         </section>
 
         ` : ''}
@@ -7594,6 +7608,71 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
     }
 
+    function todoIsDone(t) {
+      return !!(t && (t.done || t.status === 'Đã hoàn thành'));
+    }
+    function todoEffStatus(t) {
+      if (todoIsDone(t)) return 'Đã hoàn thành';
+      if (t && t.status === 'Đang làm') return 'Đang làm';
+      if (t && t.status === 'Trì hoãn') return 'Trì hoãn';
+      return 'Chưa làm';
+    }
+    function spawnTodoConfettiBurst(userKey, anchor) {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const palette = userKey === 'mango' ? ['#fbbf24', '#ea580c', '#f59e0b', '#fde68a', '#fb923c', '#fff7ea'] : ['#c084fc', '#ec4899', '#a855f7', '#f9a8d4', '#f472b6', '#fdf4ff'];
+        let layer = document.getElementById('todoConfettiLayer');
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.id = 'todoConfettiLayer';
+          layer.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:90;';
+          document.body.appendChild(layer);
+        }
+        let rect = null;
+        try { rect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null; } catch (e) {}
+        const cx = rect ? rect.left + (rect.width || 0) / 2 : window.innerWidth / 2;
+        const cy = rect ? rect.top + (rect.height || 0) / 2 : window.innerHeight / 2;
+        for (let i = 0; i < 24; i++) {
+          const el = document.createElement('span');
+          const sz = 5 + Math.random() * 6;
+          el.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:${sz}px;height:${sz * (0.5 + Math.random() * 0.9)}px;border-radius:2px;background:${palette[i % palette.length]};`;
+          layer.appendChild(el);
+          const dx = Math.round((Math.random() - 0.5) * 220);
+          const dy = Math.round(60 + Math.random() * 130);
+          const rot = Math.round((Math.random() - 0.5) * 540);
+          const dur = 1400 + Math.random() * 600;
+          const anim = el.animate([
+            { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot}deg)`, opacity: 0.9 }
+          ], { duration: dur, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+          if (anim && anim.finished && anim.finished.then) anim.finished.then(() => el.remove()).catch(() => el.remove());
+          else setTimeout(() => el.remove(), dur + 150);
+        }
+        if (layer._todoCleanupTimer) clearTimeout(layer._todoCleanupTimer);
+        layer._todoCleanupTimer = setTimeout(() => { try { layer.remove(); } catch (e) {} }, 2150);
+      } catch (e) {}
+    }
+    function celebrateTodoDone(userKey, t) {
+      playSfx('taskDone');
+      try {
+        let cb = null;
+        document.querySelectorAll('[data-action="toggle-todo"]').forEach(c => {
+          if (!cb && c.dataset && c.dataset.id === t.id && c.dataset.user === userKey) cb = c;
+        });
+        if (cb) {
+          if (cb.animate) {
+            cb.animate([
+              { transform: 'scale(1)' },
+              { transform: 'scale(1.28)', offset: 0.35 },
+              { transform: 'scale(0.92)', offset: 0.65 },
+              { transform: 'scale(1)' }
+            ], { duration: 300, easing: 'ease-out' });
+          }
+          spawnTodoConfettiBurst(userKey, cb);
+        }
+      } catch (e) {}
+      showToast(`🎉 Tuyệt vời! Đã xong ${t.text}`, '🎉');
+    }
     function openTodoModal(userKey, existing = null) {
       const u = state.users[userKey];
       openModal(`
@@ -7622,7 +7701,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold mb-1">Ghi chú Deadline</label>
-              <input name="deadlineText" value="${esc(existing ? existing.deadlineText : 'Chưa hoàn thành')}" placeholder="VD: Chưa đến ngày" class="w-full px-3 py-2 rounded-xl border theme-border" />
+              <input name="deadlineText" value="${esc(existing ? existing.deadlineText : '')}" placeholder="VD: 26/12/2026 hoặc Chưa đến ngày..." class="w-full px-3 py-2 rounded-xl border theme-border" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Trạng thái</label>
@@ -8331,12 +8410,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             const u = state.users[userKey];
             const id = el.dataset.id;
             let justAchievedGoal = null;
+            let justDoneTodo = null;
             if (action === 'toggle-todo') {
               const t = u.todos.find(x => x.id === id);
               if (t) {
                 t.done = el.checked;
                 t.status = el.checked ? 'Đã hoàn thành' : 'Chưa làm';
-                if (el.checked) t.deadlineText = 'COMPLETED';
+                if (t.deadlineText === 'COMPLETED') t.deadlineText = '';
+                if (el.checked) justDoneTodo = t;
               }
             } else if (action === 'toggle-want') {
               const w = u.wants.find(x => x.id === id);
@@ -8347,12 +8428,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               if (g && el.checked) justAchievedGoal = g;
             }
             saveState(); render();
-            if (el.checked) playSfx(action === 'toggle-goal' ? 'goalAchieved' : 'taskDone');
-            if (action === 'toggle-goal' && el.checked && justAchievedGoal) {
-              spawnGoalConfetti(userKey);
-              openGoalCelebrationModal(userKey, justAchievedGoal);
+            if (action === 'toggle-todo' && el.checked && justDoneTodo) {
+              celebrateTodoDone(userKey, justDoneTodo);
             } else {
-              showToast(el.checked ? 'Tuyệt vời! Đã hoàn thành!' : 'Đã mở lại mục này', el.checked ? '🎉' : '↩️');
+              if (el.checked) playSfx(action === 'toggle-goal' ? 'goalAchieved' : 'taskDone');
+              if (action === 'toggle-goal' && el.checked && justAchievedGoal) {
+                spawnGoalConfetti(userKey);
+                openGoalCelebrationModal(userKey, justAchievedGoal);
+              } else {
+                showToast(el.checked ? 'Tuyệt vời! Đã hoàn thành!' : 'Đã mở lại mục này', el.checked ? '🎉' : '↩️');
+              }
             }
           });
           return;
@@ -8469,6 +8554,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           } else if (action === 'delete-todo') {
             state.users[userKey].todos = state.users[userKey].todos.filter(x => x.id !== el.dataset.id);
             saveState(); render(); showToast('Đã xóa task', '🗑️');
+          } else if (action === 'todo-status-cycle') {
+            const t = state.users[userKey].todos.find(x => x.id === el.dataset.id);
+            if (t) {
+              if (todoIsDone(t)) { t.done = false; t.status = 'Chưa làm'; }
+              else if (t.status === 'Đang làm') { t.done = true; t.status = 'Đã hoàn thành'; }
+              else { t.done = false; t.status = 'Đang làm'; }
+              if (t.deadlineText === 'COMPLETED') t.deadlineText = '';
+              saveState(); render();
+              if (t.done) celebrateTodoDone(userKey, t);
+              else showToast(`Đã chuyển trạng thái: ${t.status}`, '📋');
+            }
           } else if (action === 'add-want') openWantModal(userKey);
           else if (action === 'edit-want') {
             const w = state.users[userKey].wants.find(x => x.id === el.dataset.id);
@@ -8517,6 +8613,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             render();
           } else if (action === 'goal-filter') {
             goalFilter[userKey] = el.dataset.filter || 'ALL';
+            render();
+          } else if (action === 'todo-filter') {
+            todoFilter[userKey] = el.dataset.filter || 'ALL';
             render();
           } else if (action === 'piggy-edit') {
             const pb = ensurePiggyBank(state.users[userKey]);
@@ -9322,6 +9421,111 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
     }
 
+    // ===== Quick-fix tools (inside Settings only; never delete user data) =====
+    function quickFixResetWeek() {
+      try { state.ui.weekOffset = 0; } catch (e) {}
+      try {
+        document.querySelectorAll('[data-action="prev-week"], [data-action="next-week"], [data-action="goto-this-week"]').forEach(b => {
+          b.disabled = false;
+          b.removeAttribute('disabled');
+          b.style.pointerEvents = '';
+          b.style.opacity = '';
+        });
+      } catch (e) {}
+      saveState();
+      closeModal();
+      render();
+      showToast('✅ Đã đưa lịch về Tuần này!', '📅');
+    }
+    function quickFixResync() {
+      try {
+        let rawExists = false;
+        try { rawExists = !!calendarStorage.getItem(STORAGE_KEY); } catch (e) {}
+        if (rawExists) {
+          const fresh = loadState();
+          if (fresh && fresh.users && fresh.users.xiquach && fresh.users.mango) state = fresh;
+        }
+      } catch (e) {}
+      try {
+        if (!state.ui || typeof state.ui !== 'object') state.ui = {};
+        if (!Array.isArray(state.annualEvents)) state.annualEvents = [];
+        ['xiquach', 'mango'].forEach(w => {
+          const u = state.users && state.users[w];
+          if (!u) return;
+          if (!Array.isArray(u.todos)) u.todos = [];
+          if (!Array.isArray(u.wants)) u.wants = [];
+          if (!Array.isArray(u.goals)) u.goals = [];
+          if (!Array.isArray(u.milestones)) u.milestones = [];
+          ensureUserWeeks(u);
+        });
+      } catch (e) {}
+      try { chatNotes = loadChatNotes(); } catch (e) {}
+      try { loadMemories(); } catch (e) {}
+      try { loadPhotos(); } catch (e) {}
+      try { loadLocket(); } catch (e) {}
+      saveState();
+      closeModal();
+      render();
+      showToast('🔄 Đã đồng bộ lại dữ liệu mới nhất!', '🔄');
+    }
+    function quickFixUnlockSfx() {
+      try {
+        if (window.CoupleSFX && window.CoupleSFX.isMuted()) window.CoupleSFX.toggleMute();
+        syncSfxToggleButtons();
+        playSfx('chat');
+        closeModal();
+        showToast('🔊 Đã mở khóa âm thanh!', '🔊');
+      } catch (e) {
+        showToast('🔊 Chưa mở được âm thanh trên trình duyệt này.', '⚠️');
+      }
+    }
+    function quickFixCloseModals() {
+      try {
+        document.querySelectorAll('.modal, .modal-backdrop').forEach(el => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+        const overlay = document.getElementById('modalOverlay');
+        if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
+      } catch (e) {}
+      try { closeModal(); } catch (e) {}
+      try {
+        document.body.classList.remove('overflow-hidden');
+        document.body.style.overflow = '';
+        document.body.style.overflowY = '';
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.overflowY = '';
+      } catch (e) {}
+      showToast('🪟 Đã đóng tất cả hộp thoại bị kẹt!', '🪟');
+    }
+    function quickFixClearCache() {
+      try {
+        const removeKeys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('birthday_played_') === 0) removeKeys.push(k);
+        }
+        removeKeys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      } catch (e) {}
+      try { sessionStorage.clear(); } catch (e) {}
+      try { goalFilter = { xiquach: 'ALL', mango: 'ALL' }; } catch (e) {}
+      try { todoFilter = { xiquach: 'ALL', mango: 'ALL' }; } catch (e) {}
+      try { piggyFilter = { xiquach: 'ALL', mango: 'ALL' }; } catch (e) {}
+      showToast('♻️ Đã xóa cache tạm (giữ nguyên dữ liệu) — đang tải lại trang...', '♻️');
+      setTimeout(() => { try { location.reload(); } catch (e) {} }, 500);
+    }
+    function bindQuickFixButtons(box) {
+      (box || document).querySelectorAll('[data-quickfix]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.quickfix;
+          if (act === 'week') quickFixResetWeek();
+          else if (act === 'resync') quickFixResync();
+          else if (act === 'sfx') quickFixUnlockSfx();
+          else if (act === 'close-modals') quickFixCloseModals();
+          else if (act === 'clear-cache') quickFixClearCache();
+        });
+      });
+    }
     function openSettingsModal() {
       const cfg = loadPrivacyLock();
       const autoOpts = [
@@ -9335,6 +9539,34 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const updatedTxt = cfg.updatedAt
         ? new Date(cfg.updatedAt).toLocaleString('vi-VN', { hour12: false })
         : '';
+
+      const quickFixHtml = `
+            <div class="rounded-2xl border border-rose-100 px-4 py-3 space-y-2" style="background:linear-gradient(135deg,#fff1f2,#fffbeb);">
+              <div>
+                <div class="text-[13px] font-extrabold text-slate-800">🛠️ Khắc phục lỗi nhanh</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">An toàn tuyệt đối: không xóa lịch, kèo hẹn, mục tiêu, task, ống heo hay trữ vàng.</div>
+              </div>
+              <button type="button" data-quickfix="week" class="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/85 hover:bg-white border border-rose-100 shadow-sm text-left transition active:scale-[0.99]">
+                <span class="text-base shrink-0">📅</span>
+                <span class="min-w-0"><span class="block text-[13px] font-extrabold text-slate-800">Đặt lại Lịch tuần về Hôm nay</span><span class="block text-[11px] font-normal text-slate-500">Khi mũi tên ‹ / › bị kẹt hoặc không biết đang ở tuần nào.</span></span>
+              </button>
+              <button type="button" data-quickfix="resync" class="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/85 hover:bg-white border border-rose-100 shadow-sm text-left transition active:scale-[0.99]">
+                <span class="text-base shrink-0">🔄</span>
+                <span class="min-w-0"><span class="block text-[13px] font-extrabold text-slate-800">Làm mới &amp; Đồng bộ lại dữ liệu</span><span class="block text-[11px] font-normal text-slate-500">Khi kèo hẹn, mục tiêu hay cột mốc chưa cập nhật giữa 2 máy / tab.</span></span>
+              </button>
+              <button type="button" data-quickfix="sfx" class="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/85 hover:bg-white border border-rose-100 shadow-sm text-left transition active:scale-[0.99]">
+                <span class="text-base shrink-0">🔊</span>
+                <span class="min-w-0"><span class="block text-[13px] font-extrabold text-slate-800">Mở khóa / Đặt lại Âm thanh (SFX)</span><span class="block text-[11px] font-normal text-slate-500">Khi bấm không nghe tiếng (trình duyệt điện thoại khóa AudioContext).</span></span>
+              </button>
+              <button type="button" data-quickfix="close-modals" class="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/85 hover:bg-white border border-rose-100 shadow-sm text-left transition active:scale-[0.99]">
+                <span class="text-base shrink-0">🪟</span>
+                <span class="min-w-0"><span class="block text-[13px] font-extrabold text-slate-800">Đóng tất cả hộp thoại bị kẹt</span><span class="block text-[11px] font-normal text-slate-500">Khi màn hình bị mờ hoặc không bấm được nút nào do modal chưa đóng hẳn.</span></span>
+              </button>
+              <button type="button" data-quickfix="clear-cache" class="w-full min-h-[44px] flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/85 hover:bg-white border border-rose-100 shadow-sm text-left transition active:scale-[0.99]">
+                <span class="text-base shrink-0">♻️</span>
+                <span class="min-w-0"><span class="block text-[13px] font-extrabold text-slate-800">Xóa cache giao diện tạm (Giữ nguyên dữ liệu)</span><span class="block text-[11px] font-normal text-slate-500">Khi giao diện hiện lỗi cũ sau khi cập nhật phiên bản mới.</span></span>
+              </button>
+            </div>`;
 
       if (!cfg.enabled) {
         openModal(`
@@ -9392,6 +9624,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 </button>
               </div>
             </form>
+            ${quickFixHtml}
             <div class="text-[11px] text-slate-400 leading-relaxed pt-2 border-t border-slate-100">
               🔒 Khóa chỉ giới hạn việc mở ứng dụng trên trình duyệt này, không mã hóa dữ liệu. Khôi phục hoặc đặt lại lịch vẫn giữ khóa.
             </div>
@@ -9468,6 +9701,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               <p id="pwDisableError" class="hidden text-xs font-semibold text-rose-500"></p>
             </form>
+            ${quickFixHtml}
           </div>
         `);
       }
@@ -9480,6 +9714,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const cancelBtn = document.getElementById('btnCancelSettings');
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
       if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+      bindQuickFixButtons(box);
 
       const lockNowBtn = document.getElementById('btnLockNow');
       if (lockNowBtn) lockNowBtn.addEventListener('click', lockAppNow);
