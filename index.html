@@ -764,6 +764,11 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
               <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-white/60 shrink-0"></span>
               <span id="syncStatusText" class="text-[11px] font-bold text-white/90 truncate">Chưa kết nối Firebase</span>
             </div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <button type="button" id="btnRefreshData" class="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-white text-[11px] font-bold shadow-sm transition active:scale-95" title="Tải dữ liệu mới nhất từ Firebase và cập nhật phiên bản ứng dụng">
+                <span>↻</span><span id="btnRefreshDataLabel">Cập nhật dữ liệu mới</span>
+              </button>
+            </div>
             <div class="mt-1.5 md:hidden">
               <button type="button" class="btn-sfx-toggle inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-white/25 hover:bg-white/35 border border-white/25 text-white text-[11px] font-bold transition" title="Âm thanh đang bật — bấm để tắt" aria-label="Bật/tắt âm thanh hiệu ứng" aria-pressed="false">
                 <span class="sfx-icon text-xs leading-none">🔊</span><span class="sfx-label">Âm thanh</span>
@@ -1518,10 +1523,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       } catch (e) { storageWarning(); return false; }
     }
 
+    function notifyMediaChanged() {
+      try { if (typeof window.__appMediaChanged === 'function') window.__appMediaChanged(); } catch (e) {}
+    }
+
     function doManualSave() {
       const calendarOK = saveState();
       const chatOK = saveChatNotes();
       if (!calendarOK || !chatOK) return;
+      try { saveLetterDesign(); saveChatPrefs(); } catch (e) {}
+      notifyMediaChanged();
+      try { if (typeof window.__appSyncEverything === 'function') window.__appSyncEverything(); } catch (e) {}
       if (temporaryStorage) {
         showToast('Chỉ lưu tạm trong lần xem này. Hãy mở tệp trong trình duyệt để lưu lâu dài.', '💾');
         return;
@@ -4254,7 +4266,24 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     let capsuleDraft = '';
     let capsuleDaysSel = 30;
     let letterSoundOn = true;
-    let letterDesign = { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] };
+    const LETTER_DESIGN_KEY = 'lich_sinh_hoat_letter_design_v1';
+    let letterDesign = (() => {
+      try {
+        const raw = calendarStorage.getItem(LETTER_DESIGN_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === 'object') {
+          return {
+            paper: parsed.paper || 'pink',
+            pattern: parsed.pattern || 'dots',
+            env: parsed.env || 'pink',
+            seal: parsed.seal || '❤️',
+            stickers: Array.isArray(parsed.stickers) ? parsed.stickers.slice(0, 8) : []
+          };
+        }
+      } catch (e) {}
+      return { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] };
+    })();
+    function saveLetterDesign() { try { calendarStorage.setItem(LETTER_DESIGN_KEY, JSON.stringify(letterDesign)); } catch (e) {} }
     let letterDraft = null;
     const COUPON_STYLES = [
       { id: 'classic', name: 'Cổ điển', preview: '🎟️', bg: '#fff1f2', color: '#be123c' },
@@ -6136,6 +6165,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           showToast('Dung lượng lưu trữ trình duyệt đã đầy!', '⚠️');
         }
       }
+      notifyMediaChanged();
     }
 
     async function deleteMemoryRecord(id) {
@@ -6152,6 +6182,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           calendarStorage.setItem(MEM_LS_KEY, JSON.stringify(memoriesList));
         } catch (e) {}
       }
+      notifyMediaChanged();
     }
 
     function fmtBytes(bytes) {
@@ -7185,6 +7216,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           calendarStorage.setItem(PHOTOS_LS_KEY, JSON.stringify(copy));
         } catch (err) {}
       }
+      notifyMediaChanged();
     }
 
     async function deletePhotoRecord(id) {
@@ -7198,6 +7230,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           calendarStorage.setItem(PHOTOS_LS_KEY, JSON.stringify(photosList.filter(x => x.id !== id)));
         } catch (err) {}
       }
+      notifyMediaChanged();
     }
 
     function compressGalleryPhoto(file, maxSide, quality, callback) {
@@ -7756,6 +7789,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           calendarStorage.setItem(LOCKET_LS_KEY, JSON.stringify(copy));
         } catch (err) {}
       }
+      notifyMediaChanged();
     }
 
     async function deleteLocketRecord(id) {
@@ -7769,6 +7803,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           calendarStorage.setItem(LOCKET_LS_KEY, JSON.stringify(locketList.filter(x => x.id !== id)));
         } catch (err) {}
       }
+      notifyMediaChanged();
     }
 
     function fmtRelTime(ts) {
@@ -9593,6 +9628,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           } else if (action === 'letter-apply') {
             if (letterDraft) {
               letterDesign = { paper: letterDraft.paper, pattern: letterDraft.pattern, env: letterDraft.env, seal: letterDraft.seal, stickers: [...(letterDraft.stickers || [])] };
+              saveLetterDesign();
             }
             letterDraft = null;
             capsuleDecorOpen = false;
@@ -14780,7 +14816,7 @@ WebPRiffParser dominikhlbg@gmail.com
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, onSnapshot, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAeAlv37svmD6Map4lSOeay6yiVjXJMbGQ",
@@ -14802,6 +14838,19 @@ WebPRiffParser dominikhlbg@gmail.com
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
   const docRef = doc(db, "shared_app", "lich_data");
+  const mediaManifestRef = doc(db, "shared_app", "lich_media_manifest");
+  const MEDIA_CHUNK_PREFIX = "lich_media_chunk_";
+  const MEDIA_CHUNK_SIZE = 420000;
+  const MEDIA_DEVICE_KEY = "couple_media_device_v1";
+  const MEDIA_APPLIED_TS_KEY = "couple_media_applied_ts_v1";
+  let mediaDeviceId = "";
+  try {
+    mediaDeviceId = localStorage.getItem(MEDIA_DEVICE_KEY) || "";
+    if (!mediaDeviceId) {
+      mediaDeviceId = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(MEDIA_DEVICE_KEY, mediaDeviceId);
+    }
+  } catch (e) { mediaDeviceId = "dev_fallback"; }
 
   const gate = document.getElementById("auth-gate");
   const statusEl = document.getElementById("auth-status");
@@ -14928,6 +14977,7 @@ WebPRiffParser dominikhlbg@gmail.com
         gate.style.display = "none";
         setSyncStatus("idle", "Đã kết nối Firebase — chờ thay đổi mới");
         batDongBoRealtime();
+        batDongBoMediaRealtime();
       } else {
         gate.style.display = "flex";
         statusEl.textContent = `Tài khoản ${user.email} không có quyền truy cập app này.`;
@@ -14984,6 +15034,291 @@ WebPRiffParser dominikhlbg@gmail.com
           }
         }
       }
+    });
+  }
+
+  // ==================== ĐỒNG BỘ ẢNH / LOCKET / KỶ NIỆM ====================
+  function mediaIdbOpen(dbName, storeName) {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error("No IndexedDB")); return; }
+      const req = indexedDB.open(dbName, 1);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(storeName)) d.createObjectStore(storeName, { keyPath: "id" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function mediaReadStore(dbName, storeName, fallbackKey) {
+    try {
+      const db = await mediaIdbOpen(dbName, storeName);
+      const items = await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return items;
+    } catch (e) {
+      try {
+        const raw = localStorage.getItem(fallbackKey);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (err) { return []; }
+    }
+  }
+  async function mediaReplaceStore(dbName, storeName, records, fallbackKey) {
+    try {
+      const db = await mediaIdbOpen(dbName, storeName);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const store = tx.objectStore(storeName);
+        store.clear();
+        (records || []).forEach(rec => { try { store.put(rec); } catch (e) {} });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("IDB abort"));
+      });
+      db.close();
+      return true;
+    } catch (e) {
+      try {
+        localStorage.setItem(fallbackKey, JSON.stringify(records || []));
+        return true;
+      } catch (err) { return false; }
+    }
+  }
+  function mediaBlobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+  function mediaDataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl).split(",");
+    const mime = (String(parts[0] || "").match(/data:([^;]+)/) || [])[1] || "application/octet-stream";
+    const bin = atob(parts[1] || "");
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  async function collectMediaPayload() {
+    const photos = await mediaReadStore("lich_sinh_hoat_photos_db_v1", "photos", "lich_sinh_hoat_photos_fallback_v1");
+    const memories = await mediaReadStore("lich_sinh_hoat_memories_db_v1", "pdf_memories", "lich_sinh_hoat_pdf_memories_fallback_v1");
+    const locketRaw = await mediaReadStore("lich_sinh_hoat_locket_db_v1", "moments", "lich_sinh_hoat_locket_fallback_v1");
+    const locket = [];
+    for (const rec of locketRaw) {
+      const copy = { ...rec };
+      const vb = copy.videoBlob;
+      if (vb && typeof vb.arrayBuffer === "function") {
+        try { copy.videoDataUrl = await mediaBlobToDataUrl(vb); } catch (e) {}
+      }
+      delete copy.videoBlob;
+      locket.push(copy);
+    }
+    return { version: 1, photos, memories, locket };
+  }
+  async function applyMediaPayload(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    const photos = Array.isArray(payload.photos) ? payload.photos : [];
+    const memories = Array.isArray(payload.memories) ? payload.memories : [];
+    const locketIn = Array.isArray(payload.locket) ? payload.locket : [];
+    const locket = locketIn.map(rec => {
+      const copy = { ...rec };
+      if (copy.videoDataUrl) {
+        try { copy.videoBlob = mediaDataUrlToBlob(copy.videoDataUrl); } catch (e) { copy.videoBlob = null; }
+      }
+      delete copy.videoDataUrl;
+      return copy;
+    });
+    await mediaReplaceStore("lich_sinh_hoat_photos_db_v1", "photos", photos, "lich_sinh_hoat_photos_fallback_v1");
+    await mediaReplaceStore("lich_sinh_hoat_memories_db_v1", "pdf_memories", memories, "lich_sinh_hoat_pdf_memories_fallback_v1");
+    await mediaReplaceStore("lich_sinh_hoat_locket_db_v1", "moments", locket, "lich_sinh_hoat_locket_fallback_v1");
+    return true;
+  }
+  let mediaUploadTimer = null;
+  let mediaUploading = false;
+  let mediaUploadAgain = false;
+  let mediaChunkCount = 0;
+  let mediaRealtimeStarted = false;
+  function scheduleMediaUpload(delay) {
+    clearTimeout(mediaUploadTimer);
+    mediaUploadTimer = setTimeout(() => { uploadMediaToCloud(); }, typeof delay === "number" ? delay : 800);
+  }
+  async function uploadMediaToCloud() {
+    const user = auth.currentUser;
+    if (!user || !ALLOWED_EMAILS.includes(user.email)) return false;
+    if (mediaUploading) { mediaUploadAgain = true; return false; }
+    mediaUploading = true;
+    try {
+      setSyncStatus("saving", "Đang lưu ảnh / Locket / kỷ niệm lên Firebase…");
+      const payload = await collectMediaPayload();
+      const json = JSON.stringify(payload);
+      const chunks = [];
+      for (let i = 0; i < json.length; i += MEDIA_CHUNK_SIZE) chunks.push(json.slice(i, i + MEDIA_CHUNK_SIZE));
+      if (!chunks.length) chunks.push("");
+      const prevCount = Math.max(0, mediaChunkCount);
+      for (let i = 0; i < chunks.length; i++) {
+        await setDoc(doc(db, "shared_app", MEDIA_CHUNK_PREFIX + i), { data: chunks[i], index: i });
+      }
+      const nowIso = new Date().toISOString();
+      await setDoc(mediaManifestRef, {
+        chunks: chunks.length,
+        size: json.length,
+        updatedAt: nowIso,
+        updatedBy: user.email || "unknown",
+        deviceId: mediaDeviceId
+      });
+      mediaChunkCount = chunks.length;
+      for (let i = chunks.length; i < prevCount; i++) {
+        try { await deleteDoc(doc(db, "shared_app", MEDIA_CHUNK_PREFIX + i)); } catch (e) {}
+      }
+      try { localStorage.setItem(MEDIA_APPLIED_TS_KEY, nowIso); } catch (e) {}
+      setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
+      console.log("✅ Đã đồng bộ ảnh/Locket/kỷ niệm lên Firebase");
+      return true;
+    } catch (e) {
+      setSyncStatus("error", "Lưu ảnh/kỷ niệm lỗi — sẽ thử lại khi có mạng");
+      console.error("❌ Lỗi đồng bộ media:", e);
+      return false;
+    } finally {
+      mediaUploading = false;
+      if (mediaUploadAgain) { mediaUploadAgain = false; scheduleMediaUpload(400); }
+    }
+  }
+  async function downloadMediaPayloadFromCloud() {
+    const ms = await getDoc(mediaManifestRef);
+    if (!ms.exists()) return null;
+    const meta = ms.data() || {};
+    const count = Math.max(0, Number(meta.chunks) || 0);
+    const parts = [];
+    for (let i = 0; i < count; i++) {
+      const ds = await getDoc(doc(db, "shared_app", MEDIA_CHUNK_PREFIX + i));
+      if (!ds.exists()) throw new Error("Thiếu phần dữ liệu media " + i);
+      parts.push((ds.data() || {}).data || "");
+    }
+    mediaChunkCount = count;
+    let payload = null;
+    try { payload = JSON.parse(parts.join("")); } catch (e) {}
+    return payload ? { payload, meta } : null;
+  }
+  async function syncMediaFromCloud(force, knownMeta) {
+    const user = auth.currentUser;
+    if (!user || !ALLOWED_EMAILS.includes(user.email)) return false;
+    try {
+      let result = null;
+      if (knownMeta) {
+        const count = Math.max(0, Number(knownMeta.chunks) || 0);
+        const parts = [];
+        for (let i = 0; i < count; i++) {
+          const ds = await getDoc(doc(db, "shared_app", MEDIA_CHUNK_PREFIX + i));
+          if (!ds.exists()) throw new Error("Thiếu phần dữ liệu media " + i);
+          parts.push((ds.data() || {}).data || "");
+        }
+        mediaChunkCount = count;
+        result = { payload: JSON.parse(parts.join("")), meta: knownMeta };
+      } else {
+        result = await downloadMediaPayloadFromCloud();
+      }
+      if (!result) return false;
+      if (!force) {
+        if (result.meta.deviceId && result.meta.deviceId === mediaDeviceId) return false;
+        let applied = "";
+        try { applied = localStorage.getItem(MEDIA_APPLIED_TS_KEY) || ""; } catch (e) {}
+        if (result.meta.updatedAt && applied === result.meta.updatedAt) return false;
+      }
+      await applyMediaPayload(result.payload);
+      if (result.meta.updatedAt) {
+        try { localStorage.setItem(MEDIA_APPLIED_TS_KEY, result.meta.updatedAt); } catch (e) {}
+      }
+      return true;
+    } catch (e) {
+      console.error("❌ Lỗi tải media từ Firebase:", e);
+      return false;
+    }
+  }
+  function batDongBoMediaRealtime() {
+    if (mediaRealtimeStarted) return;
+    mediaRealtimeStarted = true;
+    onSnapshot(mediaManifestRef, async (snap) => {
+      if (!snap.exists()) {
+        const local = await collectMediaPayload();
+        if ((local.photos || []).length || (local.locket || []).length || (local.memories || []).length) scheduleMediaUpload(250);
+        return;
+      }
+      const meta = snap.data() || {};
+      mediaChunkCount = Math.max(0, Number(meta.chunks) || 0);
+      if (mediaUploading) return;
+      if (meta.deviceId && meta.deviceId === mediaDeviceId) return;
+      let applied = "";
+      try { applied = localStorage.getItem(MEDIA_APPLIED_TS_KEY) || ""; } catch (e) {}
+      if (meta.updatedAt && applied === meta.updatedAt) return;
+      const changed = await syncMediaFromCloud(false, meta);
+      if (changed) {
+        try { window.showToast?.("🔄 Đã cập nhật ảnh / Locket / kỷ niệm mới!", "🖼️"); } catch (e) {}
+        setTimeout(() => location.reload(), 500);
+      }
+    });
+  }
+  async function forceRefreshFromCloud() {
+    const user = auth.currentUser;
+    if (!user || !ALLOWED_EMAILS.includes(user.email)) return { ok: false, msg: "Chưa đăng nhập Firebase" };
+    setSyncStatus("saving", "Đang tải dữ liệu mới từ Firebase…");
+    try {
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const data = snap.data() || {};
+        const cloudData = data.payload || {};
+        dangNhanTuCloud = true;
+        let canDayChatSach = false;
+        for (const [k, v] of Object.entries(cloudData)) {
+          const incoming = k === "lich_sinh_hoat_chat_notes_v1" ? cleanChatNotesValue(v) : v;
+          if (incoming !== v) canDayChatSach = true;
+          try { originalSetItem.call(localStorage, k, incoming); } catch (e) {}
+        }
+        dangNhanTuCloud = false;
+        if (canDayChatSach) setTimeout(dayToanBoLenCloud, 100);
+      }
+      const mediaRes = await downloadMediaPayloadFromCloud();
+      if (mediaRes) {
+        await applyMediaPayload(mediaRes.payload);
+        try { localStorage.setItem(MEDIA_APPLIED_TS_KEY, mediaRes.meta.updatedAt || ""); } catch (e) {}
+      } else {
+        scheduleMediaUpload(100);
+      }
+      setSyncStatus("synced", syncTimeText("Đã đồng bộ"));
+      return { ok: true };
+    } catch (e) {
+      setSyncStatus("error", "Không tải được dữ liệu mới — thử lại sau");
+      console.error("❌ Lỗi cập nhật dữ liệu mới:", e);
+      return { ok: false, msg: "Không tải được dữ liệu mới" };
+    }
+  }
+  window.__appMediaChanged = () => scheduleMediaUpload(800);
+  window.__appSyncEverything = () => {
+    try { syncPending = true; dayToanBoLenCloud(); } catch (e) {}
+    scheduleMediaUpload(100);
+  };
+  window.__forceRefreshFromCloud = forceRefreshFromCloud;
+
+  const btnRefreshData = document.getElementById("btnRefreshData");
+  if (btnRefreshData) {
+    btnRefreshData.addEventListener("click", async () => {
+      if (btnRefreshData.disabled) return;
+      btnRefreshData.disabled = true;
+      const label = document.getElementById("btnRefreshDataLabel");
+      if (label) label.textContent = "Đang cập nhật…";
+      let res = { ok: false };
+      try { res = await forceRefreshFromCloud(); } catch (e) { res = { ok: false }; }
+      if (!res.ok) {
+        try { window.showToast?.("⚠️ " + (res.msg || "Chưa tải được dữ liệu mới"), "🔄"); } catch (e) {}
+      }
+      const base = location.pathname + "?v=" + Date.now() + (location.hash || "");
+      setTimeout(() => { location.replace(base); }, 250);
     });
   }
 </script>
