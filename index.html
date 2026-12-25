@@ -709,6 +709,18 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     .coupon-ticket::before,.coupon-ticket::after{content:'';position:absolute;top:50%;width:18px;height:18px;background:#fff7fa;border-radius:999px;transform:translateY(-50%);border:2px dashed #f9a8d4;}
     .coupon-ticket::before{left:-11px;clip-path:inset(0 0 0 50%);}
     .coupon-ticket::after{right:-11px;clip-path:inset(0 50% 0 0);}
+    .coupon-style-love{background:linear-gradient(135deg,#f9c9d8,#f4b2c8);border:2px solid #ee9db7;border-radius:12px;}
+    .coupon-style-love::before,.coupon-style-love::after{background:#fff7fa;border-color:#ee9db7;}
+    .coupon-style-vintage{background:radial-gradient(circle at 12% 0,rgba(255,255,255,.5),transparent 28%),#f5bfd0;border:2px solid #eaa0b8;border-radius:10px;}
+    .coupon-style-vintage::before,.coupon-style-vintage::after{background:#fff7fa;border-color:#eaa0b8;}
+    .coupon-style-coupon{background:linear-gradient(135deg,#fbd5df,#f7bfd0);border:2px solid #ee9fb7;border-radius:12px;}
+    .coupon-style-coupon::before,.coupon-style-coupon::after{background:#fff7fa;border-color:#ee9fb7;}
+    .coupon-style-valentine{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px),#f6b9cc;border:2px solid #eb9ab4;border-radius:10px;}
+    .coupon-style-valentine::before,.coupon-style-valentine::after{background:#fff7fa;border-color:#eb9ab4;}
+    .coupon-style-opt{position:relative;border-radius:12px;padding:6px 4px;font-size:10px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;transition:transform .15s;}
+    .coupon-style-opt.active{box-shadow:0 0 0 2px #ec4899;transform:scale(1.03);}
+    .letter-preset-btn{position:relative;border-radius:16px;padding:8px;text-align:left;border:2px solid #fce7f3;background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s;overflow:hidden;}
+    .letter-preset-btn.active{border-color:#ec4899;box-shadow:0 0 0 2px rgba(236,72,153,.25);transform:scale(1.02);}
     .pat-dots{background-image:radial-gradient(rgba(236,72,153,.18) 1.5px,transparent 1.5px);background-size:14px 14px;}
     .pat-grid{background-image:linear-gradient(rgba(236,72,153,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(236,72,153,.12) 1px,transparent 1px);background-size:18px 18px;}
     .pat-gingham{background-image:linear-gradient(90deg,rgba(255,255,255,.35) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.35) 50%,transparent 50%);background-size:18px 18px;}
@@ -4243,6 +4255,39 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     let capsuleDaysSel = 30;
     let letterSoundOn = true;
     let letterDesign = { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] };
+    let letterDraft = null;
+    const COUPON_STYLES = [
+      { id: 'classic', name: 'Cổ điển', preview: '🎟️', bg: '#fff1f2', color: '#be123c' },
+      { id: 'love', name: 'Love You', preview: 'LOVE YOU', bg: '#f9c9d8', color: '#c92a4a' },
+      { id: 'vintage', name: 'Vintage', preview: '♡ TICKET', bg: '#f5bfd0', color: '#a13b5c' },
+      { id: 'coupon', name: 'Love Coupon', preview: '♥ COUPON', bg: '#fbd5df', color: '#c92a4a' },
+      { id: 'valentine', name: 'Valentine', preview: 'VALENTINE', bg: '#f6b9cc', color: '#b91c45' }
+    ];
+    function couponStyleId(style) { return COUPON_STYLES.some(s => s.id === style) ? style : 'classic'; }
+    function couponStyleDeco(style) {
+      const id = couponStyleId(style);
+      if (id === 'love') return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:'Dancing Script',cursive;font-size:21px;font-weight:700;color:#c92a4a;line-height:1;"><span>LOVE YOU</span><span style="font-size:16px;">♥</span></div>`;
+      if (id === 'vintage') return `<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;letter-spacing:2px;color:#b34365;font-weight:800;line-height:1.2;"><span>♥ ♥ ♥</span><span style="opacity:.7;">✦ TICKET ✦</span><span>♥ ♥ ♥</span></div>`;
+      if (id === 'coupon') return `<div style="font-family:'Dancing Script',cursive;font-size:20px;font-weight:700;color:#c92a4a;line-height:1;"><span>LOVE</span> <span style="color:#ec4899;font-size:16px;">♥</span></div>`;
+      if (id === 'valentine') return `<div style="font-family:'Dancing Script',cursive;font-size:20px;font-weight:700;color:#b91c45;line-height:1;">be my <span style="font-size:13px;letter-spacing:1.5px;">VALENTINE</span></div>`;
+      return '';
+    }
+    const LETTER_CARD_PRESETS = [
+      { id: 'sweet-pink', name: 'Hồng ngọt ngào', icon: '💗', design: { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] } },
+      { id: 'mango-garden', name: 'Vườn Mango', icon: '🥭', design: { paper: 'mango', pattern: 'gingham', env: 'cream', seal: '🧸', stickers: ['🥭', '✨'] } },
+      { id: 'xiquach-dream', name: 'Xí Quách mộng mơ', icon: '🌵', design: { paper: 'xq', pattern: 'dots', env: 'lavender', seal: '🦋', stickers: ['🌵', '💖'] } },
+      { id: 'mint-spring', name: 'Sương mai Mint', icon: '🌸', design: { paper: 'mint', pattern: 'grid', env: 'mint', seal: '🌸', stickers: ['🌸', '🍓'] } },
+      { id: 'cloud-sky', name: 'Mây trời dịu êm', icon: '☁️', design: { paper: 'cloud', pattern: 'dots', env: 'pink', seal: '⭐', stickers: ['☁️', '💕'] } },
+      { id: 'cream-vintage', name: 'Kem sữa vintage', icon: '🎀', design: { paper: 'cream', pattern: 'gingham', env: 'cream', seal: '🎀', stickers: ['🎀', '✨'] } },
+      { id: 'classic-love', name: 'Thư tình cổ điển', icon: '💌', design: { paper: 'cream', pattern: 'grid', env: 'lavender', seal: '❤️', stickers: ['💕', '🎀'] } },
+      { id: 'starry-night', name: 'Đêm sao lãng mạn', icon: '🌙', design: { paper: 'xq', pattern: 'none', env: 'lavender', seal: '⭐', stickers: ['✨', '💕'] } }
+    ];
+    function letterDesignKey(d) { return [d.paper, d.pattern, d.env, d.seal, [...(d.stickers || [])].sort().join(',')].join('|'); }
+    function letterDraftOrCurrent() { return letterDraft || letterDesign; }
+    function ensureLetterDraft() {
+      if (!letterDraft) letterDraft = { paper: letterDesign.paper, pattern: letterDesign.pattern, env: letterDesign.env, seal: letterDesign.seal, stickers: [...(letterDesign.stickers || [])] };
+      return letterDraft;
+    }
     const LETTER_THEMES = [
       { id: 'pink', name: 'Hồng phấn', bg: '#fce7f3', text: '#831843', border: '#f9a8d4' },
       { id: 'mango', name: 'Vàng Mango', bg: '#fef3c7', text: '#78350f', border: '#fcd34d' },
@@ -4503,6 +4548,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const b = ensureBonding();
       const c = b.capsules.find(x => x.id === id);
       if (!c) return;
+      if (Number(c.unlockAt || 0) > Date.now()) { showToast('🔒 Thư đang niêm phong — chưa thể xóa trước ngày mở thư nhé!', '🔒'); return; }
       const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
       if (myWho && c.sender !== myWho) { showToast('Chỉ người viết thư mới xóa được lá thư này!', '🔒'); return; }
       openConfirmModal('Xóa lá thư này?', 'Lá thư này sẽ bị xóa khỏi Hộp Thư.', () => {
@@ -4575,6 +4621,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             ${iconOpts.map(ic => `<button type="button" data-coupon-icon="${ic}" style="width:36px;height:36px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;font-size:16px;line-height:1;cursor:pointer;">${ic}</button>`).join('')}
           </div>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;">Kiểu phiếu</div>
+            <input type="hidden" name="style" id="couponStyleHidden" value="${couponStyleId(existing?.style)}">
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+              ${COUPON_STYLES.map(st => `<button type="button" data-coupon-style="${st.id}" class="coupon-style-opt${couponStyleId(existing?.style) === st.id ? ' active' : ''}" style="background:${st.bg};color:${st.color};border:1px solid rgba(236,72,153,.35);">${st.preview}<div style="font-size:9px;margin-top:2px;opacity:.85;">${st.name}</div></button>`).join('')}
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <select name="kind" style="padding:10px 12px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;font-weight:700;">
               <option value="reward"${existing && existing.kind === 'reward' ? ' selected' : ''}>🎁 Phiếu thưởng</option>
@@ -4602,6 +4655,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         btn.addEventListener('click', () => {
           const inp = document.querySelector('#formCoupon input[name="icon"]');
           if (inp) inp.value = btn.dataset.couponIcon;
+        });
+      });
+      document.querySelectorAll('[data-coupon-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const hidden = document.getElementById('couponStyleHidden');
+          if (hidden) hidden.value = btn.dataset.couponStyle;
+          document.querySelectorAll('[data-coupon-style]').forEach(b => b.classList.toggle('active', b === btn));
         });
       });
       const fileInp = document.querySelector('#couponImageInput');
@@ -4638,7 +4698,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           name,
           desc: String(fd.get('desc') || '').trim(),
           cost: String(fd.get('cost') || '').trim(),
-          image: String(fd.get('couponImage') || '')
+          image: String(fd.get('couponImage') || ''),
+          style: couponStyleId(String(fd.get('style') || 'classic'))
         };
         const b = ensureBonding();
         if (existing) {
@@ -4701,6 +4762,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="py-8 px-4 text-center text-xs opacity-60 border-2 border-dashed border-pink-200 rounded-2xl bg-white/70">Chưa có phiếu nào. Bấm “+ Tạo phiếu” để tặng cho đối phương một phiếu dễ thương nhé!</div>` : b.coupons.map(c => {
         const mine = !!myWho && c.creator === myWho;
         const canRestore = couponRestoreEligible(c, myWho, b.losses);
+        const cStyle = couponStyleId(c.style);
+        const cDeco = couponStyleDeco(cStyle);
         const kindBadge = c.kind === 'penalty'
           ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-extrabold">😈 Phạt vui vẻ</span>'
           : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">🎁 Phiếu thưởng</span>';
@@ -4721,7 +4784,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             ((myWho && (myWho === c.usedBy || myWho === c.creator)) ? `<button type="button" data-action="coupon-undo" data-id="${c.id}" style="font-size:11px;font-weight:700;color:#64748b;background:none;border:none;cursor:pointer;text-decoration:underline;">↩ Hoàn tác</button>` : '');
         }
         return `
-          <div id="bondCoupon-${c.id}" class="coupon-ticket" style="padding:16px;display:flex;flex-direction:column;gap:10px;${c.usedBy ? 'opacity:.6;filter:grayscale(1);' : ''}${wheelResult && wheelResult.couponId === c.id ? 'box-shadow:0 0 0 4px #f9a8d4;' : ''}">
+          <div id="bondCoupon-${c.id}" class="coupon-ticket coupon-style-${cStyle}" style="padding:16px;display:flex;flex-direction:column;gap:10px;${c.usedBy ? 'opacity:.6;filter:grayscale(1);' : ''}${wheelResult && wheelResult.couponId === c.id ? 'box-shadow:0 0 0 4px #f9a8d4;' : ''}">
+            ${cDeco}
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
               <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                 <span style="width:40px;height:40px;border-radius:12px;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;flex-shrink:0;">${esc(c.icon || '🎟️')}</span>
@@ -4888,7 +4952,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const senderLabel = c.sender === 'mango' ? '🥭 Mango' : c.sender === 'xiquach' ? '🌵 Xí Quách' : '💌 Lá thư';
         return `
             <div data-action="${isOpen ? 'capsule-open' : 'capsule-locked'}" data-id="${c.id}" style="cursor:pointer;position:relative;">
-              ${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.88);border:1px solid #fecdd3;color:#f43f5e;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.12);"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
+              ${mine ? (isOpen ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.88);border:1px solid #fecdd3;color:#f43f5e;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.12);"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : `<button type="button" disabled title="Thư đang niêm phong — chưa thể xóa trước ngày mở" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.85);border:1px solid #e2e8f0;color:#94a3b8;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:not-allowed;opacity:.8;"><i data-lucide="lock" class="w-3 h-3"></i></button>`) : ''}
               <div class="${frozen ? 'letter-frozen' : ''}" style="position:relative;width:100%;height:106px;border-radius:16px;overflow:hidden;border:2px solid ${frozen ? '#7dd3fc' : '#ffffff'};background:${backColor};box-shadow:0 10px 24px -12px rgba(0,0,0,.20);transition:transform .2s;">
                 <div style="position:absolute;inset:0;background:${bodyColor};clip-path:polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);"></div>
                 <div style="position:absolute;top:0;left:0;right:0;height:58px;background:${flapColor};clip-path:polygon(0 0, 100% 0, 50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
@@ -4901,17 +4965,33 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
             </div>`;
       }).join('');
-      const writeTh = mauThemeOf(letterDesign);
-      const writePt = mauPatOf(letterDesign);
-      const writeEnv = mauEnvOf(letterDesign, myWho || 'xiquach');
+      const activeDesign = letterDraftOrCurrent();
+      const writeTh = mauThemeOf(activeDesign);
+      const writePt = mauPatOf(activeDesign);
+      const writeEnv = mauEnvOf(activeDesign, myWho || 'xiquach');
       const tonePill = (v, label) => `<button type="button" data-action="capsule-tone" data-tone="${v}" class="rounded-full font-extrabold transition active:scale-95" style="${STD42}${capsuleTone === v ? (v === 'dong' ? 'background:#fff3bf;color:#92400e;border:2px solid #fcd34d;' : 'background:#ffe4ef;color:#db2777;border:2px solid #f9a8d4;') : 'background:#ffffff;color:#64748b;border:2px solid #fce7f3;'}">${label}</button>`;
-      const themeBtn = (t) => `<button type="button" data-action="letter-paper" data-value="${t.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${t.bg};color:${t.text};border:2px solid ${t.border};${letterDesign.paper === t.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${t.name}</button>`;
-      const patBtn = (pt) => `<button type="button" data-action="letter-pattern" data-value="${pt.id}" class="rounded-2xl bg-slate-50 font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;border:2px solid ${letterDesign.pattern === pt.id ? '#ec4899' : '#e2e8f0'};color:#334155;${letterDesign.pattern === pt.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${pt.name}</button>`;
-      const envBtn = (ev) => `<button type="button" data-action="letter-env" data-value="${ev.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${ev.main};color:#7c2d12;border:2px solid #ffffff;${letterDesign.env === ev.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${ev.name}</button>`;
-      const sealBtn = (em) => `<button type="button" data-action="letter-seal" data-value="${em}" class="rounded-2xl bg-slate-50 flex items-center justify-center transition active:scale-95" style="padding:4px 0;font-size:18px;line-height:1.3;border:2px solid ${letterDesign.seal === em ? '#ec4899' : '#e2e8f0'};${letterDesign.seal === em ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${em}</button>`;
+      const themeBtn = (t) => `<button type="button" data-action="letter-paper" data-value="${t.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${t.bg};color:${t.text};border:2px solid ${t.border};${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${t.name}</button>`;
+      const patBtn = (pt) => `<button type="button" data-action="letter-pattern" data-value="${pt.id}" class="rounded-2xl bg-slate-50 font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;border:2px solid ${activeDesign.pattern === pt.id ? '#ec4899' : '#e2e8f0'};color:#334155;${activeDesign.pattern === pt.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${pt.name}</button>`;
+      const envBtn = (ev) => `<button type="button" data-action="letter-env" data-value="${ev.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${ev.main};color:#7c2d12;border:2px solid #ffffff;${activeDesign.env === ev.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${ev.name}</button>`;
+      const sealBtn = (em) => `<button type="button" data-action="letter-seal" data-value="${em}" class="rounded-2xl bg-slate-50 flex items-center justify-center transition active:scale-95" style="padding:4px 0;font-size:18px;line-height:1.3;border:2px solid ${activeDesign.seal === em ? '#ec4899' : '#e2e8f0'};${activeDesign.seal === em ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${em}</button>`;
       const stickerBtn = (em) => {
-        const on = (letterDesign.stickers || []).includes(em);
+        const on = (activeDesign.stickers || []).includes(em);
         return `<button type="button" data-action="letter-sticker" data-value="${em}" class="rounded-2xl flex items-center justify-center transition active:scale-95" style="padding:4px 0;font-size:18px;line-height:1.3;background:${on ? '#fce7f3' : '#fdf2f8'};border:2px solid ${on ? '#ec4899' : '#fce7f3'};">${em}</button>`;
+      };
+      const currentKey = letterDesignKey(activeDesign);
+      const cardPresetBtn = (card) => {
+        const th = mauThemeOf(card.design);
+        const pt = mauPatOf(card.design);
+        const ev = mauEnvOf(card.design, 'xiquach');
+        const active = letterDesignKey(card.design) === currentKey;
+        return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}">
+          <div class="${pt.cls}" style="position:relative;height:46px;border-radius:10px;background-color:${th.bg};border:1.5px solid ${th.border};overflow:hidden;">
+            <div style="position:absolute;left:0;right:0;top:0;height:24px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+            <span style="position:absolute;left:50%;top:24px;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
+            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:5px;bottom:3px;' : 'right:5px;bottom:3px;'}font-size:11px;">${st}</span>`).join('')}
+          </div>
+          <div style="font-size:10px;font-weight:800;color:#475569;margin-top:5px;line-height:1.2;">${card.icon} ${card.name}</div>
+        </button>`;
       };
       const decorSection = `
             <div id="decorOverlay" data-action="decor-close" style="position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.4);${capsuleDecorOpen ? '' : 'visibility:hidden;'}">
@@ -4919,6 +4999,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div style="display:flex;align-items:center;justify-content:space-between;">
                   <div style="font-size:14px;font-weight:900;color:#1e293b;">🎨 Trang trí thư &amp; phong bì</div>
                   <button type="button" data-action="letter-decor-toggle" style="width:32px;height:32px;border-radius:9999px;background:#f1f5f9;color:#475569;font-weight:800;">✕</button>
+                </div>
+                <div>
+                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">💌 Kiểu thiệp</div>
+                  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">${LETTER_CARD_PRESETS.map(card => cardPresetBtn(card)).join('')}</div>
                 </div>
                 <div>
                   <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Màu giấy</div>
@@ -4937,10 +5021,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${LETTER_SEALS_MAU.map(em => sealBtn(em)).join('')}</div>
                 </div>
                 <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Thả sticker lên thư <span style="color:#db2777;font-weight:800;">(đã thả ${(letterDesign.stickers || []).length}/8)</span></div>
+                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Thả sticker lên thư <span style="color:#db2777;font-weight:800;">(đã thả ${(activeDesign.stickers || []).length}/8)</span></div>
                   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${LETTER_STICKERS.map(em => stickerBtn(em)).join('')}</div>
                 </div>
-                <button type="button" data-action="letter-random" style="width:100%;padding:10px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);">🎲 Phối màu ngẫu nhiên</button>
+                <button type="button" data-action="letter-apply" style="width:100%;padding:11px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);">✨ Áp dụng thiết kế này</button>
               </div>
             </div>`;
       const isCustomDays = capsuleDaysSel === 'custom';
@@ -4976,9 +5060,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
                 <div class="relative z-[1] text-[13px] font-extrabold" style="color:${writeTh.border};">Gửi đến: ${partnerLabel}</div>
                 <textarea id="capsuleTextInput" name="capsuleText" rows="5" maxlength="500" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="font-family:'Dancing Script',cursive;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
-                ${letterStickersHtml(letterDesign.stickers)}
+                ${letterStickersHtml(activeDesign.stickers)}
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
-                  <span id="paperEnvPreview">Phong bì: ${writeEnv.name} ${letterDesign.seal}</span>
+                  <span id="paperEnvPreview">Phong bì: ${writeEnv.name} ${activeDesign.seal}</span>
                   <span>💕 YÊU THƯƠNG 💕</span>
                 </div>
               </div>
@@ -6489,7 +6573,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const raw = calendarStorage.getItem(CHAT_LS_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) {
+            const hadVoice = parsed.some(n => n && (n.voiceId || n.voiceDurationSec));
+            const cleaned = parsed.filter(n => n && String(n.text || '').trim()).map(n => { const c = { ...n }; delete c.voiceId; delete c.voiceDurationSec; return c; });
+            if (hadVoice) { try { calendarStorage.setItem(CHAT_LS_KEY, JSON.stringify(cleaned)); } catch (e) {} }
+            return cleaned;
+          }
         }
       } catch (e) {}
       return createDefaultChatNotes();
@@ -6518,145 +6607,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const [datePart, timePart] = ts.split('T');
       if (!datePart) return ts;
       return `${fmtDateVN(datePart)}${timePart ? ' — ' + timePart : ''}`;
-    }
-
-    // ==================== ISOLATED VOICE MESSAGE STORAGE (IndexedDB) ====================
-    const VOICE_DB_NAME = 'lich_sinh_hoat_voice_db_v1';
-    const VOICE_STORE = 'voices';
-    let voiceDbPromise = null;
-    function openVoiceDb() {
-      if (voiceDbPromise) return voiceDbPromise;
-      voiceDbPromise = new Promise((resolve, reject) => {
-        if (!window.indexedDB) { reject(new Error('No IndexedDB')); return; }
-        const req = indexedDB.open(VOICE_DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(VOICE_STORE)) db.createObjectStore(VOICE_STORE, { keyPath: 'id' });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      return voiceDbPromise;
-    }
-    async function saveVoiceBlob(id, blob) {
-      const db = await openVoiceDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(VOICE_STORE, 'readwrite');
-        tx.objectStore(VOICE_STORE).put({ id, blob, mime: blob.type || 'audio/webm', createdAt: Date.now() });
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-    async function getVoiceBlob(id) {
-      try {
-        const db = await openVoiceDb();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(VOICE_STORE, 'readonly');
-          const req = tx.objectStore(VOICE_STORE).get(id);
-          req.onsuccess = () => resolve(req.result ? req.result.blob : null);
-          req.onerror = () => reject(req.error);
-        });
-      } catch (e) { return null; }
-    }
-    async function deleteVoiceBlob(id) {
-      if (!id) return;
-      try {
-        const db = await openVoiceDb();
-        const tx = db.transaction(VOICE_STORE, 'readwrite');
-        tx.objectStore(VOICE_STORE).delete(id);
-      } catch (e) {}
-    }
-
-    let voiceRecorder = null;
-    let voiceChunks = [];
-    let voiceTimer = null;
-    let voiceRecordingSec = 0;
-    let isVoiceRecording = false;
-    let draftVoiceBlob = null;
-    let draftVoiceUrl = '';
-    let draftVoiceDuration = 0;
-    const voiceObjectUrls = new Map();
-
-    function fmtVoiceDur(sec) {
-      const s = Math.max(0, Math.round(Number(sec) || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${m}:${String(r).padStart(2, '0')}`;
-    }
-
-    function clearDraftVoice() {
-      if (draftVoiceUrl) {
-        try { URL.revokeObjectURL(draftVoiceUrl); } catch (e) {}
-      }
-      draftVoiceBlob = null;
-      draftVoiceUrl = '';
-      draftVoiceDuration = 0;
-    }
-
-    function hydrateChatVoices() {
-      document.querySelectorAll('audio[data-voice-id]').forEach(async (el) => {
-        const vid = el.dataset.voiceId;
-        if (!vid || el.dataset.loaded === '1') return;
-        el.dataset.loaded = '1';
-        let url = voiceObjectUrls.get(vid);
-        if (!url) {
-          const blob = await getVoiceBlob(vid);
-          if (!blob) return;
-          url = URL.createObjectURL(blob);
-          voiceObjectUrls.set(vid, url);
-        }
-        el.src = url;
-      });
-    }
-
-    async function toggleVoiceRecording() {
-      if (isVoiceRecording && voiceRecorder) {
-        try { voiceRecorder.stop(); } catch (e) {}
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Trình duyệt hiện tại chưa hỗ trợ ghi âm voice!', '⚠️');
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        voiceChunks = [];
-        voiceRecordingSec = 0;
-        isVoiceRecording = true;
-        clearDraftVoice();
-        const mimePref = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
-        voiceRecorder = mimePref ? new MediaRecorder(stream, { mimeType: mimePref }) : new MediaRecorder(stream);
-        voiceRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
-        };
-        voiceRecorder.onstop = () => {
-          clearInterval(voiceTimer);
-          voiceTimer = null;
-          isVoiceRecording = false;
-          stream.getTracks().forEach(t => t.stop());
-          if (voiceChunks.length > 0) {
-            const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
-            draftVoiceBlob = blob;
-            draftVoiceUrl = URL.createObjectURL(blob);
-            draftVoiceDuration = Math.max(1, voiceRecordingSec);
-            showToast(`Đã ghi xong (${fmtVoiceDur(draftVoiceDuration)}) — bấm Gửi nhé!`, '🎙️');
-          }
-          render();
-        };
-        voiceRecorder.start();
-        voiceTimer = setInterval(() => {
-          voiceRecordingSec++;
-          const lbl = document.getElementById('voiceRecTimer');
-          if (lbl) lbl.textContent = fmtVoiceDur(voiceRecordingSec);
-          if (voiceRecordingSec >= 180 && voiceRecorder && isVoiceRecording) {
-            try { voiceRecorder.stop(); } catch (e) {}
-          }
-        }, 1000);
-        render();
-      } catch (err) {
-        isVoiceRecording = false;
-        showToast('Không thể truy cập micro! Hãy cấp quyền ghi âm nhé.', '⚠️');
-      }
     }
 
     // ==================== CHAT APPEARANCE & NICKNAME PREFS ====================
@@ -6961,7 +6911,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                       <span>${fmtChatTime(n.timestamp)}</span>
                       ${n.pinned ? '<span title="Đã ghim">📌</span>' : ''}
                     </div>
-                    <div class="rounded-2xl border px-3.5 py-2 text-xs sm:text-sm leading-snug shadow-sm space-y-1.5 ${bubbleCls}">${n.voiceId ? `<div class="space-y-1"><div class="text-[10px] font-bold opacity-80 flex items-center gap-1"><span>🎙️ Tin nhắn thoại</span><span class="opacity-50">—</span><span>${fmtVoiceDur(n.voiceDurationSec || 0)}</span></div><audio controls preload="metadata" data-voice-id="${esc(n.voiceId)}" class="w-52 sm:w-64 h-8 rounded-lg"></audio></div>` : ''}${n.text ? `<div class="whitespace-pre-wrap break-words">${esc(n.text)}</div>` : ''}</div>
+                    <div class="rounded-2xl border px-3.5 py-2 text-xs sm:text-sm leading-snug shadow-sm space-y-1.5 ${bubbleCls}">${n.text ? `<div class="whitespace-pre-wrap break-words">${esc(n.text)}</div>` : ''}</div>
                     <div class="mt-1 flex flex-wrap items-center gap-1 px-1">
                       ${CHAT_REACTIONS.map(em => {
                         const active = reacts.includes(em);
@@ -7006,26 +6956,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
             </div>
 
-            ${draftVoiceBlob ? `
-              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-rose-50 border border-rose-200">
-                <div class="flex flex-wrap items-center gap-2 min-w-0">
-                  <span class="text-xs font-bold text-rose-700 whitespace-nowrap">🎙️ Bản ghi (${fmtVoiceDur(draftVoiceDuration)})</span>
-                  <audio controls src="${draftVoiceUrl}" class="h-8 w-52 sm:w-60"></audio>
-                </div>
-                <button type="button" id="btnClearDraftVoice" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold transition shrink-0">
-                  Xóa
-                </button>
-              </div>
-            ` : ''}
-
             <form id="formChatSend" class="flex items-end gap-2">
               <textarea id="chatInput" rows="2" placeholder="Nhập tin nhắn...."
                 class="flex-1 px-3.5 py-2.5 rounded-2xl border theme-border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-300 resize-none"></textarea>
-              <button type="button" id="btnVoiceRecord" title="${isVoiceRecording ? 'Dừng ghi âm' : 'Ghi âm tin nhắn thoại'}"
-                class="px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition shrink-0 ${isVoiceRecording ? 'bg-rose-500 text-white animate-pulse' : 'bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600'}">
-                <i data-lucide="${isVoiceRecording ? 'square' : 'mic'}" class="w-4 h-4"></i>
-                <span id="voiceRecTimer" class="${isVoiceRecording ? '' : 'hidden sm:inline'}">${isVoiceRecording ? fmtVoiceDur(voiceRecordingSec) : 'Voice'}</span>
-              </button>
               <button type="submit" aria-label="Gửi tin nhắn" class="px-4 py-3 rounded-2xl theme-head text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm hover:opacity-95 transition shrink-0">
                 <i data-lucide="send" class="w-4 h-4"></i><span class="hidden sm:inline">Gửi</span>
               </button>
@@ -7040,30 +6973,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     async function sendChatMessage(text) {
       const clean = (text || '').trim();
-      if (!clean && !draftVoiceBlob) return;
+      if (!clean) return;
       const mySendWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
       if (!mySendWho) { showToast('Hãy đăng nhập bằng tài khoản Mango hoặc Xí Quách để gửi tin nhắn!', '🔒'); return; }
       chatSender = mySendWho;
-      let voiceId = '';
-      let voiceDurationSec = 0;
-      if (draftVoiceBlob) {
-        voiceId = uid('vc');
-        voiceDurationSec = draftVoiceDuration || 1;
-        try {
-          await saveVoiceBlob(voiceId, draftVoiceBlob);
-          voiceObjectUrls.set(voiceId, URL.createObjectURL(draftVoiceBlob));
-        } catch (err) {
-          showToast('Không thể lưu file ghi âm vào trình duyệt!', '⚠️');
-          return;
-        }
-        clearDraftVoice();
-      }
       chatNotes.push({
         id: uid('cn'),
         sender: chatSender,
         text: clean,
-        voiceId: voiceId || undefined,
-        voiceDurationSec: voiceId ? voiceDurationSec : undefined,
         timestamp: nowTimestampStr(),
         pinned: false,
         reactions: []
@@ -7075,7 +6992,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (area) area.scrollTop = area.scrollHeight;
       const inp = document.getElementById('chatInput');
       if (inp) inp.focus();
-      showToast(voiceId ? 'Đã gửi tin nhắn thoại!' : 'Đã gửi lời nhắn!', voiceId ? '🎙️' : (chatSender === 'mango' ? '🥭' : '🌵'));
+      showToast('Đã gửi lời nhắn!', chatSender === 'mango' ? '🥭' : '🌵');
     }
 
     function bindChatEvents() {
@@ -7105,11 +7022,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       }
       const btnCustomize = document.getElementById('btnChatCustomize');
       if (btnCustomize) btnCustomize.addEventListener('click', openChatCustomizeModal);
-      const btnVoice = document.getElementById('btnVoiceRecord');
-      if (btnVoice) btnVoice.addEventListener('click', toggleVoiceRecording);
-      const btnClearVoice = document.getElementById('btnClearDraftVoice');
-      if (btnClearVoice) btnClearVoice.addEventListener('click', () => { clearDraftVoice(); render(); });
-      hydrateChatVoices();
       const area = document.getElementById('chatScrollArea');
       if (area) area.scrollTop = area.scrollHeight;
 
@@ -7202,7 +7114,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           const myD2 = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
           if (!myD2 || n.sender !== myD2) { showToast('Bạn chỉ xóa được tin nhắn của chính mình!', '🔒'); return; }
           openConfirmModal('Xóa lời nhắn?', 'Lời nhắn này sẽ bị xóa khỏi góc Nhắn gửi.', () => {
-            if (n.voiceId) deleteVoiceBlob(n.voiceId);
             chatNotes = chatNotes.filter(x => x.id !== n.id);
             saveChatNotes(); render();
             showToast('Đã xóa lời nhắn', '🗑️');
@@ -9662,35 +9573,51 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           } else if (action === 'decor-close') {
             if (e.target !== el) return;
             capsuleDecorOpen = false;
+            letterDraft = null;
             render();
           } else if (action === 'letter-decor-toggle') {
-            capsuleDecorOpen = !capsuleDecorOpen;
+            if (capsuleDecorOpen) {
+              capsuleDecorOpen = false;
+              letterDraft = null;
+            } else {
+              capsuleDecorOpen = true;
+              letterDraft = { ...letterDesign, stickers: [...(letterDesign.stickers || [])] };
+            }
             render();
-          } else if (action === 'letter-random') {
-            letterDesign.paper = LETTER_THEMES[Math.floor(Math.random() * LETTER_THEMES.length)].id;
-            letterDesign.pattern = LETTER_PATS[Math.floor(Math.random() * LETTER_PATS.length)].id;
-            letterDesign.env = LETTER_ENVS_MAU[Math.floor(Math.random() * LETTER_ENVS_MAU.length)].id;
-            letterDesign.seal = LETTER_SEALS_MAU[Math.floor(Math.random() * LETTER_SEALS_MAU.length)];
+          } else if (action === 'letter-card-preset') {
+            const preset = LETTER_CARD_PRESETS.find(p => p.id === el.dataset.value);
+            if (preset) {
+              letterDraft = { ...preset.design, stickers: [...preset.design.stickers] };
+              render();
+            }
+          } else if (action === 'letter-apply') {
+            if (letterDraft) {
+              letterDesign = { paper: letterDraft.paper, pattern: letterDraft.pattern, env: letterDraft.env, seal: letterDraft.seal, stickers: [...(letterDraft.stickers || [])] };
+            }
+            letterDraft = null;
+            capsuleDecorOpen = false;
             render();
+            showToast('✨ Đã áp dụng thiết kế thiệp!', '💌');
           } else if (action === 'letter-paper') {
-            letterDesign.paper = el.dataset.value;
+            ensureLetterDraft().paper = el.dataset.value;
             render();
           } else if (action === 'letter-pattern') {
-            letterDesign.pattern = el.dataset.value;
+            ensureLetterDraft().pattern = el.dataset.value;
             render();
           } else if (action === 'letter-env') {
-            letterDesign.env = el.dataset.value;
+            ensureLetterDraft().env = el.dataset.value;
             render();
           } else if (action === 'letter-seal') {
-            letterDesign.seal = el.dataset.value;
+            ensureLetterDraft().seal = el.dataset.value;
             render();
           } else if (action === 'letter-sticker') {
             const st = el.dataset.value;
-            const arr = letterDesign.stickers || [];
+            const d = ensureLetterDraft();
+            const arr = d.stickers || [];
             const ix = arr.indexOf(st);
             if (ix >= 0) arr.splice(ix, 1);
             else if (arr.length < 8) arr.push(st);
-            letterDesign.stickers = arr;
+            d.stickers = arr;
             render();
           } else if (action === 'chill-filter') {
             chillFilter = el.dataset.filter || 'ALL';
