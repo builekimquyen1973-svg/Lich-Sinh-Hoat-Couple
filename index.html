@@ -14902,7 +14902,7 @@ WebPRiffParser dominikhlbg@gmail.com
   const originalSetItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
     originalSetItem.apply(this, arguments);
-    const syncIncluded = typeof key === "string" && key.indexOf("lich_sinh_hoat_") === 0 && key !== "lich_sinh_hoat_privacy_lock_v1";
+    const syncIncluded = typeof key === "string" && (key.indexOf("lich_sinh_hoat_") === 0 || key === "couple_sfx_muted_v1") && key !== "lich_sinh_hoat_privacy_lock_v1";
     if (!dangNhanTuCloud && syncIncluded) {
       if (auth.currentUser && ALLOWED_EMAILS.includes(auth.currentUser.email)) {
         syncPending = true;
@@ -14941,7 +14941,7 @@ WebPRiffParser dominikhlbg@gmail.com
       const allData = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k || k.indexOf("lich_sinh_hoat_") !== 0) continue;
+        if (!k || (k.indexOf("lich_sinh_hoat_") !== 0 && k !== "couple_sfx_muted_v1")) continue;
         if (k === "lich_sinh_hoat_privacy_lock_v1") continue;
         allData[k] = localStorage.getItem(k);
       }
