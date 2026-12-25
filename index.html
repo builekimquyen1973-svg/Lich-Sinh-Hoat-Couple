@@ -14940,6 +14940,17 @@ WebPRiffParser dominikhlbg@gmail.com
     }
   });
 
+  function cleanChatNotesValue(value) {
+    try {
+      const arr = JSON.parse(value);
+      if (!Array.isArray(arr)) return value;
+      const hadVoice = arr.some(n => n && (n.voiceId || n.voiceDurationSec));
+      if (!hadVoice) return value;
+      const cleaned = arr.filter(n => n && String(n.text || "").trim()).map(n => { const c = { ...n }; delete c.voiceId; delete c.voiceDurationSec; return c; });
+      return JSON.stringify(cleaned);
+    } catch (e) { return value; }
+  }
+
   function batDongBoRealtime() {
     onSnapshot(docRef, (snap) => {
       if (!snap.exists()) {
@@ -14955,14 +14966,18 @@ WebPRiffParser dominikhlbg@gmail.com
         }
         if (cloudData && typeof cloudData === "object") {
           let coThayDoi = false;
+          let canDayChatSach = false;
           dangNhanTuCloud = true;
           for (const [k, v] of Object.entries(cloudData)) {
-            if (localStorage.getItem(k) !== v) {
-              originalSetItem.call(localStorage, k, v);
+            const incoming = k === "lich_sinh_hoat_chat_notes_v1" ? cleanChatNotesValue(v) : v;
+            if (incoming !== v) canDayChatSach = true;
+            if (localStorage.getItem(k) !== incoming) {
+              originalSetItem.call(localStorage, k, incoming);
               coThayDoi = true;
             }
           }
           dangNhanTuCloud = false;
+          if (canDayChatSach) setTimeout(dayToanBoLenCloud, 80);
           // Tự tải lại trang để hiện dữ liệu mới từ người thứ 2
           if (coThayDoi && data.updatedBy !== auth.currentUser?.email) {
             location.reload();
