@@ -4577,7 +4577,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const b = ensureBonding();
       const c = b.capsules.find(x => x.id === id);
       if (!c) return;
-      if (Number(c.unlockAt || 0) > Date.now()) { showToast('🔒 Thư đang niêm phong — chưa thể xóa trước ngày mở thư nhé!', '🔒'); return; }
       const myWho = (typeof getStreakMyWho === 'function') ? (getStreakMyWho() || '') : '';
       if (myWho && c.sender !== myWho) { showToast('Chỉ người viết thư mới xóa được lá thư này!', '🔒'); return; }
       openConfirmModal('Xóa lá thư này?', 'Lá thư này sẽ bị xóa khỏi Hộp Thư.', () => {
@@ -4981,7 +4980,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const senderLabel = c.sender === 'mango' ? '🥭 Mango' : c.sender === 'xiquach' ? '🌵 Xí Quách' : '💌 Lá thư';
         return `
             <div data-action="${isOpen ? 'capsule-open' : 'capsule-locked'}" data-id="${c.id}" style="cursor:pointer;position:relative;">
-              ${mine ? (isOpen ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.88);border:1px solid #fecdd3;color:#f43f5e;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.12);"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : `<button type="button" disabled title="Thư đang niêm phong — chưa thể xóa trước ngày mở" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.85);border:1px solid #e2e8f0;color:#94a3b8;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:not-allowed;opacity:.8;"><i data-lucide="lock" class="w-3 h-3"></i></button>`) : ''}
+              ${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.88);border:1px solid #fecdd3;color:#f43f5e;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.12);"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
               <div class="${frozen ? 'letter-frozen' : ''}" style="position:relative;width:100%;height:106px;border-radius:16px;overflow:hidden;border:2px solid ${frozen ? '#7dd3fc' : '#ffffff'};background:${backColor};box-shadow:0 10px 24px -12px rgba(0,0,0,.20);transition:transform .2s;">
                 <div style="position:absolute;inset:0;background:${bodyColor};clip-path:polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);"></div>
                 <div style="position:absolute;top:0;left:0;right:0;height:58px;background:${flapColor};clip-path:polygon(0 0, 100% 0, 50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
