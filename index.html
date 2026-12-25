@@ -889,7 +889,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     window.CoupleSFX = (function () {
       var STORAGE_KEY = 'couple_sfx_muted_v1';
       var audioCtx = null;
-      var volume = 0.28;
+      var volume = 0.5;
       var isMuted = false;
       try { isMuted = localStorage.getItem(STORAGE_KEY) === 'true'; } catch (e) {}
 
@@ -970,6 +970,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         }
       };
 
+      try {
+        document.addEventListener('pointerdown', function () {
+          try { getCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+        });
+      } catch (e) {}
       return {
         play: function (name) { if (EFFECTS[name]) EFFECTS[name](); },
         toggleMute: function () { isMuted = !isMuted; try { localStorage.setItem(STORAGE_KEY, String(isMuted)); } catch (e) {} return isMuted; },
@@ -4750,7 +4755,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             o.type = 'sine'; o.frequency.value = f;
             const t = ctx.currentTime + 0.03 + i * 0.11;
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.32, t + 0.03);
             g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
             o.connect(g); g.connect(ctx.destination);
             o.start(t); o.stop(t + 0.75);
@@ -5786,7 +5791,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                       ${labels}
                     </div>
                     <button type="button" id="spinHubBtn" data-spin-action="start" title="Bấm vào tâm vòng để quay" class="spin-hub-idle absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center gap-1 z-10 transition hover:scale-105 active:scale-95 cursor-pointer" style="width:88px;height:88px;background:linear-gradient(145deg,#fb7185,#f43f5e 45%,#f97316);border:4px solid #ffffff;box-shadow:0 12px 30px rgba(244,63,94,0.45), inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -4px 10px rgba(0,0,0,0.18);">
-                      <span id="spinHubIcon" class="text-[26px] leading-none" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.25));">🎡</span>
+                      <span id="spinHubIcon" class="text-[26px] leading-none" style="line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.25));">🎡</span>
                       <span id="spinHubLabel" class="text-[11px] font-black text-white leading-none text-center" style="letter-spacing:0.18em; text-shadow:0 1px 3px rgba(0,0,0,0.3);">${shownPick ? 'QUAY LẠI' : 'QUAY'}</span>
                     </button>
                   </div>
