@@ -4389,7 +4389,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function letterStickersHtml(stickers) {
       const list = Array.isArray(stickers) ? stickers : [];
       const pos = ['top:10px;left:12px;', 'top:10px;right:12px;', 'bottom:38px;left:12px;', 'bottom:38px;right:12px;', 'top:44%;left:8px;', 'top:44%;right:8px;', 'bottom:64px;left:45%;', 'top:38px;left:45%;'];
-      return list.slice(0, 8).map((st, i) => `<span class="absolute z-10 pointer-events-none" style="${pos[i % pos.length]}font-size:22px;line-height:1;">${esc(st)}</span>`).join('');
+      return list.slice(0, 8).map((st, i) => `<span class="absolute pointer-events-none" style="${pos[i % pos.length]}font-size:22px;line-height:1;z-index:0;">${esc(st)}</span>`).join('');
     }
     let chillFilter = 'ALL';
     let chillPickId = '';
@@ -4931,7 +4931,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div style="position:absolute;inset:0;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6);background:${env.dark};"></div>
             <div id="envCard" class="env-letter-slide ${pt.cls}" style="position:absolute;left:12px;right:12px;top:8px;height:150px;border-radius:16px;border:2px solid ${th.border};padding:16px;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;background-color:${th.bg};color:${th.text};">
               ${letterStickersHtml(des.stickers)}
-              <div style="font-size:11px;font-weight:800;opacity:.75;">Từ: ${senderLabel}</div>
+              <div style="font-size:11px;font-weight:800;opacity:.75;position:relative;z-index:1;">Từ: ${senderLabel}</div>
               <div style="font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.55;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;">${esc(c.text)}</div>
               <div style="text-align:center;font-size:10px;font-weight:800;opacity:.7;">💕 YÊU THƯƠNG 💕</div>
             </div>
@@ -5103,8 +5103,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
             <form id="formCapsule" class="mt-1">
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
-                <div class="relative z-[1] text-[13px] font-extrabold" style="color:${writeTh.border};">Gửi đến: ${partnerLabel}</div>
-                <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
+                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;">Gửi đến: ${partnerLabel}</div>
+                <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
                 ${letterStickersHtml(activeDesign.stickers)}
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
                   <span id="paperEnvPreview">Phong bì: ${writeEnv.name} ${activeDesign.seal}</span>
