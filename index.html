@@ -7367,7 +7367,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return photosList.filter(p => {
         if (photoFilter === 'FAV' && !photoIsFav(p)) return false;
         if (photoViewMode !== 'all' && getPhotoPostStyle(p) !== photoViewMode) return false;
-        if (['couple', 'xiquach', 'mango'].includes(photoFilter) && p.tag !== photoFilter) return false;
+        if (photoFilter === 'mango' && getPhotoOwner(p) !== 'mango') return false;
+        if (photoFilter === 'xiquach' && getPhotoOwner(p) !== 'xiquach') return false;
+        if (photoFilter === 'couple' && p.tag !== 'couple') return false;
         if (q) {
           const hay = `${p.caption || ''} ${p.date || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -7425,8 +7427,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div style="display:flex;gap:6px;width:100%;">
               ${[
                 { id: 'ALL', label: `Tất cả (${photosList.length})` },
-                { id: 'mango', label: `🥭 ${getNick('mango')}` },
-                { id: 'xiquach', label: `🌵 ${getNick('xiquach')}` }
+                { id: 'mango', label: `🥭 ${getNick('mango')} (${photosList.filter(x => getPhotoOwner(x) === 'mango').length})` },
+                { id: 'xiquach', label: `🌵 ${getNick('xiquach')} (${photosList.filter(x => getPhotoOwner(x) === 'xiquach').length})` }
               ].map(f => `
                 <button type="button" data-photo-filter="${f.id}" style="flex:1;min-width:0;text-align:center;padding-left:4px;padding-right:4px;"
                   class="px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap overflow-hidden ${photoFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-pink-50'}">
