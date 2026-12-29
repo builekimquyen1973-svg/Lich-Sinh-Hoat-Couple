@@ -724,6 +724,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:640px){.photo-feed-grid{grid-template-columns:repeat(2,1fr);}}
     @media(min-width:1024px){.photo-feed-grid{grid-template-columns:repeat(4,1fr);}}
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
+    @media(max-width:768px){input,select,textarea{font-size:16px!important;}}
     .pb-mtabs{display:none;gap:8px;padding:10px 12px 0;}
     @media(max-width:1023px){
       .pb-mtabs{display:flex;}
@@ -1078,19 +1079,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       showToast('Chưa lưu được. Kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.', '⚠️');
     }
     function getLiveTodayParts() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+        const m = {}; parts.forEach(pt => { m[pt.type] = pt.value; });
+        if (m.year && m.month && m.day) return { year: Number(m.year), month0: Number(m.month) - 1, month1: Number(m.month), day: Number(m.day), iso: `${m.year}-${m.month}-${m.day}`, shortVN: `${m.day}/${m.month}`, fullVN: `${m.day}/${m.month}/${m.year}` };
+      } catch (e) {}
       const now = new Date();
-      return {
-        year: now.getFullYear(),
-        month0: now.getMonth(),
-        month1: now.getMonth() + 1,
-        day: now.getDate(),
-        iso: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
-        shortVN: `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`,
-        fullVN: `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`
-      };
+      return { year: now.getFullYear(), month0: now.getMonth(), month1: now.getMonth() + 1, day: now.getDate(), iso: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`, shortVN: `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`, fullVN: `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}` };
     }
-    const TODAY_INFO = getLiveTodayParts();
-    const TODAY_STR = TODAY_INFO.iso;
+    let TODAY_INFO = getLiveTodayParts();
+    let TODAY_STR = TODAY_INFO.iso;
 
     function getAutoWeekInfo(offsetWeeks = 0) {
       const now = new Date();
@@ -5247,6 +5245,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         });
         capForm.addEventListener(saveEditEvent, (e) => {
           e.preventDefault();
+          const _submitBtn = capForm.querySelector('button[type="submit"]');
+          if (_submitBtn && _submitBtn.disabled) return;
+          if (_submitBtn) { _submitBtn.disabled = true; const _oldTxt = _submitBtn.textContent; _submitBtn.textContent = 'Đang lưu...'; setTimeout(() => { if (_submitBtn.isConnected) { _submitBtn.disabled = false; _submitBtn.textContent = _oldTxt; } }, 2500); }
           const fd = new FormData(e.target);
           const text = String(fd.get('capsuleText') || '').trim();
           if (!text) { showToast('Hãy viết vài dòng cho lá thư tương lai nhé!', '💌'); return; }
@@ -7788,8 +7789,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const DPR = Math.max(2, Math.min(3, Math.ceil(window.devicePixelRatio || 2)));
       const capEl = document.getElementById('pbCaptionInp');
       const cap = ((capEl && capEl.value) || '').trim() || 'Mango & Xí Quách';
-      const now = new Date();
-      const dStr = String(now.getDate()).padStart(2, '0') + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getFullYear()).slice(2);
+      const _vp = getLiveTodayParts();
+      const dStr = String(_vp.day).padStart(2, '0') + '-' + String(_vp.month1).padStart(2, '0') + '-' + String(_vp.year).slice(2);
       let W = 320, H = 740;
       const slots = [];
       if (pbLayout === 'strip' || pbLayout === 'retroDot' || pbLayout === 'ticket' || pbLayout === 'stamp') {
@@ -7954,6 +7955,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (btn) btn.textContent = '🎥 Bật Camera';
     }
 
+    try {
+      if (!window.__pbCamCleanupBound) {
+        window.__pbCamCleanupBound = true;
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pbStream) stopPbCamera(); });
+        window.addEventListener('pagehide', () => { if (pbStream) stopPbCamera(); });
+      }
+    } catch (e) {}
+
     async function startPbCamera() {
       const ph = document.getElementById('pbPlaceholder');
       const btn = document.getElementById('pbCameraBtn');
@@ -8018,6 +8027,33 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       }
     }
 
+    let _pbAudioCtx = null;
+    function pbBeep(freq, dur, vol, type) {
+      try {
+        try { if (window.CoupleSFX && window.CoupleSFX.isMuted && window.CoupleSFX.isMuted()) return; } catch (e) {}
+        try { if (localStorage.getItem('couple_sfx_muted_v1') === 'true') return; } catch (e) {}
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!_pbAudioCtx) _pbAudioCtx = new AC();
+        const ctx = _pbAudioCtx;
+        const run = () => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || 'sine'; o.frequency.value = freq;
+          const t = ctx.currentTime;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + (dur || 0.12) + 0.03);
+        };
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume().then(run).catch(run); else run();
+      } catch (e) {}
+    }
+    function pbShutterSound() {
+      pbBeep(1800, 0.05, 0.22, 'square');
+      setTimeout(() => pbBeep(900, 0.08, 0.18, 'square'), 45);
+    }
+
     async function shootPhotobookStrip() {
       const video = document.getElementById('pbVideo');
       if (pbShooting) return;
@@ -8028,12 +8064,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       try {
         for (let s = 0; s < 4; s++) {
           for (let c = 3; c >= 1; c--) {
-            if (cd) { cd.classList.remove('hidden'); cd.style.display = 'flex'; cd.textContent = c; }
+            if (cd) { cd.classList.remove('hidden'); cd.style.display = 'flex'; cd.textContent = c; pbBeep(659, 0.1, 0.16); }
             await new Promise(r => setTimeout(r, 450));
             if (photosMainTab !== 'photobook' || !document.getElementById('pbVideo')) { pbShooting = false; return; }
           }
           if (cd) { cd.classList.add('hidden'); cd.style.display = 'none'; }
-          if (fl) { fl.style.opacity = '0.9'; setTimeout(() => { fl.style.opacity = '0'; }, 120); }
+          if (fl) { fl.style.opacity = '0.9'; setTimeout(() => { fl.style.opacity = '0'; }, 120); pbShutterSound(); }
           if (pbStream && video && video.videoWidth > 0) {
             const tmp = document.createElement('canvas');
             tmp.width = video.videoWidth; tmp.height = video.videoHeight;
@@ -8156,7 +8192,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="pb-left" id="pbShootCol">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
                 <div>
-                  <div style="font-size:14px;font-weight:900;">📸 Chụp Photobook 4 khung</div>
+                  <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:20px;line-height:1;">📸</span><span style="font-family:'Dancing Script','Quicksand',cursive;font-size:25px;font-weight:700;background:linear-gradient(135deg,#db2777,#e11d48);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;">Chụp Photobook 4 khung</span></div>
                   <div style="font-size:11px;font-weight:500;opacity:.6;">Bật camera chụp liên tiếp 3-2-1 hoặc chọn ảnh từ máy</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -9283,6 +9319,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     // MAIN RENDER
     function render() {
+      try { TODAY_INFO = getLiveTodayParts(); TODAY_STR = TODAY_INFO.iso; } catch (e) {}
       const tab = state.ui.activeTab;
       applyTheme(tab);
       const root = document.getElementById('appRoot');
