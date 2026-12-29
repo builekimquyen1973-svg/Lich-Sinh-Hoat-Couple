@@ -5266,13 +5266,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             days = [0, 30, 180, 365].includes(Number(daysRaw)) ? Number(daysRaw) : 30;
             unlockAt = now + days * 86400000;
           }
+          const _sd = letterDraftOrCurrent();
+          letterDesign = { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, stickers: [...(_sd.stickers || [])] };
+          saveLetterDesign();
           ensureBonding().capsules.unshift({
             id: uid('cap'),
             sender: myWho,
             text,
             days,
             tone: capsuleTone,
-            design: { paper: letterDesign.paper, pattern: letterDesign.pattern, env: letterDesign.env, seal: letterDesign.seal, stickers: [...(letterDesign.stickers || [])] },
+            design: { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, stickers: [...(_sd.stickers || [])] },
             read: false,
             createdAt: now,
             unlockAt
@@ -10692,12 +10695,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           } else if (action === 'decor-close') {
             if (e.target !== el) return;
             capsuleDecorOpen = false;
-            letterDraft = null;
             render();
           } else if (action === 'letter-decor-toggle') {
             if (capsuleDecorOpen) {
               capsuleDecorOpen = false;
-              letterDraft = null;
             } else {
               capsuleDecorOpen = true;
               letterDraft = { ...letterDesign, stickers: [...(letterDesign.stickers || [])] };
