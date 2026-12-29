@@ -726,10 +726,20 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
     @media(max-width:768px){input,select,textarea{font-size:16px!important;}}
     .pb-mtabs{display:none;gap:8px;padding:10px 12px 0;}
-    @media(max-width:1023px){
-      .pb-mtabs{display:flex;}
-      .pb-grid.pb-m-prev .pb-left{display:none;}
-      .pb-grid:not(.pb-m-prev) .pb-right{display:none;}
+    .pb-decor-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start;margin-top:14px;}
+    .pb-decor-prev{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;}
+    .pb-decor-controls{min-width:0;}
+    @media(min-width:768px){
+      .pb-decor-grid{grid-template-columns:repeat(12,minmax(0,1fr));}
+      .pb-decor-prev{grid-column:span 5;position:sticky;top:12px;}
+      .pb-decor-controls{grid-column:span 7;}
+    }
+    @media(max-width:767px){
+      .pb-decor-grid{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:10px;}
+      .pb-decor-prev{position:sticky;top:8px;}
+      .pb-decor-controls{max-height:75vh;overflow-y:auto;padding-right:2px;}
+      .pb-decor-controls .pb-btn{padding:5px 7px;font-size:10px;}
+      .pb-decor-controls button[data-pb-color]{width:24px!important;height:24px!important;}
     }
     .coupon-style-love{background:linear-gradient(135deg,#f9c9d8,#f4b2c8);border:2px solid #ee9db7;border-radius:12px;}
     .coupon-style-love::before,.coupon-style-love::after{background:#fff7fa;border-color:#ee9db7;}
@@ -7670,14 +7680,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
 
     function setMobileView(v) {
-      const grid = document.getElementById('pbGrid');
-      const bS = document.getElementById('pbMTabShoot');
-      const bP = document.getElementById('pbMTabPreview');
-      const isPrev = v === 'preview';
-      if (grid) grid.classList.toggle('pb-m-prev', isPrev);
-      if (bS) { bS.style.background = isPrev ? '#fff1f2' : '#ec4899'; bS.style.color = isPrev ? '#0f172a' : '#ffffff'; bS.style.boxShadow = isPrev ? 'none' : '0 2px 8px rgba(236,72,153,.35)'; }
-      if (bP) { bP.style.background = isPrev ? '#ec4899' : '#ffffff'; bP.style.color = isPrev ? '#ffffff' : '#0f172a'; bP.style.boxShadow = isPrev ? '0 2px 8px rgba(236,72,153,.35)' : 'none'; }
-      if (isPrev) drawPbStrip();
+      const el = document.getElementById('pbDecorGrid');
+      if (el && el.scrollIntoView) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+      drawPbStrip();
     }
 
     function drawPbRoundRect(ctx, x, y, w, h, r) {
@@ -8134,9 +8139,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           img.onload = () => {
             pbFrames[i] = img;
             loaded++;
-            if (loaded === files.length) drawPbStrip();
+            if (loaded === files.length) { drawPbStrip(); setMobileView('preview'); }
           };
-          img.onerror = () => { loaded++; if (loaded === files.length) drawPbStrip(); };
+          img.onerror = () => { loaded++; if (loaded === files.length) { drawPbStrip(); setMobileView('preview'); } };
           img.src = ev.target.result;
         };
         r.readAsDataURL(file);
@@ -8209,12 +8214,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     function renderPhotobookPane() {
       return `
-          <div id="pbMobileTabs" class="pb-mtabs">
-            <button type="button" id="pbMTabShoot" style="flex:1;padding:9px 6px;border-radius:12px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:#ec4899;color:#fff;box-shadow:0 2px 8px rgba(236,72,153,.35);">📷 Chụp &amp; Chỉnh</button>
-            <button type="button" id="pbMTabPreview" style="flex:1;padding:9px 6px;border-radius:12px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:#ffffff;color:#0f172a;">🖼️ Xem hình</button>
-          </div>
-          <div id="pbGrid" class="pb-grid">
-            <div class="pb-left" id="pbShootCol">
+          <div>
+            <div class="pb-camcard">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
                 <div>
                   <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:20px;line-height:1;">📸</span><span style="font-family:'Dancing Script','Quicksand',cursive;font-size:25px;font-weight:700;background:linear-gradient(135deg,#db2777,#e11d48);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;">Chụp Photobook 4 khung</span></div>
@@ -8257,7 +8258,30 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <input id="pbFilesInput" type="file" accept="image/*" multiple style="display:none;" />
                 </label>
               </div>
-              <div style="margin-top:12px;border-radius:16px;background:rgba(252,231,243,.55);border:1px solid #fce7f3;padding:12px;display:flex;flex-direction:column;gap:12px;">
+                          </div>
+            <div class="pb-decor-grid" id="pbDecorGrid">
+              <div class="pb-decor-prev" id="pbPreviewCol">
+              <div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-bottom:8px;border-bottom:1px solid #fce7f3;">
+                <span style="font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#334155;">🖼️ Xem hình</span>
+                <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;">3x Ultra-HD</span>
+              </div>
+              <div style="width:100%;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:14px;border:1px solid #f1f5f9;min-height:300px;box-sizing:border-box;">
+                <canvas id="pbCanvas" width="360" height="1060" style="width:auto;height:auto;max-width:230px;max-height:520px;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto;"></canvas>
+              </div>
+              <div style="width:100%;">
+                <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
+                <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
+                <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;">
+                <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
+                <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#0f172a;color:#fff;border-color:#0f172a;">⬇ Tải PNG</button>
+                <button type="button" id="pbPdfBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#e11d48;color:#fff;border-color:#e11d48;">🖨️ Lưu PDF</button>
+                <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="flex:1 1 100%;padding:10px 14px;">💾 Lưu Kho ảnh</button>
+              </div>
+                          </div>
+              <div class="pb-decor-controls" id="pbShootCol">
+                <div style="margin-top:12px;border-radius:16px;background:rgba(252,231,243,.55);border:1px solid #fce7f3;padding:12px;display:flex;flex-direction:column;gap:12px;">
                 <div>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
                     <span style="font-size:11px;font-weight:700;color:#64748b;">Chữ ký:</span>
@@ -8292,30 +8316,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <div id="pbBgRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
                 </div>
               </div>
-            </div>
-            <div class="pb-right" id="pbPreviewCol">
-              <div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-bottom:8px;border-bottom:1px solid #fce7f3;">
-                <span style="font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#334155;">🖼️ Xem hình</span>
-                <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;">3x Ultra-HD</span>
-              </div>
-              <div style="width:100%;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:14px;border:1px solid #f1f5f9;min-height:300px;box-sizing:border-box;">
-                <canvas id="pbCanvas" width="360" height="1060" style="width:auto;height:auto;max-width:230px;max-height:520px;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto;"></canvas>
-              </div>
-              <div style="width:100%;">
-                <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
-                <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
-                <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;">
-                <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
-                <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#0f172a;color:#fff;border-color:#0f172a;">⬇ Tải PNG</button>
-                <button type="button" id="pbPdfBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#e11d48;color:#fff;border-color:#e11d48;">🖨️ Lưu PDF</button>
-                <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="flex:1 1 100%;padding:10px 14px;">💾 Lưu Kho ảnh</button>
               </div>
             </div>
           </div>`;
     }
-
 
     function openPhotoUploadModal() {
       const todayIso = getLiveTodayParts().iso;
