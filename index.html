@@ -720,6 +720,9 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     .pb-on-dark{background:#0f172a!important;color:#ffffff!important;border-color:#0f172a!important;}
     .pb-shoot{background:linear-gradient(135deg,#ec4899,#fb7185)!important;color:#ffffff!important;border:1.5px solid #fb7185!important;box-shadow:0 4px 14px rgba(236,72,153,.35);}
     .pb-layouts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+    .photo-feed-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+    @media(min-width:640px){.photo-feed-grid{grid-template-columns:repeat(2,1fr);}}
+    @media(min-width:1024px){.photo-feed-grid{grid-template-columns:repeat(4,1fr);}}
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
     .coupon-style-love{background:linear-gradient(135deg,#f9c9d8,#f4b2c8);border:2px solid #ee9db7;border-radius:12px;}
     .coupon-style-love::before,.coupon-style-love::after{background:#fff7fa;border-color:#ee9db7;}
@@ -4982,7 +4985,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const readCount = sortedAll.filter(c => !!c.read).length;
       const unreadCount = sortedAll.length - readCount;
       const STD42 = 'height:42px;padding-left:20px;padding-right:20px;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;';
-      const filterPill = (v, label) => `<button type="button" data-action="capsule-filter" data-filter="${v}" class="rounded-full font-extrabold transition active:scale-95" style="${STD42}${capsuleFilter === v ? 'background:linear-gradient(135deg,#ec4899,#f43f5e);color:#ffffff;border:2px solid #f43f5e;' : 'background:#fff1f2;color:#e11d48;border:2px solid #ffe4e6;'}">${label}</button>`;
+      const filterPill = (v, label) => `<button type="button" data-action="capsule-filter" data-filter="${v}" class="rounded-full font-extrabold transition active:scale-95" style="flex:1;min-width:0;height:38px;padding-left:6px;padding-right:6px;font-size:12px;white-space:nowrap;${capsuleFilter === v ? 'background:linear-gradient(135deg,#ec4899,#f43f5e);color:#ffffff;border:2px solid #f43f5e;' : 'background:#fff1f2;color:#e11d48;border:2px solid #ffe4e6;'}">${label}</button>`;
       const cards = filtered.length === 0 ? `
             <div class="py-8 px-4 text-center text-xs text-slate-500 border-2 border-dashed border-pink-200 rounded-[24px] bg-white/70" style="grid-column:1/-1;">Chưa có lá thư nào ở mục này. Hãy viết một lá thư gửi tương lai nhé! 💌</div>` : filtered.map(c => {
         const isOpen = Number(c.unlockAt || 0) <= Date.now();
@@ -5002,7 +5005,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <div style="position:absolute;top:0;left:0;right:0;height:76px;background:${flapColor};clip-path:polygon(0 0, 100% 0, 50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
                 ${frozen ? '<span style="position:absolute;top:6px;right:6px;z-index:4;padding:2px 7px;border-radius:9999px;background:#0ea5e9;color:#ffffff;font-size:8px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.15);">❄️ Mới</span>' : ''}
                 <div style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#ffffff;border:2px solid #f9a8d4;box-shadow:0 4px 12px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;z-index:4;">${isOpen ? esc(des.seal) : '🔒'}</div>
-                ${c.read ? `<div style="position:absolute;right:8px;bottom:8px;transform:rotate(-12deg);z-index:5;pointer-events:none;">${daXemStampHtml(c.id, 58)}</div>` : ''}
+                ${c.read ? `<div style="position:absolute;right:6px;top:6px;transform:rotate(-12deg);z-index:5;pointer-events:none;">${daXemStampHtml(c.id, 42)}</div>` : ''}
               </div>
               <div style="text-align:center;padding:6px 4px 0;">
                 <div style="font-size:11px;font-weight:900;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${senderLabel}</div>
@@ -5014,7 +5017,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const writeTh = mauThemeOf(activeDesign);
       const writePt = mauPatOf(activeDesign);
       const writeEnv = mauEnvOf(activeDesign, myWho || 'xiquach');
-      const tonePill = (v, label) => `<button type="button" data-action="capsule-tone" data-tone="${v}" class="rounded-full font-extrabold transition active:scale-95" style="${STD42}${capsuleTone === v ? (v === 'dong' ? 'background:#fff3bf;color:#92400e;border:2px solid #fcd34d;' : 'background:#ffe4ef;color:#db2777;border:2px solid #f9a8d4;') : 'background:#ffffff;color:#64748b;border:2px solid #fce7f3;'}">${label}</button>`;
+      const tonePill = (v, label) => `<button type="button" data-action="capsule-tone" data-tone="${v}" class="rounded-full font-extrabold transition active:scale-95" style="flex:1;min-width:0;height:38px;padding-left:6px;padding-right:6px;font-size:12px;white-space:nowrap;${STD42}${capsuleTone === v ? (v === 'dong' ? 'background:#fff3bf;color:#92400e;border:2px solid #fcd34d;' : 'background:#ffe4ef;color:#db2777;border:2px solid #f9a8d4;') : 'background:#ffffff;color:#64748b;border:2px solid #fce7f3;'}">${label}</button>`;
       const themeBtn = (t) => `<button type="button" data-action="letter-paper" data-value="${t.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${t.bg};color:${t.text};border:2px solid ${t.border};${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${t.name}</button>`;
       const patBtn = (pt) => `<button type="button" data-action="letter-pattern" data-value="${pt.id}" class="rounded-2xl bg-slate-50 font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;border:2px solid ${activeDesign.pattern === pt.id ? '#ec4899' : '#e2e8f0'};color:#334155;${activeDesign.pattern === pt.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${pt.name}</button>`;
       const envBtn = (ev) => `<button type="button" data-action="letter-env" data-value="${ev.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${ev.main};color:#7c2d12;border:2px solid #ffffff;${activeDesign.env === ev.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${ev.name}</button>`;
@@ -5078,14 +5081,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       <div class="space-y-4 max-w-3xl mx-auto">
         <section class="card overflow-hidden">
           <div class="p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
+            <div style="display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="min-width:0;">
                 <div class="font-cute font-bold text-base sm:text-lg theme-text">📬 Kệ Hộp Thư Đã Lưu</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Thư chưa đọc sẽ đóng băng ❄️ — chạm mở để tan băng &amp; nghe âm thanh!</div>
               </div>
-              <button type="button" data-action="capsule-write-new" class="rounded-full text-white font-extrabold shadow-md transition active:scale-95 shrink-0 whitespace-nowrap" style="background:#ec4899;${STD42}border:2px solid #ec4899;">✍️ Viết thư mới</button>
+              <button type="button" data-action="capsule-write-new" class="rounded-full text-white font-extrabold shadow-md transition active:scale-95" style="background:#ec4899;border:2px solid #ec4899;height:38px;padding:0 14px;font-size:12px;white-space:nowrap;flex:none;">✍️ Viết thư mới</button>
             </div>
-            <div class="flex flex-wrap gap-1.5 mt-2.5">${filterPill('all', 'Tất cả (' + sortedAll.length + ')')}${filterPill('open', 'Đã mở (' + readCount + ')')}${filterPill('locked', 'Chưa mở (' + unreadCount + ')')}</div>
+            <div style="display:flex;gap:6px;margin-top:10px;width:100%;">${filterPill('all', 'Tất cả (' + sortedAll.length + ')')}${filterPill('open', 'Đã mở (' + readCount + ')')}${filterPill('locked', 'Chưa mở (' + unreadCount + ')')}</div>
             <div class="mailbox-grid" style="margin-top:12px;">${cards}</div>
           </div>
         </section>
@@ -5096,14 +5099,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <span class="font-cute font-bold text-base sm:text-lg theme-text">✍️ Viết thư gửi tương lai</span>
                 <span id="capsuleCharCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">${capsuleDraft.length} chữ · không giới hạn</span>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div style="display:flex;gap:8px;width:100%;">
                 ${tonePill('ngot', '💖 Ngọt ngào')}${tonePill('dong', '🌟 Động viên')}
-                <button type="button" data-action="letter-decor-toggle" class="rounded-full text-white font-extrabold shadow-md transition active:scale-95 whitespace-nowrap" style="background:#111827;${STD42}border:2px solid #111827;">🎨 Trang trí</button>
+                <button type="button" data-action="letter-decor-toggle" class="rounded-full text-white font-extrabold shadow-md transition active:scale-95" style="background:#111827;border:2px solid #111827;flex:1;min-width:0;height:38px;padding-left:6px;padding-right:6px;font-size:12px;white-space:nowrap;">🎨 Trang trí</button>
               </div>
             </div>
             <form id="formCapsule" class="mt-1">
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
-                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;">Gửi đến: ${partnerLabel}</div>
+                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;padding-left:34px;">Gửi đến: ${partnerLabel}</div>
                 <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
                 ${letterStickersHtml(activeDesign.stickers)}
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
@@ -5199,14 +5202,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return `
       <div class="space-y-4 max-w-3xl mx-auto overflow-x-hidden">
         <section class="card overflow-hidden">
-          <div class="flex flex-wrap items-center gap-3 p-4" style="background:rgba(255,255,255,.94);">
-            <div class="flex items-center gap-3">
-              <div class="flex items-center justify-center shrink-0" style="width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,#f472b6,#fb7185,#fbbf24);color:#ffffff;font-size:20px;line-height:1;box-shadow:0 6px 16px rgba(236,72,153,.35);">💕</div>
-              <div>
-                <h2 style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.2;">Góc Gắn Kết</h2>
-                <p style="font-size:11px;font-weight:600;color:#64748b;">Mango 🥭 &amp; Xí Quách 🌵</p>
-              </div>
-            </div>
+          <div class="flex items-center justify-center gap-3 p-4" style="background:rgba(255,255,255,.94);">
+            <div class="flex items-center justify-center shrink-0" style="width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,#f472b6,#fb7185,#fbbf24);color:#ffffff;font-size:20px;line-height:1;box-shadow:0 6px 16px rgba(236,72,153,.35);">💕</div>
+            <h2 style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.2;">Góc Gắn Kết</h2>
           </div>
           <div class="p-3 bg-rose-50/70 border-b border-rose-100">
             <div class="grid grid-cols-2 gap-2 max-w-xl mx-auto" style="background:rgba(255,255,255,.94);border:1px solid #fce7f3;border-radius:24px;padding:8px;box-shadow:0 20px 44px -24px rgba(236,72,153,.20),0 4px 16px -8px rgba(15,23,42,.05);">
@@ -7407,7 +7405,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           </div>
           <div class="p-2 grid grid-cols-2 gap-2 theme-soft-2 border-b theme-border">
             ${tabBtn('gallery', '<span>🖼️</span><span>Kho ảnh</span>')}
-            ${tabBtn('photobook', '<span>📸</span><span>Photobook (4 khung)</span>')}
+            ${tabBtn('photobook', '<span>📸</span><span>Photobook</span>')}
           </div>`;
       if (isPb) {
         return head + renderPhotobookPane() + `</section>`;
@@ -7421,19 +7419,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="px-4 py-3 theme-soft-2 border-b theme-border space-y-2.5">
             <div class="relative w-full">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm pointer-events-none">🔍</span>
-              <input id="photoSearchInput" type="text" value="${esc(photoSearch)}" placeholder="Tìm chú thích hoặc ngày..."
+              <input id="photoSearchInput" type="text" value="${esc(photoSearch)}" placeholder="Tìm chú thích hoặc ngày..." style="padding-left:40px;"
                 class="w-full pl-9 pr-4 py-2.5 rounded-full border theme-border bg-white text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-300" />
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div style="display:flex;gap:6px;width:100%;">
               ${[
                 { id: 'ALL', label: `Tất cả (${photosList.length})` },
-                { id: 'couple', label: '💑 Chung' },
-                { id: 'xiquach', label: `🌵 ${getNick('xiquach')}` },
                 { id: 'mango', label: `🥭 ${getNick('mango')}` },
-                { id: 'FAV', label: `❤️ Yêu thích (${favCount})` }
+                { id: 'xiquach', label: `🌵 ${getNick('xiquach')}` }
               ].map(f => `
-                <button type="button" data-photo-filter="${f.id}"
-                  class="px-3 py-1 rounded-full text-xs font-bold transition ${photoFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-pink-50'}">
+                <button type="button" data-photo-filter="${f.id}" style="flex:1;min-width:0;text-align:center;padding-left:4px;padding-right:4px;"
+                  class="px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap overflow-hidden ${photoFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-pink-50'}">
                   ${f.label}
                 </button>
               `).join('')}
@@ -7465,7 +7461,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <div class="text-xs">Bấm nút <strong>Thêm ảnh</strong> để tải 1 hoặc nhiều hình cùng lúc nhé!</div>
                 </div>
               ` : `
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5">
+                <div class="photo-feed-grid">
                   ${filtered.map((p, idx) => {
                     const tm = getPhotoTagMeta(p.tag);
                     const favs = getPhotoFavs(p);
@@ -7483,11 +7479,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     const headHtml = `
             <div class="flex items-center justify-between px-2.5 py-2 gap-1">
               <div class="flex items-center gap-1.5 min-w-0">
-                <div class="w-7 h-7 rounded-full ${ownerBg} ring-1 ring-pink-300 flex items-center justify-center text-sm shrink-0">${ownerEmoji}</div>
+                <div class="w-7 h-7 rounded-full ${ownerBg} ring-1 ring-pink-300 flex items-center justify-center text-sm shrink-0" style="overflow:hidden;flex:none;">${ownerWho ? renderAvatarInner(ownerWho, 'text-base') : '<span class="text-base leading-none">💑</span>'}</div>
                 <div class="leading-tight min-w-0"><div class="text-[11px] font-black truncate">${esc(ownerName)}</div><div class="text-[9px] font-semibold opacity-50">${p.date ? fmtDateVN(p.date) : ''}</div></div>
               </div>
               <div class="flex items-center gap-0.5 shrink-0">
-                <span title="${style}">${PHOTO_VIEW_LOGOS[style] || ''}</span>
                 <button type="button" data-photo-edit="${p.id}" class="w-6 h-6 rounded-full hover:bg-pink-50 text-[10px]" title="Sửa chú thích">✏️</button>
                 <button type="button" data-photo-del="${p.id}" class="w-6 h-6 rounded-full hover:bg-rose-50 text-[10px]" title="Xóa ảnh">🗑️</button>
               </div>
@@ -7495,7 +7490,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     const imgHtml = `
             <div class="relative aspect-square bg-pink-50 overflow-hidden cursor-pointer rounded-lg" data-photo-open="${p.id}">
               <img src="${p.dataUrl}" alt="${esc(p.caption || 'Ảnh kỷ niệm')}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-bold shadow-sm ${tm.cls}">${tm.label}</span>
               ${(seen.xiquach || seen.mango) ? `<div class="absolute bottom-2 right-2 pointer-events-none select-none" style="transform:rotate(-12deg)" title="${seen.xiquach ? '🌵 ' + esc(getNick('xiquach')) + ' đã xem' : ''}${seen.xiquach && seen.mango ? ' · ' : ''}${seen.mango ? '🥭 ' + esc(getNick('mango')) + ' đã xem' : ''}">${daXemStampHtml('ph' + p.id, 56)}</div>` : ''}
             </div>`;
                     const reactHtml = `
@@ -7554,6 +7548,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     // ===================== PHOTOBOOK 4 KHUNG (chụp/chọn ảnh, filter màu, cà mịn da) =====================
     let pbStream = null;
     let pbMirror = true;
+    let pbFacing = 'user';
     let pbFrames = [null, null, null, null];
     let pbBg = '#fce7f3';
     let pbInk = '#9d174d';
@@ -7639,9 +7634,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         if (ph) ph.innerHTML = '<div class="text-3xl">📷</div><div class="text-xs font-bold text-amber-200">Không hỗ trợ Camera ở môi trường này</div><div class="text-[11px] text-white/75">Hãy bấm nút <b>🖼️ Chọn 1–4 ảnh</b> bên dưới để ghép Photobook kèm cà mịn da &amp; Filter màu nhé!</div>';
         return;
       }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: pbFacing }, audio: false })
         .then(stream => {
           pbStream = stream;
+          pbMirror = pbFacing === 'user';
           const v = document.getElementById('pbVideo');
           if (v) { v.srcObject = stream; v.classList.remove('hidden'); v.style.transform = pbMirror ? 'scaleX(-1)' : ''; }
           if (ph) ph.classList.add('hidden');
@@ -7652,6 +7648,22 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           if (ph) ph.innerHTML = '<div class="text-3xl">🚫</div><div class="text-xs font-bold text-amber-200">' + reason + '</div><div class="text-[11px] text-white/75">Hãy bấm nút <b>🖼️ Chọn 1–4 ảnh</b> bên dưới để ghép Photobook kèm cà mịn da &amp; Filter màu nhé!</div>';
           showToast('⚠️ Không mở được camera — hãy dùng “Chọn 1–4 ảnh”!');
         });
+    }
+
+    function togglePbCamera() {
+      pbFacing = pbFacing === 'user' ? 'environment' : 'user';
+      pbMirror = pbFacing === 'user';
+      const btn = document.getElementById('pbSwitchCamBtn');
+      if (btn) btn.textContent = pbFacing === 'user' ? '🔄 Cam trước' : '🔄 Cam sau';
+      const v = document.getElementById('pbVideo');
+      if (v) v.style.transform = pbMirror ? 'scaleX(-1)' : '';
+      if (pbStream) {
+        try { pbStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        pbStream = null;
+        startPbCamera();
+      } else {
+        showToast(pbFacing === 'user' ? '🪞 Camera trước (lật gương)' : '🎥 Camera sau (không lật gương)');
+      }
     }
 
     function setPbFrame(bg, ink) {
@@ -7922,6 +7934,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <div style="font-size:30px;">📷</div>
                   <div style="font-size:12px;font-weight:700;">Bấm “Bật Camera” hoặc chọn 1–4 ảnh từ máy</div>
                 </div>
+                <button type="button" id="pbSwitchCamBtn" style="position:absolute;top:10px;right:10px;z-index:6;padding:6px 11px;border-radius:9999px;background:rgba(255,255,255,.9);color:#0f172a;font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.6);box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">🔄 Cam trước</button>
                 <div id="pbCountdown" class="hidden" style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.5);">3</div>
               </div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">
@@ -8409,6 +8422,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (pbMirrorBtn) pbMirrorBtn.addEventListener('click', toggleMirror);
       const pbCameraBtn = document.getElementById('pbCameraBtn');
       if (pbCameraBtn) pbCameraBtn.addEventListener('click', startPbCamera);
+      const pbSwitchCamBtn = document.getElementById('pbSwitchCamBtn');
+      if (pbSwitchCamBtn) pbSwitchCamBtn.addEventListener('click', togglePbCamera);
       const pbShootBtn = document.getElementById('pbShootBtn');
       if (pbShootBtn) pbShootBtn.addEventListener('click', shootPhotobookStrip);
       const pbFilesInp = document.getElementById('pbFilesInput');
@@ -10737,6 +10752,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </label>
           </div>
           <div class="flex items-center justify-between pt-1">
+            <span id="lkCamLabel" style="font-size:11px;font-weight:700;color:#9d174d;">📷 Đang dùng: Camera sau</span>
+            <button type="button" id="lkCamToggle" class="px-3 py-1.5 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">🔄 Đổi cam</button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
             <button type="button" id="btnOpenLocketTab" class="text-xs font-bold theme-text hover:underline">Xem bảng Locket →</button>
             <button type="button" onclick="closeModal()" class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold">Đóng</button>
           </div>
@@ -10744,6 +10763,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       `);
       document.getElementById('quickLocketGalleryInput')?.addEventListener('change', (e) => handleLocketQuickFile(e.target.files?.[0]));
       document.getElementById('quickLocketCameraInput')?.addEventListener('change', (e) => handleLocketQuickFile(e.target.files?.[0]));
+      document.getElementById('lkCamToggle')?.addEventListener('click', () => {
+        const inpC = document.getElementById('quickLocketCameraInput');
+        const lbl = document.getElementById('lkCamLabel');
+        if (!inpC) return;
+        const toUser = inpC.getAttribute('capture') !== 'user';
+        inpC.setAttribute('capture', toUser ? 'user' : 'environment');
+        if (lbl) lbl.textContent = toUser ? '📷 Đang dùng: Camera trước (lật gương)' : '📷 Đang dùng: Camera sau';
+        showToast(toUser ? '🪞 Camera trước — ảnh lật gương selfie' : '🎥 Camera sau — ảnh đúng chiều');
+      });
       document.getElementById('btnOpenLocketTab')?.addEventListener('click', () => { closeModal(); goToTab('locket'); });
     }
 
