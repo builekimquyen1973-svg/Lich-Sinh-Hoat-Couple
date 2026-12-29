@@ -8531,6 +8531,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <input name="caption" value="${esc(p.caption || '')}" placeholder="Nhập chú thích..." class="w-full px-3 py-2 rounded-xl border theme-border" />
           </div>
           <div>
+            <label class="block text-xs font-bold mb-1">Người đăng bài này (để phân loại theo từng người)</label>
+            <select name="owner" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
+              <option value="" ${!p.owner ? 'selected' : ''}>Chưa rõ người đăng (chỉ hiện ở Tất cả)</option>
+              <option value="mango" ${p.owner === 'mango' ? 'selected' : ''}>🥭 ${esc(getNick('mango'))}</option>
+              <option value="xiquach" ${p.owner === 'xiquach' ? 'selected' : ''}>🌵 ${esc(getNick('xiquach'))}</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-bold mb-1">Kiểu hiển thị bài đăng</label>
             <select name="postStyle" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
               <option value="instagram" ${getPhotoPostStyle(p) === 'instagram' ? 'selected' : ''}>📸 Instagram</option>
@@ -8561,6 +8569,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         p.date = fd.get('date') || '';
         p.caption = (fd.get('caption') || '').trim();
         p.postStyle = ['instagram', 'facebook', 'zalo'].includes(fd.get('postStyle')) ? fd.get('postStyle') : 'instagram';
+        p.owner = ['mango', 'xiquach'].includes(fd.get('owner')) ? fd.get('owner') : '';
         p.favs = { xiquach: fd.get('favXq') === 'on', mango: fd.get('favMg') === 'on' };
         p.fav = !!(p.favs.xiquach || p.favs.mango);
         await putPhotoRecord(p);
