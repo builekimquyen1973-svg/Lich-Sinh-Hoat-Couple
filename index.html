@@ -7781,6 +7781,30 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       ctx.restore();
     }
 
+    let pbReplaceIdx = -1;
+    function renderPbThumbs() {
+      const row = document.getElementById('pbThumbsRow');
+      if (!row) return;
+      if (!pbFrames.length) {
+        row.innerHTML = '<span style="font-size:11px;color:#94a3b8;font-style:italic;">Chưa có ảnh nào — chụp hoặc chọn ảnh, các ảnh sẽ hiện ở đây để chỉnh thứ tự.</span>';
+        return;
+      }
+      const sb = 'width:22px;height:22px;border-radius:7px;border:1.5px solid #f9a8d4;background:#fff;color:#be185d;font-size:12px;font-weight:800;cursor:pointer;line-height:1;padding:0;';
+      row.innerHTML = pbFrames.map((img, i) => `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+          <div style="position:relative;width:54px;height:54px;border-radius:10px;overflow:hidden;border:2px solid #f9a8d4;background:#fff;">
+            <img src="${img.src}" style="width:100%;height:100%;object-fit:cover;display:block;" />
+            <span style="position:absolute;top:1px;left:1px;min-width:16px;height:16px;padding:0 4px;border-radius:9999px;background:#ec4899;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;">${i + 1}</span>
+          </div>
+          <div style="display:flex;gap:2px;">
+            <button type="button" data-pb-thumb-act="left" data-idx="${i}" title="Chuyển lên trước" ${i === 0 ? 'disabled' : ''} style="${sb}${i === 0 ? 'opacity:.35;cursor:default;' : ''}">‹</button>
+            <button type="button" data-pb-thumb-act="right" data-idx="${i}" title="Chuyển xuống sau" ${i === pbFrames.length - 1 ? 'disabled' : ''} style="${sb}${i === pbFrames.length - 1 ? 'opacity:.35;cursor:default;' : ''}">›</button>
+            <button type="button" data-pb-thumb-act="replace" data-idx="${i}" title="Thay ảnh này" style="${sb}">🔄</button>
+            <button type="button" data-pb-thumb-act="del" data-idx="${i}" title="Xóa ảnh này" style="${sb}">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
     function drawPbStrip() {
       const canvas = document.getElementById('pbCanvas');
       if (!canvas) return;
@@ -7884,6 +7908,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const badge = document.getElementById('pbStatusBadge');
       if (badge) badge.textContent = DPR + 'x Ultra-HD';
       updateGuideRatio();
+      renderPbThumbs();
     }
 
     function renderPbControls() {
@@ -8275,6 +8300,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               <div style="width:100%;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:14px;border:1px solid #f1f5f9;min-height:300px;box-sizing:border-box;">
                 <canvas id="pbCanvas" width="360" height="1060" style="width:auto;height:auto;max-width:230px;max-height:520px;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto;"></canvas>
+              </div>
+              <div style="width:100%;">
+                <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
+                <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
+                <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
               </div>
               <div style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;">
                 <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
@@ -8733,6 +8763,29 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (pbPdfBtn2) pbPdfBtn2.addEventListener('click', downloadPbPdf);
       const pbSaveBtn2 = document.getElementById('pbSaveBtn');
       if (pbSaveBtn2) pbSaveBtn2.addEventListener('click', savePbToGallery);
+      const pbThumbsRowEl = document.getElementById('pbThumbsRow');
+      if (pbThumbsRowEl) pbThumbsRowEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pb-thumb-act]');
+        if (!btn || btn.disabled) return;
+        const idx = Number(btn.dataset.idx);
+        const act = btn.dataset.pbThumbAct;
+        if (act === 'left' && idx > 0) { const t = pbFrames[idx - 1]; pbFrames[idx - 1] = pbFrames[idx]; pbFrames[idx] = t; }
+        else if (act === 'right' && idx < pbFrames.length - 1) { const t = pbFrames[idx + 1]; pbFrames[idx + 1] = pbFrames[idx]; pbFrames[idx] = t; }
+        else if (act === 'del') { pbFrames.splice(idx, 1); }
+        else if (act === 'replace') { pbReplaceIdx = idx; const ri = document.getElementById('pbReplaceInput'); if (ri) ri.click(); return; }
+        else return;
+        drawPbStrip();
+      });
+      const pbReplaceInp = document.getElementById('pbReplaceInput');
+      if (pbReplaceInp) pbReplaceInp.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f || pbReplaceIdx < 0) return;
+        const doneIdx = pbReplaceIdx;
+        const r = new FileReader();
+        r.onload = (ev) => { const img = new Image(); img.onload = () => { pbFrames[doneIdx] = img; pbReplaceIdx = -1; drawPbStrip(); showToast('🔄 Đã thay ảnh số ' + (doneIdx + 1)); }; img.src = ev.target.result; };
+        r.readAsDataURL(f);
+      });
       const pbMagicBtn2 = document.getElementById('pbMagicBtn');
       if (pbMagicBtn2) pbMagicBtn2.addEventListener('click', magicMix);
       const pbMTabShoot = document.getElementById('pbMTabShoot');
