@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#cb58c7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,700&family=Pacifico&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="application-name" content="Lịch 2 người" />
@@ -724,6 +724,12 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:640px){.photo-feed-grid{grid-template-columns:repeat(2,1fr);}}
     @media(min-width:1024px){.photo-feed-grid{grid-template-columns:repeat(4,1fr);}}
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
+    .pb-mtabs{display:none;gap:8px;padding:10px 12px 0;}
+    @media(max-width:1023px){
+      .pb-mtabs{display:flex;}
+      .pb-grid.pb-m-prev .pb-left{display:none;}
+      .pb-grid:not(.pb-m-prev) .pb-right{display:none;}
+    }
     .coupon-style-love{background:linear-gradient(135deg,#f9c9d8,#f4b2c8);border:2px solid #ee9db7;border-radius:12px;}
     .coupon-style-love::before,.coupon-style-love::after{background:#fff7fa;border-color:#ee9db7;}
     .coupon-style-vintage{background:radial-gradient(circle at 12% 0,rgba(255,255,255,.5),transparent 28%),#f5bfd0;border:2px solid #eaa0b8;border-radius:10px;}
@@ -754,7 +760,8 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:640px){.decor-panel{left:auto;top:0;bottom:0;width:320px;border-radius:24px 0 0 24px;max-height:none;transform:translateX(105%);} .decor-panel.open{transform:translateX(0);}}
 
     </style>
-  </head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
 <body class="min-h-screen pb-14">
 
   <!-- TOP NAVIGATION (Card-style matching reference mockup) -->
@@ -7547,340 +7554,564 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       `;
     }
 
-    // ===================== PHOTOBOOK 4 KHUNG (chụp/chọn ảnh, filter màu, cà mịn da) =====================
+    // ===================== PHOTOBOOK STUDIO (ban PTB-VIP tich hop, CSS rieng de khong vo giao dien) =====================
     let pbStream = null;
-    let pbMirror = true;
     let pbFacing = 'user';
-    let pbFrames = [null, null, null, null];
-    let pbBg = '#fce7f3';
-    let pbInk = '#9d174d';
-    let pbLayout = 'strip4';
-    let pbPattern = 'none';
+    let pbFrames = [];
+    let pbColor = '#fce7f3';
+    let pbBg = 'dots';
+    let pbLayout = 'strip';
+    let pbFilter = 'none';
+    let pbFont = 'hand';
     let pbShooting = false;
-    let pbSmooth = 35;
-    let pbBright = 108;
-    let pbTone = 'none';
+    let pbShowGuide = true;
 
-    function getPbFilterString() {
-      const blurPx = (pbSmooth / 100) * 1.4;
-      const sat = 100 + Math.round((pbSmooth / 100) * 18);
-      const con = 100 + Math.round((pbSmooth / 100) * 5);
-      const base = 'brightness(' + pbBright + '%) contrast(' + con + '%) saturate(' + sat + '%)' + (blurPx > 0.05 ? ' blur(' + blurPx.toFixed(2) + 'px)' : '');
-      if (pbTone === 'pink') return base + ' sepia(16%) hue-rotate(-18deg) saturate(118%)';
-      if (pbTone === 'film') return base + ' sepia(34%) contrast(112%) saturate(92%)';
-      if (pbTone === 'warm') return base + ' sepia(24%) brightness(104%) saturate(122%)';
-      if (pbTone === 'bw') return base + ' grayscale(100%) contrast(114%)';
-      if (pbTone === 'cool') return base + ' hue-rotate(18deg) brightness(105%) saturate(95%)';
-      return base;
+    const PB_FONTS = [
+      { id: 'hand', name: 'Viết tay', css: '700 21px "Dancing Script", "Quicksand", "Be Vietnam Pro", sans-serif' },
+      { id: 'modern', name: 'Hiện đại', css: '800 14px "Be Vietnam Pro", sans-serif' },
+      { id: 'serif', name: 'Tạp chí', css: 'italic 700 16px "Playfair Display", "Be Vietnam Pro", serif' },
+      { id: 'cute', name: 'Dễ thương', css: '700 15px "Quicksand", "Be Vietnam Pro", sans-serif' },
+      { id: 'brush', name: 'Bút lông', css: '400 17px "Pacifico", "Quicksand", cursive' },
+      { id: 'mono', name: 'Đánh máy', css: '700 13px "Space Mono", "Be Vietnam Pro", monospace' }
+    ];
+    const PB_FILTERS = [
+      { id: 'none', name: 'Gốc', css: '' },
+      { id: 'canonR50', name: '📷 Canon R50', css: 'contrast(1.06) saturate(1.12) sepia(0.06)' },
+      { id: 'pink', name: '🌸 Hồng mơ', css: 'contrast(0.95) saturate(1.15) hue-rotate(-8deg) brightness(1.04)' },
+      { id: 'film', name: '🎞️ Film cổ', css: 'sepia(0.28) contrast(1.08) saturate(0.9)' },
+      { id: 'warm', name: '☀️ Ấm áp', css: 'sepia(0.18) saturate(1.18) brightness(1.03)' },
+      { id: 'bw', name: '🖤 Đen trắng', css: 'grayscale(1) contrast(1.15)' },
+      { id: 'cool', name: '❄️ Lạnh pastel', css: 'hue-rotate(12deg) saturate(0.88) brightness(1.05)' }
+    ];
+    const PB_LAYOUTS = [
+      { id: 'strip', name: '📏 Dải 4 dọc' },
+      { id: 'grid2', name: '⊞ Lưới 2×2' },
+      { id: 'grid6', name: '🎀 Lưới 2×3' },
+      { id: 'retroDot', name: '⚫ Bi đen retro' },
+      { id: 'film', name: '🎞️ Cuộn phim' },
+      { id: 'polaroid', name: '🤍 Polaroid' },
+      { id: 'mag', name: '📰 Tạp chí Y2K' },
+      { id: 'ticket', name: '🎟️ Vé xem phim' },
+      { id: 'y2k', name: '🪟 Cửa sổ Y2K' },
+      { id: 'stamp', name: '💌 Tem bưu điện' },
+      { id: 'heart4', name: '💕 Tim Hàn Quốc' },
+      { id: 'double', name: '✨ 4Cut Đôi' }
+    ];
+    const PB_COLORS = ['#ffffff', '#fffbeb', '#fce7f3', '#fbcfe8', '#fecdd3', '#fde68a', '#fed7aa', '#d1fae5', '#bbf7d0', '#bae6fd', '#e0f2fe', '#e9d5ff', '#f3e8ff', '#e2e8f0', '#94a3b8', '#0f172a', '#7f1d1d', '#1e3a8a', '#451a03', '#be185d'];
+    const PB_BGS = [
+      { id: 'none', name: 'Trơn' }, { id: 'dots', name: '⚪ Bi' }, { id: 'blackdots', name: '⚫ Bi đen' },
+      { id: 'hearts', name: '💕 Tim' }, { id: 'checker', name: '🏁 Caro' }, { id: 'bchecker', name: '♟️ Caro đen' },
+      { id: 'grid', name: '🧱 Ô ly' }, { id: 'stars', name: '✨ Sao' }, { id: 'stripes', name: '〰️ Sọc' },
+      { id: 'waves', name: '🌊 Sóng' }, { id: 'flowers', name: '🌸 Hoa' }, { id: 'cherry', name: '🍒 Cherry' },
+      { id: 'clouds', name: '☁️ Mây' }, { id: 'bows', name: '🎀 Nơ' }, { id: 'diamonds', name: '💎 Thoi' },
+      { id: 'bubbles', name: '🫧 Bóng' }
+    ];
+
+    function pbIsDarkColor(hex) {
+      return ['#0f172a', '#7f1d1d', '#1e3a8a', '#451a03', '#be185d'].indexOf(hex) !== -1;
     }
 
-    function paintPbBtns(selector, attr, current) {
-      document.querySelectorAll(selector).forEach(b => {
-        const act = b.getAttribute(attr) === current;
-        b.classList.remove('pb-on-pink', 'pb-on-dark');
-        if (act) b.classList.add(b.getAttribute('data-oncls') || 'pb-on-pink');
-      });
+    function getPbFilterString() {
+      const f = PB_FILTERS.find(x => x.id === pbFilter) || PB_FILTERS[0];
+      const brightEl = document.getElementById('pbBrightRange');
+      const smoothEl = document.getElementById('pbSmoothRange');
+      const bright = Number((brightEl && brightEl.value) || 100) / 100;
+      const smooth = Number((smoothEl && smoothEl.value) || 0);
+      const parts = [];
+      if (f.css) parts.push(f.css);
+      parts.push('brightness(' + bright.toFixed(2) + ')');
+      if (smooth > 0) parts.push('blur(' + (smooth * 0.015).toFixed(2) + 'px)');
+      return parts.join(' ');
     }
 
     function updatePbBeauty() {
       const sr = document.getElementById('pbSmoothRange');
       const br = document.getElementById('pbBrightRange');
-      if (sr) pbSmooth = Number(sr.value);
-      if (br) pbBright = Number(br.value);
       const sv = document.getElementById('pbSmoothVal');
       const bv = document.getElementById('pbBrightVal');
-      if (sv) sv.textContent = pbSmooth + '%';
-      if (bv) bv.textContent = pbBright + '%';
+      if (sv && sr) sv.textContent = sr.value + '%';
+      if (bv && br) bv.textContent = br.value + '%';
       const v = document.getElementById('pbVideo');
-      if (v) v.style.filter = getPbFilterString();
+      if (v && pbStream) { try { v.style.filter = getPbFilterString(); } catch (e) {} }
       drawPbStrip();
     }
 
-    function setPbTone(tone) {
-      pbTone = tone;
-      paintPbBtns('.pb-tone-btn', 'data-tone', tone);
-      updatePbBeauty();
-    }
-
-    function setPbBeautyPreset(preset) {
-      if (preset === 'off') { pbSmooth = 0; pbBright = 100; }
-      else if (preset === 'natural') { pbSmooth = 35; pbBright = 108; }
-      else if (preset === 'glow') { pbSmooth = 65; pbBright = 118; }
-      const sr = document.getElementById('pbSmoothRange');
-      const br = document.getElementById('pbBrightRange');
-      if (sr) sr.value = String(pbSmooth);
-      if (br) br.value = String(pbBright);
-      paintPbBtns('.pb-bp-btn', 'data-bp', preset);
-      updatePbBeauty();
-    }
-
-    function toggleMirror() {
-      pbMirror = !pbMirror;
-      const v = document.getElementById('pbVideo');
-      if (v) v.style.transform = pbMirror ? 'scaleX(-1)' : '';
-      showToast(pbMirror ? '🪞 Đã bật lật gương' : 'Đã tắt lật gương');
-    }
-
-    function stopPbCamera() {
-      if (pbStream) { try { pbStream.getTracks().forEach(t => t.stop()); } catch (e) {} pbStream = null; }
-      const v = document.getElementById('pbVideo');
-      if (v) { v.classList.add('hidden'); try { v.srcObject = null; } catch (e) {} }
-      const ph = document.getElementById('pbPlaceholder');
-      if (ph) ph.classList.remove('hidden');
-    }
-
-    function startPbCamera() {
-      const ph = document.getElementById('pbPlaceholder');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('⚠️ Thiết bị không hỗ trợ camera — hãy bấm “Chọn 1–4 ảnh” nhé!');
-        if (ph) ph.innerHTML = '<div class="text-3xl">📷</div><div class="text-xs font-bold text-amber-200">Không hỗ trợ Camera ở môi trường này</div><div class="text-[11px] text-white/75">Hãy bấm nút <b>🖼️ Chọn 1–4 ảnh</b> bên dưới để ghép Photobook kèm cà mịn da &amp; Filter màu nhé!</div>';
-        return;
-      }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: pbFacing }, audio: false })
-        .then(stream => {
-          pbStream = stream;
-          pbMirror = pbFacing === 'user';
-          const v = document.getElementById('pbVideo');
-          if (v) { v.srcObject = stream; v.classList.remove('hidden'); v.style.transform = pbMirror ? 'scaleX(-1)' : ''; }
-          if (ph) ph.classList.add('hidden');
-          showToast('🎥 Camera đã sẵn sàng! Bấm “Chụp 4 khung”.');
-        })
-        .catch(err => {
-          const reason = (err && err.name === 'NotAllowedError') ? 'Bạn chưa cho phép quyền Camera.' : 'Không tìm thấy camera trên thiết bị này.';
-          if (ph) ph.innerHTML = '<div class="text-3xl">🚫</div><div class="text-xs font-bold text-amber-200">' + reason + '</div><div class="text-[11px] text-white/75">Hãy bấm nút <b>🖼️ Chọn 1–4 ảnh</b> bên dưới để ghép Photobook kèm cà mịn da &amp; Filter màu nhé!</div>';
-          showToast('⚠️ Không mở được camera — hãy dùng “Chọn 1–4 ảnh”!');
-        });
-    }
-
-    function togglePbCamera() {
-      pbFacing = pbFacing === 'user' ? 'environment' : 'user';
-      pbMirror = pbFacing === 'user';
-      const btn = document.getElementById('pbSwitchCamBtn');
-      if (btn) btn.textContent = pbFacing === 'user' ? '🔄 Cam trước' : '🔄 Cam sau';
-      const v = document.getElementById('pbVideo');
-      if (v) v.style.transform = pbMirror ? 'scaleX(-1)' : '';
-      if (pbStream) {
-        try { pbStream.getTracks().forEach(t => t.stop()); } catch (e) {}
-        pbStream = null;
-        startPbCamera();
-      } else {
-        showToast(pbFacing === 'user' ? '🪞 Camera trước (lật gương)' : '🎥 Camera sau (không lật gương)');
+    function toggleGuide() {
+      pbShowGuide = !pbShowGuide;
+      const ov = document.getElementById('pbGuideOverlay');
+      if (ov) ov.style.display = pbShowGuide ? 'flex' : 'none';
+      const btn = document.getElementById('pbGuideBtn');
+      if (btn) {
+        btn.textContent = pbShowGuide ? '⊞ Khung canh: BẬT' : '⊞ Khung canh: TẮT';
+        btn.classList.toggle('pb-on-pink', pbShowGuide);
       }
     }
 
-    function setPbFrame(bg, ink) {
-      pbBg = bg;
-      pbInk = ink;
-      drawPbStrip();
+    function updateGuideRatio() {
+      const box = document.getElementById('pbGuideBox');
+      const lbl = document.getElementById('pbGuideLabel');
+      if (!box || !lbl) return;
+      let ratio = 216 / 128, label = 'Khung Dải 4 dọc';
+      if (pbLayout === 'grid2' || pbLayout === 'heart4' || pbLayout === 'y2k') { ratio = 138 / 132; label = 'Khung Vuông 2×2'; }
+      else if (pbLayout === 'grid6') { ratio = 132 / 122; label = 'Khung Lưới 2×3'; }
+      else if (pbLayout === 'film') { ratio = 204 / 122; label = 'Khung Cuộn phim'; }
+      else if (pbLayout === 'polaroid') { ratio = 256 / 274; label = 'Khung Polaroid'; }
+      else if (pbLayout === 'mag') { ratio = 280 / 200; label = 'Khung Tạp chí'; }
+      else if (pbLayout === 'double') { ratio = 152 / 78; label = 'Khung 4Cut Đôi'; }
+      box.style.aspectRatio = ratio.toFixed(3);
+      if (ratio >= 4 / 3) { box.style.width = '100%'; box.style.height = 'auto'; }
+      else { box.style.width = 'auto'; box.style.height = '100%'; }
+      lbl.textContent = label;
     }
 
-    function setPbLayout(layout) {
-      pbLayout = layout;
-      if (layout === 'film' && pbBg === '#fce7f3') { pbBg = '#18181b'; pbInk = '#f4f4f5'; }
-      paintPbBtns('.pb-layout-btn', 'data-layout', layout);
-      drawPbStrip();
+    function setMobileView(v) {
+      const grid = document.getElementById('pbGrid');
+      const bS = document.getElementById('pbMTabShoot');
+      const bP = document.getElementById('pbMTabPreview');
+      const isPrev = v === 'preview';
+      if (grid) grid.classList.toggle('pb-m-prev', isPrev);
+      if (bS) { bS.style.background = isPrev ? '#fff1f2' : '#ec4899'; bS.style.color = isPrev ? '#0f172a' : '#ffffff'; bS.style.boxShadow = isPrev ? 'none' : '0 2px 8px rgba(236,72,153,.35)'; }
+      if (bP) { bP.style.background = isPrev ? '#ec4899' : '#ffffff'; bP.style.color = isPrev ? '#ffffff' : '#0f172a'; bP.style.boxShadow = isPrev ? '0 2px 8px rgba(236,72,153,.35)' : 'none'; }
+      if (isPrev) drawPbStrip();
     }
 
-    function setPbPattern(pat) {
-      pbPattern = pat;
-      paintPbBtns('.pb-pat-btn', 'data-pat', pat);
-      drawPbStrip();
-    }
-
-    function drawPbSlotImage(ctx, img, x, y, w, h, radius, idx) {
-      ctx.save();
+    function drawPbRoundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
-      if (radius > 0 && ctx.roundRect) ctx.roundRect(x, y, w, h, radius);
-      else ctx.rect(x, y, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.fill();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawPbCoverImg(ctx, img, x, y, w, h, r) {
+      ctx.save();
+      drawPbRoundRect(ctx, x, y, w, h, r || 8);
       ctx.clip();
-      if (img) {
-        const scale = Math.max(w / img.width, h / img.height);
-        const dw = img.width * scale, dh = img.height * scale;
-        try { ctx.filter = getPbFilterString(); } catch (e) {}
-        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-        try { ctx.filter = 'none'; } catch (e) {}
-      } else {
-        ctx.fillStyle = pbInk;
-        ctx.globalAlpha = 0.38;
-        ctx.font = 'bold 16px Be Vietnam Pro, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Khung ' + (idx + 1), x + w / 2, y + h / 2 + 5);
-        ctx.globalAlpha = 1;
-      }
+      try { ctx.filter = getPbFilterString(); } catch (e) {}
+      const ir = img.width / img.height;
+      const tr = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ir > tr) { sw = img.height * tr; sx = (img.width - sw) / 2; }
+      else { sh = img.width / tr; sy = (img.height - sh) / 2; }
+      try { ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h); } catch (e) {}
+      try { ctx.filter = 'none'; } catch (e) {}
       ctx.restore();
     }
 
-    function drawPbBackground(ctx, W, H) {
-      ctx.fillStyle = pbBg;
-      ctx.fillRect(0, 0, W, H);
-      if (pbPattern === 'dots') {
-        ctx.save();
-        ctx.fillStyle = pbInk;
-        ctx.globalAlpha = 0.14;
-        for (let y = 14; y < H; y += 26) {
-          for (let x = 14; x < W; x += 26) {
-            ctx.beginPath();
-            ctx.arc(x + ((y / 26) % 2 ? 12 : 0), y, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        ctx.restore();
-      } else if (pbPattern === 'hearts') {
-        ctx.save();
-        ctx.globalAlpha = 0.22;
-        ctx.font = '16px sans-serif';
-        ctx.textAlign = 'center';
-        for (let hy = 22; hy < H; hy += 44) {
-          for (let hx = 22; hx < W; hx += 44) {
-            ctx.fillText('💕', hx + ((hy / 44) % 2 ? 18 : 0), hy);
-          }
-        }
-        ctx.restore();
-      }
+    function drawPbPlaceholderSlot(ctx, idx, x, y, w, h, r) {
+      const labels = ['SWEET MOMENT', 'HAPPY DAY', 'TOGETHER', 'FOREVER', 'LOVE YOU', 'MEMORIES'];
+      ctx.save();
+      drawPbRoundRect(ctx, x, y, w, h, r || 8);
+      ctx.fillStyle = pbIsDarkColor(pbColor) ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.06)';
+      ctx.fill();
+      ctx.strokeStyle = pbIsDarkColor(pbColor) ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = pbIsDarkColor(pbColor) ? 'rgba(255,255,255,0.85)' : '#475569';
+      ctx.font = '800 18px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0' + (idx + 1), x + w / 2, y + h / 2 - 10);
+      ctx.font = '700 9px "Be Vietnam Pro", sans-serif';
+      ctx.fillText(labels[idx % labels.length], x + w / 2, y + h / 2 + 12);
+      ctx.restore();
     }
 
-    function loadPbFiles(fileList) {
-      const files = Array.from(fileList || []).slice(0, 4);
-      if (!files.length) return;
-      let done = 0;
-      files.forEach((file, i) => {
-        const r = new FileReader();
-        r.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => { pbFrames[i] = img; drawPbStrip(); };
-          img.src = ev.target.result;
-        };
-        r.readAsDataURL(file);
-        done++;
-      });
-      showToast('🖼️ Đã nạp ' + files.length + ' ảnh vào khung Photobook!');
-    }
-
-    function shootPhotobookStrip() {
-      const video = document.getElementById('pbVideo');
-      if (!pbStream || !video) {
-        showToast('Hãy bấm “Bật Camera” hoặc “Chọn 1–4 ảnh” trước nhé!');
-        return;
-      }
-      if (pbShooting) return;
-      pbShooting = true;
-      const cd = document.getElementById('pbCountdown');
-      let shotIdx = 0;
-      const nextShot = () => {
-        if (shotIdx >= 4) {
-          if (cd) { cd.classList.add('hidden'); cd.style.display = 'none'; }
-          pbShooting = false;
-          showToast('✨ Đã chụp xong 4 khung! Tải PNG hoặc Lưu vào Kho ảnh nhé.');
-          return;
-        }
-        let count = 3;
-        if (cd) { cd.classList.remove('hidden'); cd.style.display = 'flex'; cd.textContent = count; }
-        const timer = setInterval(() => {
-          count--;
-          if (count > 0) {
-            if (cd) cd.textContent = count;
-          } else {
-            clearInterval(timer);
-            if (cd) cd.textContent = '📸';
-            const tmp = document.createElement('canvas');
-            tmp.width = 480; tmp.height = 360;
-            const tctx = tmp.getContext('2d');
-            if (pbMirror) { tctx.translate(tmp.width, 0); tctx.scale(-1, 1); }
-            try { tctx.filter = getPbFilterString(); } catch (e) {}
-            const vw = video.videoWidth || 480, vh = video.videoHeight || 360;
-            const s = Math.max(tmp.width / vw, tmp.height / vh);
-            try { tctx.drawImage(video, (tmp.width - vw * s) / 2, (tmp.height - vh * s) / 2, vw * s, vh * s); } catch (e) {}
-            try { tctx.filter = 'none'; } catch (e) {}
-            const img = new Image();
-            const idx = shotIdx;
-            img.onload = () => { pbFrames[idx] = img; drawPbStrip(); };
-            img.src = tmp.toDataURL('image/png');
-            shotIdx++;
-            setTimeout(nextShot, 550);
+    function drawPbPattern(ctx, W, H) {
+      const dark = pbIsDarkColor(pbColor);
+      ctx.save();
+      if (pbBg === 'dots') {
+        ctx.fillStyle = dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.75)';
+        for (let y = 12; y < H; y += 26) for (let x = 12; x < W; x += 26) { ctx.beginPath(); ctx.arc(x + ((y / 26) % 2 ? 12 : 0), y, 4.5, 0, Math.PI * 2); ctx.fill(); }
+      } else if (pbBg === 'blackdots') {
+        ctx.fillStyle = dark ? 'rgba(255,255,255,0.35)' : '#0f172a';
+        for (let by = 10; by < H; by += 22) for (let bx = 10; bx < W; bx += 22) { ctx.beginPath(); ctx.arc(bx, by, 3.8, 0, Math.PI * 2); ctx.fill(); }
+      } else if (pbBg === 'checker' || pbBg === 'bchecker') {
+        ctx.fillStyle = pbBg === 'bchecker' ? 'rgba(15,23,42,0.16)' : (dark ? 'rgba(255,255,255,0.14)' : 'rgba(236,72,153,0.12)');
+        const sz = 18;
+        for (let cy = 0; cy < H; cy += sz) for (let cx = 0; cx < W; cx += sz) { if (((cx / sz) + (cy / sz)) % 2 === 0) ctx.fillRect(cx, cy, sz, sz); }
+      } else if (pbBg === 'grid') {
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.14)';
+        ctx.lineWidth = 1;
+        for (let ly = 0; ly < H; ly += 20) { ctx.beginPath(); ctx.moveTo(0, ly + 0.5); ctx.lineTo(W, ly + 0.5); ctx.stroke(); }
+        for (let lx = 0; lx < W; lx += 20) { ctx.beginPath(); ctx.moveTo(lx + 0.5, 0); ctx.lineTo(lx + 0.5, H); ctx.stroke(); }
+      } else if (pbBg === 'stripes') {
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.18)' : 'rgba(236,72,153,0.14)';
+        ctx.lineWidth = 8;
+        for (let sx = -H; sx < W + H; sx += 28) { ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + H, H); ctx.stroke(); }
+      } else if (pbBg === 'waves') {
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.25)' : 'rgba(14,165,233,0.22)';
+        ctx.lineWidth = 2;
+        for (let wy = 16; wy < H; wy += 24) {
+          ctx.beginPath();
+          for (let wx = 0; wx <= W; wx += 8) {
+            const yPos = wy + Math.sin(wx * 0.08) * 5;
+            if (wx === 0) ctx.moveTo(wx, yPos); else ctx.lineTo(wx, yPos);
           }
-        }, 700);
-      };
-      nextShot();
+          ctx.stroke();
+        }
+      } else if (pbBg === 'diamonds') {
+        ctx.fillStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(244,114,182,0.18)';
+        for (let dy = 18; dy < H; dy += 32) for (let dx = 18; dx < W; dx += 32) {
+          ctx.beginPath(); ctx.moveTo(dx, dy - 7); ctx.lineTo(dx + 7, dy); ctx.lineTo(dx, dy + 7); ctx.lineTo(dx - 7, dy); ctx.closePath(); ctx.fill();
+        }
+      } else if (pbBg === 'bubbles') {
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(56,189,248,0.35)';
+        ctx.lineWidth = 1.5;
+        for (let uy = 18; uy < H; uy += 36) for (let ux = 18; ux < W; ux += 36) { ctx.beginPath(); ctx.arc(ux + ((uy / 36) % 2 ? 12 : 0), uy, 8, 0, Math.PI * 2); ctx.stroke(); }
+      } else {
+        const emMap = { hearts: '💕', stars: '✨', flowers: '🌸', cherry: '🍒', clouds: '☁️', bows: '🎀' };
+        const em = emMap[pbBg];
+        if (em) {
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.globalAlpha = dark ? 0.5 : 0.45;
+          for (let ey = 18; ey < H; ey += 38) for (let ex = 18; ex < W; ex += 38) ctx.fillText(em, ex + ((ey / 38) % 2 ? 16 : 0), ey);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
     }
 
     function drawPbStrip() {
       const canvas = document.getElementById('pbCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const DPR = Math.max(2, Math.min(3, Math.ceil(window.devicePixelRatio || 2)));
       const capEl = document.getElementById('pbCaptionInp');
-      const cap = (capEl && capEl.value) || 'Mango & Xí Quách';
+      const cap = ((capEl && capEl.value) || '').trim() || 'Mango & Xí Quách';
       const now = new Date();
-      const dStr = String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + now.getFullYear();
-      if (pbLayout === 'grid2x2') {
-        canvas.width = 560; canvas.height = 660;
-        const W = canvas.width, H = canvas.height;
-        drawPbBackground(ctx, W, H);
-        const pad = 26, gap = 16;
-        const cellW = (W - pad * 2 - gap) / 2;
-        const cellH = 240;
-        for (let i = 0; i < 4; i++) {
-          const col = i % 2, row = Math.floor(i / 2);
-          drawPbSlotImage(ctx, pbFrames[i], pad + col * (cellW + gap), pad + row * (cellH + gap), cellW, cellH, 16, i);
+      const dStr = String(now.getDate()).padStart(2, '0') + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getFullYear()).slice(2);
+      let W = 320, H = 740;
+      const slots = [];
+      if (pbLayout === 'strip' || pbLayout === 'retroDot' || pbLayout === 'ticket' || pbLayout === 'stamp') {
+        W = 280; H = 680;
+        const sw = 216, sh = 128, gx = 32;
+        for (let i = 0; i < 4; i++) slots.push({ x: gx, y: 34 + i * (sh + 14), w: sw, h: sh, r: 10 });
+      } else if (pbLayout === 'grid2' || pbLayout === 'heart4' || pbLayout === 'y2k') {
+        W = 340; H = 390;
+        const r2 = pbLayout === 'heart4' ? 28 : 10;
+        const yOff = pbLayout === 'y2k' ? 46 : 28;
+        slots.push(
+          { x: 24, y: yOff, w: 138, h: 132, r: r2 }, { x: 178, y: yOff, w: 138, h: 132, r: r2 },
+          { x: 24, y: yOff + 146, w: 138, h: 132, r: r2 }, { x: 178, y: yOff + 146, w: 138, h: 132, r: r2 }
+        );
+      } else if (pbLayout === 'grid6') {
+        W = 320; H = 490;
+        for (let g = 0; g < 6; g++) slots.push({ x: 22 + (g % 2) * 144, y: 26 + Math.floor(g / 2) * 134, w: 132, h: 122, r: 14 });
+      } else if (pbLayout === 'film') {
+        W = 280; H = 660;
+        for (let f = 0; f < 4; f++) slots.push({ x: 38, y: 32 + f * 138, w: 204, h: 122, r: 4 });
+      } else if (pbLayout === 'polaroid') {
+        W = 300; H = 380;
+        slots.push({ x: 22, y: 22, w: 256, h: 274, r: 6 });
+      } else if (pbLayout === 'mag') {
+        W = 320; H = 450;
+        slots.push(
+          { x: 20, y: 52, w: 280, h: 200, r: 8 },
+          { x: 20, y: 264, w: 86, h: 100, r: 6 }, { x: 117, y: 264, w: 86, h: 100, r: 6 }, { x: 214, y: 264, w: 86, h: 100, r: 6 }
+        );
+      } else if (pbLayout === 'double') {
+        W = 360; H = 440;
+        for (let d = 0; d < 4; d++) {
+          slots.push({ x: 18, y: 22 + d * 88, w: 152, h: 78, r: 6 });
+          slots.push({ x: 190, y: 22 + d * 88, w: 152, h: 78, r: 6 });
         }
-        ctx.fillStyle = pbInk; ctx.textAlign = 'center';
-        ctx.font = 'bold 24px Be Vietnam Pro, sans-serif'; ctx.fillText(cap, W / 2, H - 72);
-        ctx.font = '600 15px Be Vietnam Pro, sans-serif'; ctx.globalAlpha = 0.72; ctx.fillText(dStr, W / 2, H - 40); ctx.globalAlpha = 1;
-        return;
       }
-      if (pbLayout === 'film') {
-        canvas.width = 400; canvas.height = 1040;
-        const Wf = canvas.width, Hf = canvas.height;
-        drawPbBackground(ctx, Wf, Hf);
-        ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        for (let fy = 22; fy < Hf - 20; fy += 38) {
-          ctx.fillRect(10, fy, 16, 22);
-          ctx.fillRect(Wf - 26, fy, 16, 22);
-        }
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      try { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); } catch (e) {}
+      try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (e) {}
+      ctx.fillStyle = pbLayout === 'retroDot' ? '#ffffff' : pbColor;
+      ctx.fillRect(0, 0, W, H);
+      drawPbPattern(ctx, W, H);
+      if (pbLayout === 'y2k') {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, W, 32);
+        ['#ef4444', '#f59e0b', '#22c55e'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(16 + i * 16, 16, 5, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('love-booth.app', W / 2, 19);
+      } else if (pbLayout === 'mag') {
+        ctx.fillStyle = pbIsDarkColor(pbColor) ? '#fff' : '#0f172a';
+        ctx.font = '900 22px "Be Vietnam Pro", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LOVE ISSUE 2026', W / 2, 34);
+      } else if (pbLayout === 'film') {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let hy = 14; hy < H - 14; hy += 28) { ctx.fillRect(10, hy, 12, 16); ctx.fillRect(W - 22, hy, 12, 16); }
+      } else if (pbLayout === 'double') {
+        ctx.strokeStyle = pbIsDarkColor(pbColor) ? 'rgba(255,255,255,0.4)' : 'rgba(15,23,42,0.25)';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      slots.forEach((s, idx) => {
+        const img = pbFrames.length ? pbFrames[idx % pbFrames.length] : null;
+        if (img && img.complete && img.width > 0) drawPbCoverImg(ctx, img, s.x, s.y, s.w, s.h, s.r);
+        else drawPbPlaceholderSlot(ctx, idx, s.x, s.y, s.w, s.h, s.r);
+      });
+      const selectedFont = PB_FONTS.find(x => x.id === pbFont) || PB_FONTS[0];
+      ctx.fillStyle = pbIsDarkColor(pbColor) ? '#f8fafc' : '#1e293b';
+      ctx.font = selectedFont.css;
+      ctx.textAlign = 'center';
+      try { ctx.fillText(cap, W / 2, H - 34, W - 28); } catch (e) { ctx.fillText(cap, W / 2, H - 34); }
+      ctx.font = '700 9px "Be Vietnam Pro", sans-serif';
+      ctx.fillStyle = pbIsDarkColor(pbColor) ? 'rgba(255,255,255,0.65)' : '#64748b';
+      ctx.fillText(dStr, W / 2, H - 16);
+      if (pbLayout === 'stamp') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(225,29,72,0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(W - 44, H - 44, 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(225,29,72,0.75)';
+        ctx.font = '800 7px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SAIGON', W - 44, H - 46);
+        ctx.fillText('2026', W - 44, H - 36);
         ctx.restore();
-        const padX = 40, padY = 26, gapF = 18, slotWf = Wf - padX * 2, slotHf = 212;
-        for (let fi = 0; fi < 4; fi++) drawPbSlotImage(ctx, pbFrames[fi], padX, padY + fi * (slotHf + gapF), slotWf, slotHf, 6, fi);
-        ctx.fillStyle = pbInk; ctx.textAlign = 'center';
-        ctx.font = 'bold 18px Be Vietnam Pro, sans-serif'; ctx.fillText(cap, Wf / 2, Hf - 56);
-        ctx.font = '600 12px Be Vietnam Pro, sans-serif'; ctx.globalAlpha = 0.75; ctx.fillText('FILM • ' + dStr, Wf / 2, Hf - 32); ctx.globalAlpha = 1;
+      }
+      const badge = document.getElementById('pbStatusBadge');
+      if (badge) badge.textContent = DPR + 'x Ultra-HD';
+      updateGuideRatio();
+    }
+
+    function renderPbControls() {
+      const fontRow = document.getElementById('pbFontRow');
+      if (fontRow) {
+        fontRow.innerHTML = '<span style="font-size:11px;font-weight:700;color:#64748b;">Font chữ:</span>' + PB_FONTS.map(f =>
+          `<button type="button" data-pb-font="${f.id}" class="pb-btn ${pbFont === f.id ? 'pb-on-dark' : ''}">${f.name}</button>`).join('');
+      }
+      const filterRow = document.getElementById('pbFilterRow');
+      if (filterRow) {
+        filterRow.innerHTML = PB_FILTERS.map(f =>
+          `<button type="button" data-pb-tone="${f.id}" class="pb-btn pb-tone-btn ${pbFilter === f.id ? 'pb-on-dark' : ''}">${f.name}</button>`).join('');
+      }
+      const layoutRow = document.getElementById('pbLayoutRow');
+      if (layoutRow) {
+        layoutRow.innerHTML = PB_LAYOUTS.map(l =>
+          `<button type="button" data-pb-layout="${l.id}" class="pb-btn pb-layout-btn ${pbLayout === l.id ? 'pb-on-pink' : ''}">${l.name}</button>`).join('');
+      }
+      const colorRow = document.getElementById('pbColorRow');
+      if (colorRow) {
+        colorRow.innerHTML = PB_COLORS.map(c => {
+          const sel = pbColor === c;
+          return `<button type="button" data-pb-color="${c}" title="${c}" style="width:28px;height:28px;border-radius:9999px;background:${c};cursor:pointer;padding:0;flex:none;border:2.5px solid ${sel ? '#ec4899' : '#94a3b8'};${sel ? 'box-shadow:0 0 0 3px #fbcfe8;transform:scale(1.12);' : ''}"></button>`;
+        }).join('');
+      }
+      const bgRow = document.getElementById('pbBgRow');
+      if (bgRow) {
+        bgRow.innerHTML = PB_BGS.map(b =>
+          `<button type="button" data-pb-bg="${b.id}" class="pb-btn pb-bg-btn ${pbBg === b.id ? 'pb-on-dark' : ''}">${b.name}</button>`).join('');
+      }
+      document.querySelectorAll('[data-pb-font]').forEach(btn => btn.addEventListener('click', () => { pbFont = btn.dataset.pbFont; renderPbControls(); drawPbStrip(); }));
+      document.querySelectorAll('[data-pb-tone]').forEach(btn => btn.addEventListener('click', () => { pbFilter = btn.dataset.pbTone; renderPbControls(); drawPbStrip(); }));
+      document.querySelectorAll('[data-pb-layout]').forEach(btn => btn.addEventListener('click', () => { pbLayout = btn.dataset.pbLayout; renderPbControls(); drawPbStrip(); }));
+      document.querySelectorAll('[data-pb-color]').forEach(btn => btn.addEventListener('click', () => { pbColor = btn.dataset.pbColor; renderPbControls(); drawPbStrip(); }));
+      document.querySelectorAll('[data-pb-bg]').forEach(btn => btn.addEventListener('click', () => { pbBg = btn.dataset.pbBg; renderPbControls(); drawPbStrip(); }));
+    }
+
+    function magicMix() {
+      pbLayout = PB_LAYOUTS[Math.floor(Math.random() * PB_LAYOUTS.length)].id;
+      pbColor = PB_COLORS[Math.floor(Math.random() * PB_COLORS.length)];
+      pbBg = PB_BGS[Math.floor(Math.random() * PB_BGS.length)].id;
+      pbFilter = PB_FILTERS[Math.floor(Math.random() * PB_FILTERS.length)].id;
+      renderPbControls();
+      drawPbStrip();
+      showToast('✨ Đã phối ngẫu nhiên bộ khung mới!');
+    }
+
+    function applyCanonR50Preset() {
+      pbFilter = 'canonR50';
+      const sr = document.getElementById('pbSmoothRange');
+      const br = document.getElementById('pbBrightRange');
+      if (sr) sr.value = '0';
+      if (br) br.value = '104';
+      renderPbControls();
+      updatePbBeauty();
+      showToast('📷 Đã bật tông màu Canon EOS R50 (tươi sáng, tự nhiên)!');
+    }
+
+    function stopPbCamera() {
+      if (pbStream) {
+        try { pbStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        pbStream = null;
+      }
+      const v = document.getElementById('pbVideo');
+      if (v) { v.classList.add('hidden'); try { v.srcObject = null; } catch (e) {} }
+      const ph = document.getElementById('pbPlaceholder');
+      if (ph) ph.classList.remove('hidden');
+      const btn = document.getElementById('pbCameraBtn');
+      if (btn) btn.textContent = '🎥 Bật Camera';
+    }
+
+    async function startPbCamera() {
+      const ph = document.getElementById('pbPlaceholder');
+      const btn = document.getElementById('pbCameraBtn');
+      const badge = document.getElementById('pbCamBadgeText');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('⚠️ Thiết bị không hỗ trợ camera — hãy bấm “Chọn 1–6 ảnh” nhé!');
+        if (ph) ph.innerHTML = '<div style="font-size:30px;">📷</div><div style="font-size:12px;font-weight:700;color:#fcd34d;">Môi trường này không hỗ trợ Camera</div><div style="font-size:11px;color:rgba(255,255,255,.75);">Hãy bấm nút <b>🖼️ Chọn 1–6 ảnh</b> bên dưới để ghép Photobook kèm filter màu nhé!</div>';
         return;
       }
-      if (pbLayout === 'polaroid') {
-        canvas.width = 500; canvas.height = 610;
-        const Wp = canvas.width, Hp = canvas.height;
-        drawPbBackground(ctx, Wp, Hp);
-        drawPbSlotImage(ctx, pbFrames[0], 30, 30, Wp - 60, 440, 8, 0);
-        ctx.fillStyle = pbInk; ctx.textAlign = 'center';
-        ctx.font = 'bold 26px Be Vietnam Pro, sans-serif'; ctx.fillText(cap, Wp / 2, Hp - 76);
-        ctx.font = '600 15px Be Vietnam Pro, sans-serif'; ctx.globalAlpha = 0.68; ctx.fillText(dStr, Wp / 2, Hp - 42); ctx.globalAlpha = 1;
-        return;
+      try {
+        let videoConstraint = { facingMode: pbFacing };
+        try {
+          if (navigator.mediaDevices.enumerateDevices) {
+            const devs = await navigator.mediaDevices.enumerateDevices();
+            const canonDev = devs.find(d => d.kind === 'videoinput' && /canon|r50|eos/i.test(d.label || ''));
+            if (canonDev && canonDev.deviceId) {
+              videoConstraint = { deviceId: { exact: canonDev.deviceId } };
+              if (badge) badge.textContent = 'Canon EOS R50 • RF-S 18-45mm';
+            }
+          }
+        } catch (e) {}
+        pbStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+        pbMirror = pbFacing === 'user';
+        const v = document.getElementById('pbVideo');
+        if (v) {
+          v.srcObject = pbStream;
+          v.style.transform = pbMirror ? 'scaleX(-1)' : '';
+          try { v.style.filter = getPbFilterString(); } catch (e) {}
+          v.classList.remove('hidden');
+        }
+        if (ph) ph.classList.add('hidden');
+        if (btn) btn.textContent = '⏹️ Tắt Camera';
+        if (badge && !/^Canon/i.test(badge.textContent || '')) badge.textContent = pbFacing === 'user' ? 'Camera trước' : 'Camera sau';
+        showToast('🎥 Camera đã sẵn sàng! Bấm “Chụp 4 khung”.');
+      } catch (err) {
+        const reason = (err && err.name === 'NotAllowedError') ? 'Bạn chưa cho phép quyền Camera.' : 'Không tìm thấy camera trên thiết bị này.';
+        if (ph) ph.innerHTML = '<div style="font-size:30px;">🚫</div><div style="font-size:12px;font-weight:700;color:#fcd34d;">' + reason + '</div><div style="font-size:11px;color:rgba(255,255,255,.75);">Hãy bấm nút <b>🖼️ Chọn 1–6 ảnh</b> bên dưới để ghép Photobook kèm filter màu nhé!</div>';
+        showToast('⚠️ Không mở được camera — hãy dùng “Chọn 1–6 ảnh”!');
       }
-      canvas.width = 360; canvas.height = 1060;
-      const Ws = canvas.width, Hs = canvas.height;
-      drawPbBackground(ctx, Ws, Hs);
-      const padS = 22, gapS = 16, slotWs = Ws - padS * 2, slotHs = 220;
-      for (let si = 0; si < 4; si++) drawPbSlotImage(ctx, pbFrames[si], padS, padS + si * (slotHs + gapS), slotWs, slotHs, 10, si);
-      ctx.fillStyle = pbInk; ctx.textAlign = 'center';
-      ctx.font = 'bold 19px Be Vietnam Pro, sans-serif'; ctx.fillText(cap, Ws / 2, Hs - 56);
-      ctx.font = '600 13px Be Vietnam Pro, sans-serif'; ctx.globalAlpha = 0.7; ctx.fillText(dStr, Ws / 2, Hs - 30); ctx.globalAlpha = 1;
+    }
+
+    async function togglePbCamera() {
+      if (pbStream) { stopPbCamera(); return; }
+      await startPbCamera();
+    }
+
+    async function switchPbCamera() {
+      pbFacing = pbFacing === 'user' ? 'environment' : 'user';
+      pbMirror = pbFacing === 'user';
+      const btn = document.getElementById('pbSwitchCamBtn');
+      if (btn) btn.textContent = pbFacing === 'user' ? '🔄 Cam trước' : '🔄 Cam sau';
+      const badge = document.getElementById('pbCamBadgeText');
+      if (badge) badge.textContent = pbFacing === 'user' ? 'Camera trước' : 'Camera sau';
+      const v = document.getElementById('pbVideo');
+      if (v) v.style.transform = pbMirror ? 'scaleX(-1)' : '';
+      if (pbStream) {
+        try { pbStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        pbStream = null;
+        await startPbCamera();
+      } else {
+        showToast(pbFacing === 'user' ? '🪞 Camera trước (lật gương)' : '🎥 Camera sau (không lật gương)');
+      }
+    }
+
+    async function shootPhotobookStrip() {
+      const video = document.getElementById('pbVideo');
+      if (pbShooting) return;
+      pbShooting = true;
+      const cd = document.getElementById('pbCountdown');
+      const fl = document.getElementById('pbFlash');
+      const captured = [];
+      try {
+        for (let s = 0; s < 4; s++) {
+          for (let c = 3; c >= 1; c--) {
+            if (cd) { cd.classList.remove('hidden'); cd.style.display = 'flex'; cd.textContent = c; }
+            await new Promise(r => setTimeout(r, 450));
+            if (photosMainTab !== 'photobook' || !document.getElementById('pbVideo')) { pbShooting = false; return; }
+          }
+          if (cd) { cd.classList.add('hidden'); cd.style.display = 'none'; }
+          if (fl) { fl.style.opacity = '0.9'; setTimeout(() => { fl.style.opacity = '0'; }, 120); }
+          if (pbStream && video && video.videoWidth > 0) {
+            const tmp = document.createElement('canvas');
+            tmp.width = video.videoWidth; tmp.height = video.videoHeight;
+            const tctx = tmp.getContext('2d');
+            if (pbMirror) { tctx.translate(tmp.width, 0); tctx.scale(-1, 1); }
+            try { tctx.drawImage(video, 0, 0); } catch (e) {}
+            const img = new Image();
+            img.onload = () => { drawPbStrip(); };
+            img.src = tmp.toDataURL('image/png');
+            captured.push(img);
+          }
+          await new Promise(r => setTimeout(r, 250));
+        }
+        if (captured.length > 0) {
+          pbFrames = captured;
+          drawPbStrip();
+          showToast('🎉 Đã chụp xong 4 khung!');
+          setMobileView('preview');
+        } else {
+          showToast('✨ Đã chạy thử đếm ngược 4 khung (chưa bật camera)!');
+        }
+      } finally {
+        pbShooting = false;
+        if (cd) { cd.classList.add('hidden'); cd.style.display = 'none'; }
+      }
+    }
+
+    function loadPbFiles(fileList) {
+      const files = Array.from(fileList || []).slice(0, 6);
+      if (!files.length) return;
+      pbFrames = [];
+      let loaded = 0;
+      files.forEach((file, i) => {
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            pbFrames[i] = img;
+            loaded++;
+            if (loaded === files.length) drawPbStrip();
+          };
+          img.onerror = () => { loaded++; if (loaded === files.length) drawPbStrip(); };
+          img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+      });
+      showToast('🖼️ Đã nạp ' + files.length + ' ảnh vào khung Photobook!');
     }
 
     function downloadPbPng() {
       const canvas = document.getElementById('pbCanvas');
       if (!canvas) return;
       const link = document.createElement('a');
-      link.download = 'photobook-' + Date.now() + '.png';
+      link.download = 'photobook-mango-xiquach.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
-      showToast('⬇ Đã tải ảnh Photobook PNG!');
+      showToast('💾 Đã tải ảnh Photobook Ultra-HD!');
+    }
+
+    function downloadPbPdf() {
+      try {
+        const canvas = document.getElementById('pbCanvas');
+        if (!canvas) return;
+        const jsPDF = window.jspdf && window.jspdf.jsPDF;
+        if (!jsPDF) { showToast('⚠️ Chưa tải được thư viện PDF, thử tải PNG nhé!'); return; }
+        const imgData = canvas.toDataURL('image/png', 1.0);
+        const wMm = 70;
+        const hMm = Math.round((canvas.height / canvas.width) * wMm * 10) / 10;
+        const pdf = new jsPDF({ orientation: hMm >= wMm ? 'portrait' : 'landscape', unit: 'mm', format: [wMm, hMm] });
+        pdf.addImage(imgData, 'PNG', 0, 0, wMm, hMm, undefined, 'FAST');
+        pdf.save('photobook-in-sac-net.pdf');
+        showToast('🖨️ Đã xuất file PDF sắc nét chuẩn in!');
+      } catch (e) {
+        showToast('⚠️ Lỗi khi tạo PDF, vui lòng thử lại!');
+      }
     }
 
     async function savePbToGallery() {
       const canvas = document.getElementById('pbCanvas');
       if (!canvas) return;
       const capEl = document.getElementById('pbCaptionInp');
-      const cap = ((capEl && capEl.value) || '').trim() || 'Photobook 4 khung 📸';
+      const cap = ((capEl && capEl.value) || '').trim() || 'Photobook 📸';
       const who = currentPhotoCommentWho() || 'xiquach';
       const rec = {
         id: 'ph_' + Date.now(),
@@ -7912,95 +8143,104 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     }
 
     function renderPhotobookPane() {
-      const toneBtn = (tone, label) => `<button type="button" data-pb-tone="${tone}" data-oncls="pb-on-dark" class="pb-btn pb-tone-btn ${pbTone === tone ? 'pb-on-dark' : ''}">${label}</button>`;
-      const bpBtn = (preset, label) => `<button type="button" data-pb-preset="${preset}" data-oncls="pb-on-pink" class="pb-btn pb-bp-btn ${preset === 'natural' ? 'pb-on-pink' : ''}">${label}</button>`;
-      const layoutBtn = (layout, label) => `<button type="button" data-pb-layout="${layout}" data-oncls="pb-on-pink" class="pb-btn pb-layout-btn ${pbLayout === layout ? 'pb-on-pink' : ''}">${label}</button>`;
-      const patBtn = (pat, label) => `<button type="button" data-pb-pattern="${pat}" data-oncls="pb-on-dark" class="pb-btn pb-pat-btn ${pbPattern === pat ? 'pb-on-dark' : ''}">${label}</button>`;
-      const swatch = (bg, ink, title, border) => `<button type="button" data-pb-frame="${bg}|${ink}" title="${title}" style="width:26px;height:26px;border-radius:9999px;border:2.5px solid ${border};background:${bg};cursor:pointer;padding:0;flex:none;"></button>`;
       return `
-          <div class="pb-grid">
-            <div class="pb-left">
-              <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div id="pbMobileTabs" class="pb-mtabs">
+            <button type="button" id="pbMTabShoot" style="flex:1;padding:9px 6px;border-radius:12px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:#ec4899;color:#fff;box-shadow:0 2px 8px rgba(236,72,153,.35);">📷 Chụp &amp; Chỉnh</button>
+            <button type="button" id="pbMTabPreview" style="flex:1;padding:9px 6px;border-radius:12px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:#ffffff;color:#0f172a;">🖼️ Xem hình</button>
+          </div>
+          <div id="pbGrid" class="pb-grid">
+            <div class="pb-left" id="pbShootCol">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
                 <div>
                   <div style="font-size:14px;font-weight:900;">📸 Chụp Photobook 4 khung</div>
                   <div style="font-size:11px;font-weight:500;opacity:.6;">Bật camera chụp liên tiếp 3-2-1 hoặc chọn ảnh từ máy</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" id="pbMirrorBtn" class="pb-btn">🪞 Lật gương</button>
-                  <button type="button" id="pbCameraBtn" class="pb-btn" style="background:#10b981;color:#fff;border-color:#10b981;">🎥 Bật Camera</button>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="pbGuideBtn" class="pb-btn pb-on-pink" style="border-color:#f9a8d4;">⊞ Khung canh: BẬT</button>
+                  <button type="button" id="pbCanonBtn" class="pb-btn" style="background:#0f172a;color:#fff;border-color:#0f172a;">📷 Màu Canon R50</button>
                 </div>
               </div>
               <div class="pb-cam" style="margin-top:12px;">
                 <video id="pbVideo" autoplay playsinline muted class="hidden" style="width:100%;height:100%;object-fit:cover;${pbMirror ? 'transform:scaleX(-1);' : ''}"></video>
-                <div id="pbPlaceholder" style="text-align:center;color:rgba(255,255,255,.78);padding:0 24px;">
+                <div style="position:absolute;top:10px;left:10px;z-index:6;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:800;letter-spacing:.3px;">
+                  <span style="width:8px;height:8px;border-radius:9999px;background:#f43f5e;display:inline-block;"></span>
+                  <span id="pbCamBadgeText">Camera trước</span>
+                </div>
+                <div id="pbGuideOverlay" style="pointer-events:none;position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:12px;">
+                  <div id="pbGuideBox" style="position:relative;width:100%;max-width:100%;max-height:100%;border-radius:12px;border:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.38);transition:all .3s;">
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;opacity:.35;">
+                      <div style="border-right:1px solid #fff;border-bottom:1px solid #fff;"></div><div style="border-right:1px solid #fff;border-bottom:1px solid #fff;"></div><div style="border-bottom:1px solid #fff;"></div>
+                      <div style="border-right:1px solid #fff;border-bottom:1px solid #fff;"></div><div style="border-right:1px solid #fff;border-bottom:1px solid #fff;"></div><div style="border-bottom:1px solid #fff;"></div>
+                      <div style="border-right:1px solid #fff;"></div><div style="border-right:1px solid #fff;"></div><div></div>
+                    </div>
+                    <span id="pbGuideLabel" style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);padding:2px 10px;border-radius:9999px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;">Khung Dải 4 dọc</span>
+                  </div>
+                </div>
+                <div id="pbPlaceholder" style="text-align:center;color:rgba(255,255,255,.78);padding:0 24px;position:relative;z-index:4;">
                   <div style="font-size:30px;">📷</div>
-                  <div style="font-size:12px;font-weight:700;">Bấm “Bật Camera” hoặc chọn 1–4 ảnh từ máy</div>
+                  <div style="font-size:12px;font-weight:700;">Bấm “Bật Camera” hoặc chọn 1–6 ảnh từ máy</div>
                 </div>
                 <button type="button" id="pbSwitchCamBtn" style="position:absolute;top:10px;right:10px;z-index:6;padding:6px 11px;border-radius:9999px;background:rgba(255,255,255,.9);color:#0f172a;font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.6);box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">🔄 Cam trước</button>
-                <div id="pbCountdown" class="hidden" style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.5);">3</div>
+                <div id="pbCountdown" class="hidden" style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.5);z-index:20;">3</div>
+                <div id="pbFlash" style="pointer-events:none;position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .15s;z-index:30;"></div>
               </div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">
-                <button type="button" id="pbShootBtn" class="pb-btn pb-shoot" style="flex:1;min-width:160px;padding:10px 14px;font-size:12px;">📸 Chụp 4 khung (3-2-1)</button>
-                <label class="pb-btn" style="display:inline-flex;align-items:center;cursor:pointer;color:#db2777;border-color:#fbcfe4;">
-                  🖼️ Chọn 1–4 ảnh
+                <button type="button" id="pbCameraBtn" class="pb-btn pb-on-pink" style="padding:9px 14px;font-size:12px;">🎥 Bật Camera</button>
+                <button type="button" id="pbShootBtn" class="pb-btn pb-shoot" style="flex:1;min-width:150px;padding:10px 14px;font-size:12px;">✨ Chụp 4 khung (3-2-1)</button>
+                <label class="pb-btn" style="display:inline-flex;align-items:center;cursor:pointer;color:#db2777;border-color:#fbcfe4;padding:9px 13px;font-size:12px;">
+                  🖼️ Chọn 1–6 ảnh
                   <input id="pbFilesInput" type="file" accept="image/*" multiple style="display:none;" />
                 </label>
               </div>
-              <div style="margin-top:12px;border-radius:16px;background:rgba(252,231,243,.55);border:1px solid #fce7f3;padding:12px;">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-                  <span style="font-size:11px;font-weight:800;color:#be185d;">✨ Cà mịn da &amp; làm sáng</span>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    ${bpBtn('off', 'Tắt')}${bpBtn('natural', 'Tự nhiên')}${bpBtn('glow', 'Trắng hồng')}
-                  </div>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:10px;font-weight:700;color:#475569;margin-top:8px;">
-                  <label style="display:block;">
-                    <span style="display:flex;justify-content:space-between;"><span>Mịn da</span><span id="pbSmoothVal" style="color:#db2777;">${pbSmooth}%</span></span>
-                    <input id="pbSmoothRange" type="range" min="0" max="100" value="${pbSmooth}" style="width:100%;accent-color:#ec4899;" />
-                  </label>
-                  <label style="display:block;">
-                    <span style="display:flex;justify-content:space-between;"><span>Độ sáng</span><span id="pbBrightVal" style="color:#db2777;">${pbBright}%</span></span>
-                    <input id="pbBrightRange" type="range" min="90" max="130" value="${pbBright}" style="width:100%;accent-color:#ec4899;" />
-                  </label>
-                </div>
-                <div style="padding-top:8px;border-top:1px solid rgba(252,231,243,.9);margin-top:8px;">
-                  <div style="font-size:10px;font-weight:800;color:#be185d;margin-bottom:4px;">🎨 Filter màu ảnh:</div>
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
-                    ${toneBtn('none', 'Gốc')}${toneBtn('pink', '🌸 Hồng mơ')}${toneBtn('film', '🎞️ Film cổ')}${toneBtn('warm', '☀️ Ấm áp')}${toneBtn('bw', '🖤 Đen trắng')}${toneBtn('cool', '❄️ Lạnh pastel')}
-                  </div>
-                </div>
-              </div>
-              <div style="padding-top:10px;border-top:1px solid #fce7f3;margin-top:10px;display:flex;flex-direction:column;gap:10px;">
+              <div style="margin-top:12px;border-radius:16px;background:rgba(252,231,243,.55);border:1px solid #fce7f3;padding:12px;display:flex;flex-direction:column;gap:12px;">
                 <div>
-                  <span style="font-size:11px;font-weight:700;color:#64748b;">Kiểu bố cục khung:</span>
-                  <div class="pb-layouts" style="margin-top:4px;">
-                    ${layoutBtn('strip4', '📏 Dải 4 dọc')}${layoutBtn('grid2x2', '⊞ Lưới 2×2')}${layoutBtn('film', '🎞️ Cuộn phim')}${layoutBtn('polaroid', '🤍 Polaroid')}
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                    <span style="font-size:11px;font-weight:700;color:#64748b;">Chữ ký:</span>
+                    <input id="pbCaptionInp" type="text" value="${esc(getNick('mango') + ' & ' + getNick('xiquach'))}" placeholder="Dòng chữ dưới khung photobook..." style="flex:1;min-width:160px;padding:8px 14px;border-radius:12px;background:rgba(252,231,243,.7);border:1px solid #fbcfe4;font-size:12px;font-weight:700;outline:none;box-sizing:border-box;" />
                   </div>
+                  <div id="pbFontRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;"></div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-                    <span style="font-size:11px;font-weight:700;color:#64748b;">Màu:</span>
-                    ${swatch('#fce7f3', '#9d174d', 'Hồng pastel', '#ec4899')}
-                    ${swatch('#fef3c7', '#92400e', 'Vàng kem', '#d97706')}
-                    ${swatch('#ffffff', '#334155', 'Trắng sữa', '#64748b')}
-                    ${swatch('#18181b', '#f4f4f5', 'Đen Hàn Quốc', '#27272a')}
-                    ${swatch('#e0f2fe', '#075985', 'Xanh mây', '#0284c7')}
-                    ${swatch('#f3e8ff', '#6b21a8', 'Tím lavender', '#9333ea')}
-                    ${swatch('#dcfce7', '#166534', 'Xanh mint', '#16a34a')}
-                  </div>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    <span style="font-size:11px;font-weight:700;color:#64748b;">Họa tiết:</span>
-                    ${patBtn('none', 'Trơn')}${patBtn('dots', 'Bi')}${patBtn('hearts', '💕')}
-                  </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:10px;font-weight:700;color:#475569;">
+                  <label style="display:block;">
+                    <span style="display:flex;justify-content:space-between;"><span>Mịn da (nhẹ)</span><span id="pbSmoothVal" style="color:#db2777;">0%</span></span>
+                    <input id="pbSmoothRange" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#ec4899;" />
+                  </label>
+                  <label style="display:block;">
+                    <span style="display:flex;justify-content:space-between;"><span>Độ sáng</span><span id="pbBrightVal" style="color:#db2777;">100%</span></span>
+                    <input id="pbBrightRange" type="range" min="70" max="140" value="100" style="width:100%;accent-color:#ec4899;" />
+                  </label>
                 </div>
-                <input id="pbCaptionInp" type="text" value="${esc(getNick('mango') + ' 🥭 & ' + getNick('xiquach') + ' 🌵')}" placeholder="Dòng chữ dưới khung photobook..." style="width:100%;padding:9px 14px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;font-weight:700;outline:none;box-sizing:border-box;" />
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Bộ lọc màu (Filter)</div>
+                  <div id="pbFilterRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Kiểu khung Photobooth (12 mẫu)</div>
+                  <div id="pbLayoutRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Màu khung (20 màu)</div>
+                  <div id="pbColorRow" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Họa tiết nền khung (16 kiểu)</div>
+                  <div id="pbBgRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                </div>
               </div>
             </div>
-            <div class="pb-right">
-              <canvas id="pbCanvas" width="360" height="1060" style="width:auto;height:auto;max-width:230px;max-height:520px;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto;"></canvas>
-              <div style="display:flex;align-items:center;gap:8px;width:100%;">
-                <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;background:#0f172a;color:#fff;border-color:#0f172a;padding:10px 14px;">⬇ Tải PNG</button>
-                <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="flex:1;padding:10px 14px;">💾 Lưu Kho ảnh</button>
+            <div class="pb-right" id="pbPreviewCol">
+              <div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-bottom:8px;border-bottom:1px solid #fce7f3;">
+                <span style="font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#334155;">🖼️ Xem hình</span>
+                <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;">3x Ultra-HD</span>
+              </div>
+              <div style="width:100%;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:14px;border:1px solid #f1f5f9;min-height:300px;box-sizing:border-box;">
+                <canvas id="pbCanvas" width="360" height="1060" style="width:auto;height:auto;max-width:230px;max-height:520px;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto;"></canvas>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;">
+                <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
+                <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#0f172a;color:#fff;border-color:#0f172a;">⬇ Tải PNG</button>
+                <button type="button" id="pbPdfBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#e11d48;color:#fff;border-color:#e11d48;">🖨️ Lưu PDF</button>
+                <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="flex:1 1 100%;padding:10px 14px;">💾 Lưu Kho ảnh</button>
               </div>
             </div>
           </div>`;
@@ -8419,36 +8659,40 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       });
       const clearViewBtn = document.querySelector('[data-photo-clearview]');
       if (clearViewBtn) clearViewBtn.addEventListener('click', () => { photoViewMode = 'all'; render(); });
-      // Photobook controls
-      const pbMirrorBtn = document.getElementById('pbMirrorBtn');
-      if (pbMirrorBtn) pbMirrorBtn.addEventListener('click', toggleMirror);
-      const pbCameraBtn = document.getElementById('pbCameraBtn');
-      if (pbCameraBtn) pbCameraBtn.addEventListener('click', startPbCamera);
-      const pbSwitchCamBtn = document.getElementById('pbSwitchCamBtn');
-      if (pbSwitchCamBtn) pbSwitchCamBtn.addEventListener('click', togglePbCamera);
-      const pbShootBtn = document.getElementById('pbShootBtn');
-      if (pbShootBtn) pbShootBtn.addEventListener('click', shootPhotobookStrip);
+      // Photobook controls (PTB-VIP)
+      const pbCameraBtn2 = document.getElementById('pbCameraBtn');
+      if (pbCameraBtn2) pbCameraBtn2.addEventListener('click', togglePbCamera);
+      const pbSwitchCamBtn2 = document.getElementById('pbSwitchCamBtn');
+      if (pbSwitchCamBtn2) pbSwitchCamBtn2.addEventListener('click', switchPbCamera);
+      const pbGuideBtn2 = document.getElementById('pbGuideBtn');
+      if (pbGuideBtn2) pbGuideBtn2.addEventListener('click', toggleGuide);
+      const pbCanonBtn2 = document.getElementById('pbCanonBtn');
+      if (pbCanonBtn2) pbCanonBtn2.addEventListener('click', applyCanonR50Preset);
+      const pbShootBtn2 = document.getElementById('pbShootBtn');
+      if (pbShootBtn2) pbShootBtn2.addEventListener('click', shootPhotobookStrip);
       const pbFilesInp = document.getElementById('pbFilesInput');
       if (pbFilesInp) pbFilesInp.addEventListener('change', (e) => loadPbFiles(e.target.files));
       const pbCapInp = document.getElementById('pbCaptionInp');
       if (pbCapInp) pbCapInp.addEventListener('input', () => drawPbStrip());
-      const pbSmoothRange = document.getElementById('pbSmoothRange');
-      if (pbSmoothRange) pbSmoothRange.addEventListener('input', updatePbBeauty);
-      const pbBrightRange = document.getElementById('pbBrightRange');
-      if (pbBrightRange) pbBrightRange.addEventListener('input', updatePbBeauty);
-      document.querySelectorAll('[data-pb-tone]').forEach(btn => btn.addEventListener('click', () => setPbTone(btn.dataset.pbTone)));
-      document.querySelectorAll('[data-pb-preset]').forEach(btn => btn.addEventListener('click', () => setPbBeautyPreset(btn.dataset.pbPreset)));
-      document.querySelectorAll('[data-pb-layout]').forEach(btn => btn.addEventListener('click', () => setPbLayout(btn.dataset.pbLayout)));
-      document.querySelectorAll('[data-pb-pattern]').forEach(btn => btn.addEventListener('click', () => setPbPattern(btn.dataset.pbPattern)));
-      document.querySelectorAll('[data-pb-frame]').forEach(btn => btn.addEventListener('click', () => {
-        const parts = String(btn.dataset.pbFrame || '').split('|');
-        if (parts.length === 2) setPbFrame(parts[0], parts[1]);
-      }));
-      const pbDownloadBtn = document.getElementById('pbDownloadBtn');
-      if (pbDownloadBtn) pbDownloadBtn.addEventListener('click', downloadPbPng);
-      const pbSaveBtn = document.getElementById('pbSaveBtn');
-      if (pbSaveBtn) pbSaveBtn.addEventListener('click', savePbToGallery);
+      const pbSmoothRange2 = document.getElementById('pbSmoothRange');
+      if (pbSmoothRange2) pbSmoothRange2.addEventListener('input', updatePbBeauty);
+      const pbBrightRange2 = document.getElementById('pbBrightRange');
+      if (pbBrightRange2) pbBrightRange2.addEventListener('input', updatePbBeauty);
+      const pbDownloadBtn2 = document.getElementById('pbDownloadBtn');
+      if (pbDownloadBtn2) pbDownloadBtn2.addEventListener('click', downloadPbPng);
+      const pbPdfBtn2 = document.getElementById('pbPdfBtn');
+      if (pbPdfBtn2) pbPdfBtn2.addEventListener('click', downloadPbPdf);
+      const pbSaveBtn2 = document.getElementById('pbSaveBtn');
+      if (pbSaveBtn2) pbSaveBtn2.addEventListener('click', savePbToGallery);
+      const pbMagicBtn2 = document.getElementById('pbMagicBtn');
+      if (pbMagicBtn2) pbMagicBtn2.addEventListener('click', magicMix);
+      const pbMTabShoot = document.getElementById('pbMTabShoot');
+      if (pbMTabShoot) pbMTabShoot.addEventListener('click', () => setMobileView('shoot'));
+      const pbMTabPreview = document.getElementById('pbMTabPreview');
+      if (pbMTabPreview) pbMTabPreview.addEventListener('click', () => setMobileView('preview'));
+      renderPbControls();
       if (document.getElementById('pbCanvas')) drawPbStrip();
+      if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) { try { document.fonts.ready.then(() => drawPbStrip()).catch(() => {}); } catch (e) {} }
       const searchInp = document.getElementById('photoSearchInput');
       if (searchInp) {
         let photoSearchTimer = null;
