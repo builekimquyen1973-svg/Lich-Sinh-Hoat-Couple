@@ -9423,6 +9423,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return `
       <style>
         .lk2-mirror{transform:scaleX(-1)}
+        .lk2-main{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}.lk2-main>*{min-width:0}@media(min-width:1024px){.lk2-main{grid-template-columns:5fr 7fr}}
         .lk2-f-s1{filter:brightness(1.03) contrast(.98) saturate(1.04)}
         .lk2-f-s2{filter:brightness(1.06) contrast(.95) saturate(1.07)}
         @keyframes lk2FlashP{0%{opacity:.9}100%{opacity:0}}
@@ -9471,8 +9472,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           </div>
         </section>
 
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-5 card p-3 space-y-3">
+        <section class="lk2-main">
+          <div class="card p-3 space-y-3" style="min-width:0">
             <div class="flex items-center justify-between gap-2 px-1 relative">
               <div style="width:36px;height:36px;border-radius:9999px;background:#fffbeb;border:1px solid #fde68a;color:#d97706;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none">⭐</div>
               <div class="relative">
@@ -9574,7 +9575,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="text-[10px] opacity-60 text-center">Lưu riêng trong trình duyệt thiết bị này — không mất khi Đặt lại</div>
           </div>
 
-          <div class="lg:col-span-7 space-y-3">
+          <div class="space-y-3" style="min-width:0">
             <div class="card p-2.5 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${[{ id: 'ALL', label: `Tất cả (${locketList.length})` }, { id: 'xiquach', label: `🌵 ${nickXq}` }, { id: 'mango', label: `🥭 ${nickMg}` }].map(f => `
