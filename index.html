@@ -9438,8 +9438,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         .lk2-zoom-on{background:rgba(0,0,0,.7)!important;color:#ffd60a!important}
         .lk2-style-btn{padding:2px 8px;border-radius:9999px;font-size:9px;font-weight:800;color:rgba(255,255,255,.85);background:transparent;border:none;cursor:pointer}
         .lk2-style-on{background:rgba(255,255,255,.92)!important;color:#111827!important}
-        .lk2-shutter{width:78px;height:78px;border-radius:9999px;border:4.5px solid #f59e0b;padding:6px;display:flex;align-items:center;justify-content:center;background:transparent;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-        .lk2-shutter-inner{width:100%;height:100%;border-radius:9999px;background:#fff;border:1px solid #e2e8f0;transition:all .15s}
+        .lk2-shutter{width:86px;height:86px;border-radius:9999px;border:5px solid #ffce00;padding:5px;display:flex;align-items:center;justify-content:center;background:transparent;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+        .lk2-shutter-inner{width:100%;height:100%;border-radius:9999px;background:#fff;border:none;transition:all .15s;box-sizing:border-box}
         .lk2-shutter-inner.lk2-recording{background:#f43f5e!important;border-color:#e11d48;transform:scale(.72)}
         .lk2-hist-cell{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px}
         .lk2-hist-dot{width:10px;height:10px;border-radius:9999px;background:rgba(245,158,11,.45);display:block}
@@ -9515,29 +9515,22 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
             ${review ? `
             <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:start;width:100%;padding-top:4px">
-              <button type="button" id="lk2CancelReview" title="Hủy / Chụp lại" style="justify-self:center;margin-top:12px;width:48px;height:48px;border-radius:9999px;background:#f1f5f9;color:#334155;font-size:20px;font-weight:900;border:none;cursor:pointer" class="active:scale-90 transition">✕</button>
-              <button type="button" id="lk2ConfirmSend" title="Đăng Locket" style="width:72px;height:72px;border-radius:9999px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;box-shadow:0 10px 24px rgba(16,185,129,.35)" class="active:scale-90 transition">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </button>
-              <button type="button" id="lk2FocusCaption" title="Nhập chú thích" style="justify-self:center;margin-top:12px;width:48px;height:48px;border-radius:9999px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-size:12px;font-weight:900;border:none;cursor:pointer" class="active:scale-90 transition">Aa✨</button>
+              <button type="button" id="lk2CancelReview" title="Hủy / Chụp lại" style="justify-self:center;margin-top:14px;width:48px;height:48px;background:transparent;border:none;color:#1e293b;font-size:26px;font-weight:400;cursor:pointer;line-height:1" class="active:scale-90 transition">✕</button>
+              <button type="button" id="lk2ConfirmSend" title="Gửi Locket" style="width:74px;height:74px;border-radius:9999px;background:#262626;color:#fff;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)" class="active:scale-90 transition"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2" fill="#ffffff" stroke="none"></polygon></svg></button>
+              <button type="button" id="lk2FocusCaption" title="Nhập chú thích" style="justify-self:center;margin-top:14px;width:48px;height:48px;background:transparent;border:none;color:#1e293b;cursor:pointer;line-height:1" class="active:scale-90 transition"><span style="font-size:21px;font-weight:800">Aa</span><span style="font-size:11px;vertical-align:top">✨</span></button>
             </div>` : `
             <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:start;width:100%;padding-top:4px">
-              <button type="button" id="lk2PickFileBtn" title="Chọn ảnh hoặc video" style="justify-self:center;margin-top:15px;width:48px;height:48px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:transparent;color:#1e293b;border:none;cursor:pointer" class="active:scale-90 transition">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="3"></rect><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path><circle cx="8" cy="12" r="1" fill="currentColor"></circle><path d="M17 17l-4-4-6 6"></path></svg>
-              </button>
+              <button type="button" id="lk2PickFileBtn" title="Ảnh mới nhất — bấm để xem tất cả Locket" style="margin-top:19px;justify-self:center;width:46px;height:46px;border-radius:14px;overflow:hidden;background:#1e293b;border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transform:rotate(-3deg);box-shadow:0 3px 8px rgba(0,0,0,.2)" class="active:scale-90 transition">${(()=>{const lm = locketList.find(m => m.dataUrl || (m.mediaType === 'video' && getLocketMediaUrl(m))); if(!lm) return '<span style="font-size:18px">🖼️</span>'; return lm.mediaType === 'video' ? `<video src="${getLocketMediaUrl(lm)}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>` : `<img src="${lm.dataUrl}" style="width:100%;height:100%;object-fit:cover" alt="">`;})()}</button>
               <input id="locketPhotoInput" type="file" accept="image/*,video/*" class="hidden" />
               <div style="display:flex;flex-direction:column;align-items:center;gap:6px;justify-self:center">
                 <button type="button" id="lk2Shutter" class="lk2-shutter" oncontextmenu="return false"><div id="lk2ShutterInner" class="lk2-shutter-inner"></div></button>
-                <div style="font-size:10px;font-weight:700;color:#94a3b8;white-space:nowrap;text-align:center;line-height:1.3">Chạm chụp / Giữ quay 10s</div>
               </div>
-              <button type="button" id="lk2SwitchCam" title="Đổi camera Trước / Sau" style="justify-self:center;margin-top:15px;width:48px;height:48px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:transparent;color:#1e293b;border:none;cursor:pointer" class="active:scale-90 transition">
+              <button type="button" id="lk2SwitchCam" title="Đổi camera Trước / Sau" style="margin-top:19px;justify-self:center;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:transparent;color:#1e293b;border:none;cursor:pointer" class="active:scale-90 transition">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
               </button>
             </div>`}
 
-            <button type="button" id="lk2HistoryToggle" class="w-full py-2.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.99] transition" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e">
-              <span>📅</span><span>Lịch sử đăng</span>
-            </button>
+            <button type="button" id="lk2HistoryToggle" title="Lịch sử đăng" style="width:100%;background:transparent;border:none;color:#1e293b;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:6px 0 2px"><span>Lịch sử đăng</span><span id="lk2HistArrow" style="font-size:14px;color:#475569">⌄</span></button>
             <div id="lk2HistoryPanel" style="display:none;border-radius:26px;background:rgba(255,251,235,.85);border:1px solid #fde68a;padding:14px" class="space-y-3">
               <div class="flex items-center justify-between px-1">
                 <span class="text-xs font-extrabold" style="color:#1e293b">Tháng ${hist.mo + 1} năm ${hist.y}</span>
@@ -9754,7 +9747,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       // --- Chọn file từ máy (giữ nguyên luồng cũ, đưa vào review) ---
       const pickBtn = document.getElementById('lk2PickFileBtn');
       const photoInp = document.getElementById('locketPhotoInput');
-      if (pickBtn && photoInp) pickBtn.addEventListener('click', () => photoInp.click());
+      if (pickBtn) pickBtn.addEventListener('click', () => {
+        const hasMedia = locketList.some(m => m.dataUrl || (m.mediaType === 'video' && getLocketMediaUrl(m)));
+        if (hasMedia && typeof openAllMediaNow === 'function') openAllMediaNow();
+        else if (photoInp) photoInp.click();
+      });
       if (photoInp) photoInp.addEventListener('change', () => {
         const f = photoInp.files && photoInp.files[0]; if (!f) return;
         if (f.type && f.type.startsWith('video/')) {
@@ -9890,7 +9887,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
       // --- Lưới tất cả Locket ---
       const allModal = document.getElementById('lk2AllMediaModal');
-      const openAll = () => {
+      const openAllMediaNow = () => {
         const media = locketList.filter(m => m.dataUrl || (m.mediaType === 'video' && getLocketMediaUrl(m)));
         const grid = document.getElementById('lk2AllGrid'); const cnt = document.getElementById('lk2AllCount');
         if (cnt) cnt.textContent = media.length;
@@ -9908,6 +9905,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         }));
         if (allModal) allModal.classList.add('open');
       };
+      const openAll = openAllMediaNow;
       const oa = document.getElementById('lk2OpenAllMedia'); if (oa) oa.addEventListener('click', openAll);
       document.querySelectorAll('[data-lk2-open-all]').forEach(b => b.addEventListener('click', openAll));
       const ca = document.getElementById('lk2CloseAll'); if (ca) ca.addEventListener('click', () => { if (allModal) allModal.classList.remove('open'); });
