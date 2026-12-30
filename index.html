@@ -726,18 +726,10 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
     @media(max-width:768px){input,select,textarea{font-size:16px!important;}}
     .pb-mtabs{display:none;gap:8px;padding:10px 12px 0;}
-    .pb-decor-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start;margin-top:14px;}
-    .pb-decor-prev{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;}
-    .pb-decor-controls{min-width:0;}
-    @media(min-width:768px){
-      .pb-decor-grid{grid-template-columns:repeat(12,minmax(0,1fr));}
-      .pb-decor-prev{grid-column:span 5;position:sticky;top:12px;}
-      .pb-decor-controls{grid-column:span 7;}
-    }
+    .pb-decor-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:10px;align-items:start;margin-top:14px;}
+    .pb-decor-prev{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;position:sticky;top:8px;background:#ffffff;border:1px solid #fce7f3;border-radius:20px;padding:10px;box-shadow:0 12px 28px -18px rgba(236,72,153,.35);}
+    .pb-decor-controls{display:flex;flex-direction:column;gap:10px;min-width:0;background:#ffffff;border:1px solid #fce7f3;border-radius:20px;padding:10px;box-shadow:0 12px 28px -18px rgba(236,72,153,.35);max-height:min(75vh,560px);overflow:hidden;}
     @media(max-width:767px){
-      .pb-decor-grid{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:10px;}
-      .pb-decor-prev{position:sticky;top:8px;}
-      .pb-decor-controls{max-height:75vh;overflow-y:auto;padding-right:2px;}
       .pb-decor-controls .pb-btn{padding:5px 7px;font-size:10px;}
       .pb-decor-controls button[data-pb-color]{width:24px!important;height:24px!important;}
     }
@@ -7916,6 +7908,28 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       renderPbThumbs();
     }
 
+    function setPbEditTab(tab) {
+      const panels = { color: 'pbPanelColor', frame: 'pbPanelFrame', bg: 'pbPanelBg' };
+      const btns = { color: 'pbETabColor', frame: 'pbETabFrame', bg: 'pbETabBg' };
+      Object.keys(panels).forEach(k => {
+        const pn = document.getElementById(panels[k]);
+        const bt = document.getElementById(btns[k]);
+        const act = tab === k;
+        if (pn) pn.style.display = act ? '' : 'none';
+        if (bt) { bt.classList.remove('pb-on-pink', 'pb-on-dark'); if (act) bt.classList.add('pb-on-pink'); }
+      });
+    }
+
+    function resetPbPreview() {
+      pbLayout = 'strip'; pbColor = '#fce7f3'; pbBg = 'dots'; pbFilter = 'none'; pbFont = 'hand';
+      const sr = document.getElementById('pbSmoothRange'); if (sr) sr.value = '0';
+      const br = document.getElementById('pbBrightRange'); if (br) br.value = '100';
+      const cap = document.getElementById('pbCaptionInp'); if (cap) cap.value = getNick('mango') + ' & ' + getNick('xiquach');
+      renderPbControls();
+      drawPbStrip();
+      showToast('↺ Đã đặt lại khung mặc định!');
+    }
+
     function renderPbControls() {
       const fontRow = document.getElementById('pbFontRow');
       if (fontRow) {
@@ -8258,68 +8272,87 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <input id="pbFilesInput" type="file" accept="image/*" multiple style="display:none;" />
                 </label>
               </div>
-                          </div>
+            </div>
             <div class="pb-decor-grid" id="pbDecorGrid">
               <div class="pb-decor-prev" id="pbPreviewCol">
-              <div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding-bottom:8px;border-bottom:1px solid #fce7f3;">
-                <span style="font-size:11px;font-weight:900;letter-spacing:.6px;color:#334155;">XEM HÌNH</span>
-                <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;">3x Ultra-HD</span>
+                <div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid #fce7f3;">
+                  <span style="font-size:11px;font-weight:900;letter-spacing:.6px;color:#334155;">XEM HÌNH</span>
+                  <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;white-space:nowrap;">3x Ultra-HD</span>
+                </div>
+                <div style="width:100%;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:6px;border:1px solid #f1f5f9;box-sizing:border-box;">
+                  <canvas id="pbCanvas" width="360" height="1060" style="width:100%;height:auto;max-width:100%;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;"></canvas>
+                </div>
+                <div style="width:100%;">
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
+                  <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
+                  <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+                  <button type="button" id="pbMagicBtn" class="pb-btn" style="width:100%;padding:9px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
+                  <button type="button" id="pbResetBtn" class="pb-btn" style="width:100%;padding:8px 10px;background:#fff1f2;color:#be185d;border-color:#fbcfe4;">↺ Đặt lại</button>
+                </div>
               </div>
-              <div style="width:100%;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:14px;border:1px solid #f1f5f9;min-height:300px;box-sizing:border-box;">
-                <canvas id="pbCanvas" width="360" height="1060" style="width:100%;height:auto;max-width:100%;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;"></canvas>
-              </div>
-              <div style="width:100%;">
-                <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
-                <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
-                <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;">
-                <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
-                <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#0f172a;color:#fff;border-color:#0f172a;">⬇ Tải PNG</button>
-                <button type="button" id="pbPdfBtn" class="pb-btn" style="flex:1;padding:10px 10px;background:#e11d48;color:#fff;border-color:#e11d48;">🖨️ Lưu PDF</button>
-                <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="flex:1 1 100%;padding:10px 14px;">💾 Lưu Kho ảnh</button>
-              </div>
-                          </div>
               <div class="pb-decor-controls" id="pbShootCol">
-                <div style="margin-top:12px;border-radius:16px;background:rgba(252,231,243,.55);border:1px solid #fce7f3;padding:12px;display:flex;flex-direction:column;gap:12px;">
-                <div>
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                    <span style="font-size:11px;font-weight:700;color:#64748b;">Chữ ký:</span>
-                    <input id="pbCaptionInp" type="text" value="${esc(getNick('mango') + ' & ' + getNick('xiquach'))}" placeholder="Dòng chữ dưới khung photobook..." style="flex:1;min-width:160px;padding:8px 14px;border-radius:12px;background:rgba(252,231,243,.7);border:1px solid #fbcfe4;font-size:12px;font-weight:700;outline:none;box-sizing:border-box;" />
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none;">
+                  <button type="button" data-pb-edittab="color" id="pbETabColor" class="pb-btn pb-on-pink" style="padding:8px 4px;">Chữ &amp; Màu</button>
+                  <button type="button" data-pb-edittab="frame" id="pbETabFrame" class="pb-btn" style="padding:8px 4px;">Khung (12)</button>
+                  <button type="button" data-pb-edittab="bg" id="pbETabBg" class="pb-btn" style="padding:8px 4px;">Nền (16)</button>
+                </div>
+                <div id="pbPanelColor" style="flex:1;overflow-y:auto;min-height:0;padding-right:2px;">
+                  <div style="display:flex;flex-direction:column;gap:12px;padding-top:10px;">
+                    <div>
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                        <span style="font-size:11px;font-weight:700;color:#64748b;">Chữ ký:</span>
+                        <input id="pbCaptionInp" type="text" value="${esc(getNick('mango') + ' & ' + getNick('xiquach'))}" placeholder="Dòng chữ dưới khung photobook..." style="flex:1;min-width:140px;padding:8px 12px;border-radius:12px;background:rgba(252,231,243,.7);border:1px solid #fbcfe4;font-size:12px;font-weight:700;outline:none;box-sizing:border-box;" />
+                      </div>
+                      <div id="pbFontRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;"></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:10px;font-weight:700;color:#475569;">
+                      <label style="display:block;">
+                        <span style="display:flex;justify-content:space-between;"><span>Mịn da (nhẹ)</span><span id="pbSmoothVal" style="color:#db2777;">0%</span></span>
+                        <input id="pbSmoothRange" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#ec4899;" />
+                      </label>
+                      <label style="display:block;">
+                        <span style="display:flex;justify-content:space-between;"><span>Độ sáng</span><span id="pbBrightVal" style="color:#db2777;">100%</span></span>
+                        <input id="pbBrightRange" type="range" min="70" max="140" value="100" style="width:100%;accent-color:#ec4899;" />
+                      </label>
+                    </div>
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Bộ lọc màu (Filter)</div>
+                      <div id="pbFilterRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                    </div>
                   </div>
-                  <div id="pbFontRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;"></div>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:10px;font-weight:700;color:#475569;">
-                  <label style="display:block;">
-                    <span style="display:flex;justify-content:space-between;"><span>Mịn da (nhẹ)</span><span id="pbSmoothVal" style="color:#db2777;">0%</span></span>
-                    <input id="pbSmoothRange" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#ec4899;" />
-                  </label>
-                  <label style="display:block;">
-                    <span style="display:flex;justify-content:space-between;"><span>Độ sáng</span><span id="pbBrightVal" style="color:#db2777;">100%</span></span>
-                    <input id="pbBrightRange" type="range" min="70" max="140" value="100" style="width:100%;accent-color:#ec4899;" />
-                  </label>
+                <div id="pbPanelFrame" style="flex:1;overflow-y:auto;min-height:0;padding-right:2px;display:none;">
+                  <div style="display:flex;flex-direction:column;gap:12px;padding-top:10px;">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Kiểu khung Photobooth (12 mẫu)</div>
+                      <div id="pbLayoutRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                    </div>
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Màu khung (20 màu)</div>
+                      <div id="pbColorRow" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Bộ lọc màu (Filter)</div>
-                  <div id="pbFilterRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                <div id="pbPanelBg" style="flex:1;overflow-y:auto;min-height:0;padding-right:2px;display:none;">
+                  <div style="padding-top:10px;">
+                    <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Họa tiết nền khung (16 kiểu)</div>
+                    <div id="pbBgRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                  </div>
                 </div>
-                <div>
-                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Kiểu khung Photobooth (12 mẫu)</div>
-                  <div id="pbLayoutRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                <div style="display:flex;flex-direction:column;gap:6px;flex:none;border-top:1px solid #fce7f3;padding-top:8px;">
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" id="pbDownloadBtn" class="pb-btn" style="flex:1;padding:9px 8px;background:#0f172a;color:#fff;border-color:#0f172a;">⬇ Tải PNG</button>
+                    <button type="button" id="pbPdfBtn" class="pb-btn" style="flex:1;padding:9px 8px;background:#e11d48;color:#fff;border-color:#e11d48;">🖨️ Lưu PDF</button>
+                  </div>
+                  <button type="button" id="pbSaveBtn" class="pb-btn pb-shoot" style="width:100%;padding:10px 14px;">💾 Lưu Kho ảnh</button>
                 </div>
-                <div>
-                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Màu khung (20 màu)</div>
-                  <div id="pbColorRow" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                </div>
-                <div>
-                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">Họa tiết nền khung (16 kiểu)</div>
-                  <div id="pbBgRow" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-                </div>
-              </div>
               </div>
             </div>
           </div>`;
     }
+
 
     function openPhotoUploadModal() {
       const todayIso = getLiveTodayParts().iso;
@@ -8767,6 +8800,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (pbPdfBtn2) pbPdfBtn2.addEventListener('click', downloadPbPdf);
       const pbSaveBtn2 = document.getElementById('pbSaveBtn');
       if (pbSaveBtn2) pbSaveBtn2.addEventListener('click', savePbToGallery);
+      const pbResetBtn = document.getElementById('pbResetBtn');
+      if (pbResetBtn) pbResetBtn.addEventListener('click', resetPbPreview);
+      document.querySelectorAll('[data-pb-edittab]').forEach(btn => btn.addEventListener('click', () => setPbEditTab(btn.dataset.pbEdittab)));
       const pbThumbsRowEl = document.getElementById('pbThumbsRow');
       if (pbThumbsRowEl) pbThumbsRowEl.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-pb-thumb-act]');
