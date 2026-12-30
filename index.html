@@ -9118,340 +9118,820 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       `;
     }
 
+    // =========================================================================
+    // 📸 LOCKET PRO (LK2) — Nâng cấp từ bản LOCKET.html mẫu, gắn vào app:
+    // Camera thật (chạm chụp / giữ quay 10s), trước/sau, flash, mịn da,
+    // màu iOS + Photographic Style + zoom, review Hủy/Gửi/Aa, thẻ nhanh,
+    // GPS, lịch sử đăng theo tháng (tính thật từ dữ liệu), feed có bình luận,
+    // thả cảm xúc, chia sẻ, lưới tất cả Locket. Dữ liệu vẫn lưu bằng
+    // IndexedDB locketList/putLocketRecord như cũ nên bài cũ không bị mất.
+    // =========================================================================
+    let lk2Facing = 'user';
+    let lk2Flash = false;
+    let lk2Smooth = 1;
+    let lk2Ios = true;
+    let lk2Style = 'standard';
+    let lk2Zoom = 1;
+    let lk2Stream = null;
+    let lk2Review = false;
+    let lk2PendingMirror = false;
+    let lk2PendingSmooth = 1;
+    let lk2HistOffset = 0;
+    let lk2OpenEmojiId = '';
+    let lk2OpenCmtId = '';
+    let lk2ShareId = '';
+    let lk2Rec = { active: false, chunks: [], recorder: null, startedAt: 0, timer: null };
+    let lk2HoldTimer = null;
+    let lk2HoldFired = false;
+    let lk2ShutterDown = false;
+    try {
+      const p = JSON.parse(calendarStorage.getItem('lich_lk2_prefs_v1') || '{}');
+      if (p) {
+        if (p.facing === 'user' || p.facing === 'environment') lk2Facing = p.facing;
+        if (typeof p.smooth === 'number') lk2Smooth = Math.min(2, Math.max(0, p.smooth));
+        if (typeof p.ios === 'boolean') lk2Ios = p.ios;
+        if (['standard', 'bright', 'warm'].includes(p.style)) lk2Style = p.style;
+        if ([0.5, 1, 2, 5].includes(Number(p.zoom))) lk2Zoom = Number(p.zoom);
+        if (p.sender === 'xiquach' || p.sender === 'mango' ) locketSender = p.sender;
+      }
+    } catch (e) {}
+    const LK2_EMOJIS = ['❤️','🧡','💛','💚','💙','💜','🩷','🤍','🥰','😍','😘','🥺','🥹','😊','🤗','🫶','😂','🤣','😆','😜','😝','😎','🤪','😏','😮','😱','😢','😭','🔥','✨','🎉','🥳'];
+    function lk2SavePrefs() {
+      try { calendarStorage.setItem('lich_lk2_prefs_v1', JSON.stringify({ facing: lk2Facing, smooth: lk2Smooth, ios: lk2Ios, style: lk2Style, zoom: lk2Zoom, sender: locketSender })); } catch (e) {}
+    }
+    function lk2CssFilter(smooth, isIos, style) {
+      if (isIos) {
+        if (style === 'bright') return 'contrast(1.05) saturate(1.06) brightness(1.11) sepia(0.03)';
+        if (style === 'warm') return 'contrast(1.07) saturate(1.13) brightness(1.06) sepia(0.11)';
+        if (smooth === 2) return 'contrast(1.03) saturate(1.12) brightness(1.09) sepia(0.09)';
+        if (smooth === 1) return 'contrast(1.06) saturate(1.10) brightness(1.07) sepia(0.07)';
+        return 'contrast(1.10) saturate(1.07) brightness(1.05) sepia(0.04)';
+      }
+      if (smooth === 2) return 'brightness(1.06) contrast(0.95) saturate(1.07)';
+      if (smooth === 1) return 'brightness(1.03) contrast(0.98) saturate(1.04)';
+      return '';
+    }
+    function lk2StopStream() {
+      try {
+        if (lk2Rec.active) lk2StopRecording(true);
+        if (lk2Stream) { lk2Stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); lk2Stream = null; }
+      } catch (e) {}
+    }
+    function lk2ApplyLive() {
+      const v = document.getElementById('lk2Video');
+      if (!v) return;
+      const z = lk2Zoom >= 1 ? lk2Zoom : 1;
+      v.style.transform = 'scaleX(' + (lk2Facing === 'user' ? -1 : 1) + ') scale(' + z + ')';
+      v.style.filter = lk2CssFilter(lk2Smooth, lk2Ios, lk2Style);
+      const lbl = document.getElementById('lk2CamLabel');
+      if (lbl) lbl.textContent = lk2Facing === 'user' ? 'Trước' : 'Sau';
+      const sb = document.getElementById('lk2SmoothBtn');
+      if (sb) { sb.textContent = ['✨ Tắt mịn','✨ Mịn nhẹ','✨ Che k.điểm'][lk2Smooth]; sb.classList.toggle('lk2-on-pink', lk2Smooth > 0); }
+      const ib = document.getElementById('lk2IosBtn');
+      if (ib) ib.classList.toggle('lk2-on-yellow', lk2Ios);
+      const fb = document.getElementById('lk2FlashBtn');
+      if (fb) fb.classList.toggle('lk2-on-yellow', lk2Flash);
+      const stb = document.getElementById('lk2StyleBar');
+      if (stb) stb.style.display = lk2Ios && !lk2IsReview() ? 'flex' : 'none';
+      document.querySelectorAll('[data-lk2-zoom]').forEach(b => b.classList.toggle('lk2-zoom-on', Number(b.dataset.lk2Zoom) === lk2Zoom));
+      document.querySelectorAll('[data-lk2-style]').forEach(b => b.classList.toggle('lk2-style-on', b.dataset.lk2Style === lk2Style));
+    }
+    function lk2IsReview() { return lk2Review || !!locketDraftPhoto || !!locketDraftVideoBlob; }
+    let lk2StartingCam = false;
+    async function lk2StartCamera() {
+      if (lk2IsReview() || lk2StartingCam || (lk2Stream && lk2Stream.active)) { lk2AttachStream(); return; }
+      lk2StartingCam = true;
+      try {
+        lk2StopStream();
+        lk2Stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: lk2Facing, width: { ideal: 1920 }, height: { ideal: 1920 } },
+          audio: false
+        });
+        lk2ApplyTorch();
+        const v = document.getElementById('lk2Video');
+        if (v) { v.srcObject = lk2Stream; v.style.display = 'block'; }
+        const ph = document.getElementById('lk2Placeholder');
+        if (ph) ph.style.display = 'none';
+        lk2ApplyLive();
+      } catch (e) {
+        showToast('Chưa mở được camera thật, bạn vẫn chọn ảnh/video được nha!', '📷');
+      } finally {
+        lk2StartingCam = false;
+      }
+    }
+    async function lk2ApplyTorch() {
+      try {
+        if (!lk2Stream) return;
+        const track = lk2Stream.getVideoTracks()[0];
+        if (track && lk2Facing !== 'user') await track.applyConstraints({ advanced: [{ torch: lk2Flash }] });
+      } catch (e) {}
+    }
+    function lk2AttachStream() {
+      if (!lk2Stream || !lk2Stream.active) return;
+      const v = document.getElementById('lk2Video');
+      if (v && v.srcObject !== lk2Stream) v.srcObject = lk2Stream;
+      if (v) v.style.display = lk2IsReview() ? 'none' : 'block';
+      const ph = document.getElementById('lk2Placeholder');
+      if (ph) ph.style.display = lk2IsReview() ? 'none' : (lk2Stream ? 'none' : 'flex');
+      lk2ApplyLive();
+    }
+    function lk2FlashFx() {
+      const fl = document.getElementById('lk2FlashFx');
+      if (!fl) return;
+      fl.classList.remove('lk2-flash-anim'); void fl.offsetWidth; fl.classList.add('lk2-flash-anim');
+    }
+    function lk2SnapPhoto() {
+      if (lk2IsReview()) return;
+      lk2FlashFx();
+      const v = document.getElementById('lk2Video');
+      if (!lk2Stream || !v || !v.videoWidth) {
+        // Chưa có camera: tạo ảnh mẫu như bản gốc để không vỡ luồng review
+        locketDraftPhoto = 'https://placehold.co/900x900/fef3c7/b45309?text=Locket';
+        locketDraftVideoBlob = null; locketDraftVideoUrl = ''; locketDraftVideoSize = 0;
+        lk2PendingMirror = false; lk2PendingSmooth = lk2Smooth; lk2Review = true;
+        render(); return;
+      }
+      const out = 1080;
+      const base = Math.min(v.videoWidth, v.videoHeight);
+      const crop = base / (lk2Zoom >= 1 ? lk2Zoom : 1);
+      const canvas = document.createElement('canvas');
+      canvas.width = out; canvas.height = out;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.filter = lk2CssFilter(lk2Smooth, lk2Ios, lk2Style) || 'none';
+      if (lk2Facing === 'user') { ctx.translate(out, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(v, (v.videoWidth - crop) / 2, (v.videoHeight - crop) / 2, crop, crop, 0, 0, out, out);
+      ctx.filter = 'none';
+      if (lk2Smooth > 0) {
+        try {
+          const soft = document.createElement('canvas'); soft.width = out; soft.height = out;
+          const sctx = soft.getContext('2d');
+          sctx.drawImage(canvas, 0, 0);
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalCompositeOperation = 'soft-light';
+          ctx.globalAlpha = lk2Smooth === 2 ? 0.22 : 0.12;
+          ctx.filter = 'blur(' + (lk2Smooth === 2 ? 6 : 3) + 'px) brightness(1.05)';
+          ctx.drawImage(soft, 0, 0);
+          ctx.restore();
+        } catch (e) {}
+      }
+      locketDraftPhoto = canvas.toDataURL('image/jpeg', 0.88);
+      locketDraftVideoBlob = null; locketDraftVideoUrl = ''; locketDraftVideoSize = 0;
+      lk2PendingMirror = false; lk2PendingSmooth = lk2Smooth; lk2Review = true;
+      render();
+      showToast('👀 Đang xem lại — bấm nút tích để đăng!', '📸');
+    }
+    function lk2StartRecording() {
+      if (!lk2Stream) { showToast('Hãy bấm vào khung camera để bật Camera trước khi quay nha!', '🎥'); return; }
+      try {
+        const mime = ['video/webm;codecs=vp9','video/webm','video/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+        lk2Rec = { active: true, chunks: [], recorder: new MediaRecorder(lk2Stream, mime ? { mimeType: mime } : undefined), startedAt: Date.now(), timer: null };
+        lk2Rec.recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) lk2Rec.chunks.push(ev.data); };
+        lk2Rec.recorder.onstop = () => {
+          const type = (lk2Rec.recorder && lk2Rec.recorder.mimeType) || 'video/webm';
+          const blob = new Blob(lk2Rec.chunks, { type });
+          if (locketDraftVideoUrl) URL.revokeObjectURL(locketDraftVideoUrl);
+          locketDraftVideoBlob = blob; locketDraftVideoSize = blob.size;
+          locketDraftVideoUrl = URL.createObjectURL(blob); locketDraftPhoto = '';
+          lk2PendingMirror = lk2Facing === 'user'; lk2PendingSmooth = lk2Smooth; lk2Review = true;
+          render();
+        };
+        lk2Rec.recorder.start();
+        const badge = document.getElementById('lk2RecBadge'); if (badge) badge.style.display = 'flex';
+        const inner = document.getElementById('lk2ShutterInner'); if (inner) inner.classList.add('lk2-recording');
+        lk2Rec.timer = setInterval(() => {
+          const s = Math.floor((Date.now() - lk2Rec.startedAt) / 1000);
+          const t = document.getElementById('lk2RecTimer');
+          if (t) t.textContent = '00:' + String(Math.min(10, s)).padStart(2, '0') + ' / 00:10';
+          if (s >= 10) lk2StopRecording(false);
+        }, 200);
+      } catch (e) {
+        lk2Rec.active = false;
+        showToast('Thiết bị này chưa hỗ trợ quay video trực tiếp!', '🎥');
+      }
+    }
+    function lk2StopRecording(silent) {
+      if (!lk2Rec.active) return;
+      lk2Rec.active = false;
+      if (lk2Rec.timer) clearInterval(lk2Rec.timer);
+      const badge = document.getElementById('lk2RecBadge'); if (badge) badge.style.display = 'none';
+      const inner = document.getElementById('lk2ShutterInner'); if (inner) inner.classList.remove('lk2-recording');
+      try { if (lk2Rec.recorder && lk2Rec.recorder.state !== 'inactive') lk2Rec.recorder.stop(); } catch (e) {}
+      if (silent) { lk2Rec.chunks = []; }
+    }
+    function lk2CancelReview() {
+      lk2StopRecording(true);
+      locketDraftPhoto = '';
+      if (locketDraftVideoUrl) { URL.revokeObjectURL(locketDraftVideoUrl); locketDraftVideoUrl = ''; }
+      locketDraftVideoBlob = null; locketDraftVideoSize = 0;
+      lk2Review = false; lk2PendingMirror = false;
+      render();
+    }
+    async function lk2PostNow() {
+      const capEl = document.getElementById('lk2CaptionOverlay') || document.getElementById('locketCapInput');
+      const cap = (capEl && capEl.value !== undefined ? capEl.value : locketDraftCaption || '').trim();
+      const loc = (locketDraftLocation || '').trim();
+      if (!locketDraftPhoto && !locketDraftVideoBlob && !locketDraftActivity && !loc && !cap) {
+        showToast('Hãy chụp ảnh/quay video, hoặc thêm hoạt động, vị trí, vài chữ nhé!', '📸'); return;
+      }
+      const nowTs = Date.now();
+      const rec = {
+        id: 'lk_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
+        sender: locketSender,
+        mediaType: locketDraftVideoBlob ? 'video' : (locketDraftPhoto ? 'image' : 'status'),
+        dataUrl: locketDraftPhoto,
+        videoBlob: locketDraftVideoBlob || null,
+        videoSize: locketDraftVideoSize || 0,
+        activity: locketDraftActivity,
+        location: loc,
+        coords: locketDraftCoords,
+        caption: cap,
+        reactions: {},
+        comments: [],
+        mirror: !!lk2PendingMirror,
+        smoothLevel: lk2PendingSmooth,
+        iosStyle: lk2Style,
+        postedLabel: fmtExactTime(nowTs),
+        createdAt: nowTs
+      };
+      locketList.unshift(rec);
+      lk2Review = false;
+      await putLocketRecord(rec);
+      locketDraftPhoto = '';
+      if (locketDraftVideoUrl) { URL.revokeObjectURL(locketDraftVideoUrl); locketDraftVideoUrl = ''; }
+      locketDraftVideoBlob = null; locketDraftVideoSize = 0;
+      locketDraftActivity = ''; locketDraftLocation = ''; locketDraftCaption = ''; locketDraftCoords = null;
+      lk2PendingMirror = false;
+      render();
+      showToast('💛 Đã đăng Locket cho ' + getNick(locketSender) + '!', '📸');
+      setTimeout(() => { const el = document.getElementById('lk2Post_' + rec.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    }
+    function lk2HistBase() {
+      const n = new Date();
+      return new Date(n.getFullYear(), n.getMonth() + lk2HistOffset, 1);
+    }
+    function lk2OwnerStreak(owner) {
+      const days = new Set(locketList.filter(m => m.sender === owner).map(m => { const d = new Date(m.createdAt); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }));
+      const cur = new Date(); cur.setHours(0, 0, 0, 0);
+      const key = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+      if (!days.has(key(cur))) cur.setDate(cur.getDate() - 1);
+      let n = 0;
+      while (days.has(key(cur))) { n++; cur.setDate(cur.getDate() - 1); }
+      return n;
+    }
+    function lk2RenderHistory() {
+      const owner = locketSender;
+      const base = lk2HistBase();
+      const y = base.getFullYear(), mo = base.getMonth();
+      const dim = new Date(y, mo + 1, 0).getDate();
+      const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+      const byDay = {};
+      locketList.filter(m => m.sender === owner).forEach(m => {
+        const d = new Date(m.createdAt);
+        if (d.getFullYear() === y && d.getMonth() === mo) byDay[d.getDate()] = m;
+      });
+      const monthCount = Object.keys(byDay).length;
+      const today = new Date();
+      const isThisMonth = today.getFullYear() === y && today.getMonth() === mo;
+      let xmas = '';
+      let html = '';
+      for (let i = 0; i < lead; i++) html += '<div></div>';
+      for (let d = 1; d <= dim; d++) {
+        const m = byDay[d];
+        const isToday = isThisMonth && d === today.getDate();
+        if (d === 25 && !m) html += '<div class="lk2-hist-cell" title="25/12">🎁</div>';
+        else if (m && m.mediaType === 'video' && getLocketMediaUrl(m)) html += '<button type="button" data-lk2-jump="' + m.id + '" class="lk2-hist-cell lk2-hist-thumb' + (isToday ? ' lk2-hist-today' : '') + '" title="Ngày ' + d + '"><video src="' + getLocketMediaUrl(m) + '" muted playsinline preload="metadata"></video><span>▶</span></button>';
+        else if (m && m.dataUrl) html += '<button type="button" data-lk2-jump="' + m.id + '" class="lk2-hist-cell lk2-hist-thumb' + (isToday ? ' lk2-hist-today' : '') + '" title="Ngày ' + d + '"><img src="' + m.dataUrl + '" alt="" loading="lazy"></button>';
+        else if (m) html += '<button type="button" data-lk2-jump="' + m.id + '" class="lk2-hist-cell lk2-hist-dot lk2-hist-filled' + (isToday ? ' lk2-hist-today' : '') + '" title="Ngày ' + d + '">✨</button>';
+        else if (isToday) html += '<div class="lk2-hist-cell lk2-hist-today-empty" title="Hôm nay">+</div>';
+        else html += '<div class="lk2-hist-cell"><span class="lk2-hist-dot"></span></div>';
+      }
+      return { y, mo, dim, html, monthCount };
+    }
+
     function renderLocketView() {
       const filtered = locketList.filter(m => locketFilter === 'ALL' ? true : m.sender === locketFilter);
       const nickXq = esc(getNick('xiquach'));
       const nickMg = esc(getNick('mango'));
+      const isXqSender = locketSender === 'xiquach';
+      const review = lk2IsReview();
+      const hist = lk2RenderHistory();
+      const streak = lk2OwnerStreak(locketSender);
+      const canHistNext = lk2HistOffset < 0;
+      const previewFilter = lk2CssFilter(lk2PendingSmooth, locketDraftVideoBlob ? lk2Ios : false, lk2Style);
 
       return `
-        <div class="space-y-4">
-          <section class="card overflow-hidden">
-            <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 class="font-cute font-bold text-2xl sm:text-3xl">📸 LOCKET CỦA HAI ĐỨA</h2>
-                <p class="text-xs sm:text-sm text-white/95 italic mt-0.5">“Cập nhật ngay lúc này đang làm gì &amp; ở đâu”</p>
-              </div>
-              <div class="bg-white/25 px-4 py-1.5 rounded-2xl text-center">
-                <div class="text-xl font-extrabold leading-none">${locketList.length}</div>
-                <div class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Khoảnh khắc</div>
-              </div>
+      <style>
+        .lk2-mirror{transform:scaleX(-1)}
+        .lk2-f-s1{filter:brightness(1.03) contrast(.98) saturate(1.04)}
+        .lk2-f-s2{filter:brightness(1.06) contrast(.95) saturate(1.07)}
+        @keyframes lk2FlashP{0%{opacity:.9}100%{opacity:0}}
+        .lk2-flash-anim{animation:lk2FlashP .35s ease-out forwards}
+        .lk2-btn-round{width:36px;height:36px;border-radius:9999px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;border:none;cursor:pointer;flex:none}
+        .lk2-btn-pill{height:36px;padding:0 10px;border-radius:9999px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;gap:4px;border:none;cursor:pointer;flex:none}
+        .lk2-on-yellow{background:#ffd60a!important;color:#111!important}
+        .lk2-on-pink{background:rgba(244,114,182,.92)!important;color:#fff!important}
+        .lk2-bar{position:absolute;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:9999px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);white-space:nowrap}
+        .lk2-zoom-btn{width:32px;height:28px;border-radius:9999px;font-size:10px;font-weight:800;color:rgba(255,255,255,.85);background:transparent;border:none;cursor:pointer}
+        .lk2-zoom-on{background:rgba(0,0,0,.7)!important;color:#ffd60a!important}
+        .lk2-style-btn{padding:2px 8px;border-radius:9999px;font-size:9px;font-weight:800;color:rgba(255,255,255,.85);background:transparent;border:none;cursor:pointer}
+        .lk2-style-on{background:rgba(255,255,255,.92)!important;color:#111827!important}
+        .lk2-shutter{width:78px;height:78px;border-radius:9999px;border:4.5px solid #f59e0b;padding:6px;display:flex;align-items:center;justify-content:center;background:transparent;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+        .lk2-shutter-inner{width:100%;height:100%;border-radius:9999px;background:#fff;border:1px solid #e2e8f0;transition:all .15s}
+        .lk2-shutter-inner.lk2-recording{background:#f43f5e!important;border-color:#e11d48;transform:scale(.72)}
+        .lk2-hist-cell{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px}
+        .lk2-hist-dot{width:10px;height:10px;border-radius:9999px;background:rgba(245,158,11,.45);display:block}
+        .lk2-hist-filled{background:#f59e0b;color:#fff;font-size:12px;border-radius:9999px}
+        .lk2-hist-thumb{padding:0;border:none;cursor:pointer;position:relative}
+        .lk2-hist-thumb img,.lk2-hist-thumb video{width:28px;height:28px;border-radius:9px;object-fit:cover;border:1px solid #fde68a;display:block}
+        .lk2-hist-thumb span{position:absolute;top:1px;right:1px;font-size:7px;color:#fff;text-shadow:0 1px 2px #000}
+        .lk2-hist-today img,.lk2-hist-today video{outline:2px solid #f59e0b}
+        .lk2-hist-today-empty{border:2px solid #f59e0b;border-radius:9px;color:#f59e0b;font-weight:900;background:#fff}
+        .lk2-modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.5);backdrop-filter:blur(4px)}
+        .lk2-modal.open{display:flex}
+        .lk2-modal-top{align-items:stretch}
+        .lk2-chip{padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:700;border:1px solid var(--accent-border,#fde68a);background:#fff;cursor:pointer}
+        .lk2-chip-on{background:#f59e0b!important;color:#fff!important;border-color:#f59e0b!important}
+      </style>
+      <div class="space-y-4">
+        <section class="card overflow-hidden">
+          <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-cute font-bold text-2xl sm:text-3xl">📸 LOCKET CỦA HAI ĐỨA</h2>
+              <p class="text-xs sm:text-sm text-white/95 italic mt-0.5">“Chạm chụp · Giữ quay 10 giây · Gửi ngay lúc này”</p>
             </div>
-            <div class="p-4 theme-soft-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${renderLocketStatusWidget('xiquach')}
-              ${renderLocketStatusWidget('mango')}
+            <div class="bg-white/25 px-4 py-1.5 rounded-2xl text-center shrink-0">
+              <div class="text-xl font-extrabold leading-none">${locketList.length}</div>
+              <div class="text-[9px] font-bold uppercase tracking-wider mt-0.5">Khoảnh khắc</div>
             </div>
-          </section>
+          </div>
+          <div class="p-4 theme-soft-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${renderLocketStatusWidget('xiquach')}
+            ${renderLocketStatusWidget('mango')}
+          </div>
+        </section>
 
-          <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <!-- COMPOSER (Locket-style camera card) -->
-            <div class="lg:col-span-4 card p-4 space-y-3 h-fit">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-cute font-bold text-base theme-text">✨ Gửi khoảnh khắc mới</span>
-                <div class="inline-flex bg-black/5 p-0.5 rounded-full">
-                  <button type="button" data-locket-sender="xiquach" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${locketSender === 'xiquach' ? 'bg-pink-500 text-white shadow-sm' : 'opacity-70 hover:opacity-100'}">🌵 ${nickXq}</button>
-                  <button type="button" data-locket-sender="mango" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${locketSender === 'mango' ? 'bg-amber-500 text-white shadow-sm' : 'opacity-70 hover:opacity-100'}">🥭 ${nickMg}</button>
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 card p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2 px-1 relative">
+              <div style="width:36px;height:36px;border-radius:9999px;background:#fffbeb;border:1px solid #fde68a;color:#d97706;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none">⭐</div>
+              <div class="relative">
+                <button type="button" id="lk2AccountBtn" class="px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 shadow-sm active:scale-95 transition" style="background:#fffbeb;border:1px solid #fde68a;color:#1e293b;white-space:nowrap">
+                  <span>${isXqSender ? '🌵' : '🥭'}</span><span id="lk2AccountLabel">${isXqSender ? nickXq : nickMg}</span><span style="color:#94a3b8">⌄</span>
+                </button>
+                <div id="lk2AccountMenu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);margin-top:8px;width:176px;border-radius:16px;background:#fff;border:1px solid #fde68a;box-shadow:0 20px 40px rgba(0,0,0,.18);padding:6px;z-index:40">
+                  <button type="button" data-lk2-sender="xiquach" class="w-full px-3.5 py-2 text-left text-xs font-extrabold rounded-xl" style="color:#1e293b;background:${isXqSender ? '#fffbeb' : 'transparent'}">🌵 ${nickXq} ${isXqSender ? '<span style="float:right;color:#10b981">✓</span>' : ''}</button>
+                  <button type="button" data-lk2-sender="mango" class="w-full px-3.5 py-2 text-left text-xs font-extrabold rounded-xl" style="color:#1e293b;background:${!isXqSender ? '#fffbeb' : 'transparent'}">🥭 ${nickMg} ${!isXqSender ? '<span style="float:right;color:#10b981">✓</span>' : ''}</button>
                 </div>
               </div>
+              <button type="button" id="lk2AccountBadge" title="Tài khoản hiện tại" style="width:36px;height:36px;border-radius:9999px;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;border:2px solid ${isXqSender ? '#a7f3d0' : '#fde68a'};background:${isXqSender ? '#d1fae5' : '#fef3c7'};color:${isXqSender ? '#047857' : '#b45309'}">${isXqSender ? 'XQ' : 'MG'}</button>
+            </div>
 
-              <label class="block relative aspect-square rounded-3xl bg-slate-900/5 border-2 border-dashed border-amber-300 overflow-hidden cursor-pointer hover:bg-amber-50/70 transition flex items-center justify-center group">
-                ${locketDraftVideoUrl
-                  ? `<video src="${locketDraftVideoUrl}" controls playsinline class="w-full h-full object-cover bg-black"></video>
-                     <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">🎬 Video ${fmtFileSizeMB(locketDraftVideoSize)}</span>
-                     <button type="button" id="btnClearLocketPhoto" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/60 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center">✕</button>`
-                  : (locketDraftPhoto
-                    ? `<img src="${locketDraftPhoto}" alt="Preview" class="w-full h-full object-cover" />
-                       <button type="button" id="btnClearLocketPhoto" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/60 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center">✕</button>`
-                    : `<div class="text-center p-4 space-y-1.5 opacity-80">
-                         <div class="text-4xl">📷🎬</div>
-                         <div class="text-xs font-bold theme-text">Chụp / chọn ảnh hoặc video</div>
-                         <div class="text-[10px] opacity-70">Tự động gắn ngày giờ chi tiết lúc gửi (video tối đa 25 MB)</div>
-                       </div>`)}
-                <input id="locketPhotoInput" type="file" accept="image/*,video/*" class="hidden" />
-              </label>
-
-              <div class="flex flex-wrap gap-1.5">
-                ${LOCKET_ACTIVITIES.map(act => `
-                  <button type="button" data-locket-act="${esc(act)}"
-                    class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${locketDraftActivity === act ? 'theme-head border-transparent shadow-sm' : 'bg-white theme-border hover:bg-amber-50'}">
-                    ${act}
-                  </button>
-                `).join('')}
+            <div id="lk2CamBox" class="relative w-full mx-auto overflow-hidden flex items-center justify-center" style="max-width:360px;aspect-ratio:1;border-radius:44px;background:#141414;box-shadow:inset 0 2px 10px rgba(0,0,0,.4)">
+              <video id="lk2Video" autoplay playsinline muted style="display:none;width:100%;height:100%;object-fit:cover"></video>
+              ${locketDraftVideoUrl ? `<video id="lk2PreviewVideo" src="${locketDraftVideoUrl}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;${lk2PendingMirror ? 'transform:scaleX(-1);' : ''}${previewFilter ? 'filter:' + previewFilter + ';' : ''}"></video>` : ''}
+              ${locketDraftPhoto ? `<img id="lk2PreviewImg" src="${esc(locketDraftPhoto)}" alt="Xem lại" style="width:100%;height:100%;object-fit:cover">` : ''}
+              <div id="lk2FlashFx" style="pointer-events:none;position:absolute;inset:0;background:#fff;opacity:0;z-index:40"></div>
+              <div id="lk2Placeholder" style="display:${review || lk2Stream ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:8px;text-align:center;padding:0 24px;cursor:pointer;user-select:none">
+                <div style="font-size:36px">📷</div>
+                <div style="font-size:12px;font-weight:800;color:rgba(255,255,255,.92)">Bấm để bật Camera thật</div>
+                <div style="font-size:10px;font-weight:600;color:rgba(255,255,255,.55)">Chạm chụp / Giữ quay 10s · hoặc chọn ảnh ở nút bên dưới</div>
               </div>
-
-              <div class="flex items-center gap-1.5">
-                <input id="locketLocInput" type="text" value="${esc(locketDraftLocation)}" placeholder="📍 Đang ở đâu? (VD: Highlands Coffee...)"
-                  class="flex-1 px-3 py-2 rounded-xl border theme-border bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />
-                <button type="button" id="btnLocketGPS" title="Lấy vị trí hiện tại" class="px-2.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold shrink-0">📍 GPS</button>
+              ${review ? '' : `
+              <div style="position:absolute;top:12px;left:12px;z-index:20;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:80%">
+                <button type="button" id="lk2FlashBtn" class="lk2-btn-round ${lk2Flash ? 'lk2-on-yellow' : ''}" title="Flash (cam sau)">⚡</button>
+                <button type="button" id="lk2SmoothBtn" class="lk2-btn-pill ${lk2Smooth > 0 ? 'lk2-on-pink' : ''}" title="Chỉnh độ mịn da">${['✨ Tắt mịn','✨ Mịn nhẹ','✨ Che k.điểm'][lk2Smooth]}</button>
+                <button type="button" id="lk2IosBtn" class="lk2-btn-pill ${lk2Ios ? 'lk2-on-yellow' : ''}" title="Màu Cam iOS"> iOS 18 PM 4K</button>
               </div>
+              <div id="lk2CamLabel" class="lk2-btn-pill" style="position:absolute;top:12px;right:12px;z-index:20;cursor:default">${lk2Facing === 'user' ? 'Trước' : 'Sau'}</div>
+              <div id="lk2StyleBar" class="lk2-bar" style="bottom:56px;${lk2Ios ? '' : 'display:none'}">
+                <button type="button" data-lk2-style="standard" class="lk2-style-btn ${lk2Style === 'standard' ? 'lk2-style-on' : ''}">Chuẩn</button>
+                <button type="button" data-lk2-style="bright" class="lk2-style-btn ${lk2Style === 'bright' ? 'lk2-style-on' : ''}">Sáng trong</button>
+                <button type="button" data-lk2-style="warm" class="lk2-style-btn ${lk2Style === 'warm' ? 'lk2-style-on' : ''}">Ấm hồng</button>
+              </div>
+              <div class="lk2-bar" style="bottom:12px">
+                ${[0.5, 1, 2, 5].map(z => `<button type="button" data-lk2-zoom="${z}" class="lk2-zoom-btn ${lk2Zoom === z ? 'lk2-zoom-on' : ''}">${z === 0.5 ? '0.5' : z + 'x'}</button>`).join('')}
+              </div>`}
+              <div id="lk2RecBadge" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:30;padding:4px 10px;border-radius:9999px;background:rgba(225,29,72,.92);color:#fff;font-size:10px;font-weight:800;align-items:center;gap:6px">
+                <span style="width:8px;height:8px;border-radius:9999px;background:#fff" class="animate-pulse"></span><span id="lk2RecTimer">00:00 / 00:10</span>
+              </div>
+              ${review ? `<button type="button" id="lk2DownloadReview" title="Tải về máy" style="position:absolute;top:12px;right:12px;z-index:30;width:36px;height:36px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;border:none;cursor:pointer">⬇️</button>
+              <div style="position:absolute;bottom:12px;left:0;right:0;z-index:30;display:flex;justify-content:center;padding:0 12px">
+                <input id="lk2CaptionOverlay" type="text" value="${esc(locketDraftCaption || '')}" placeholder="Thêm một tin nhắn" style="width:fit-content;max-width:100%;min-width:160px;padding:6px 16px;border-radius:9999px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);color:#fff;font-size:12px;font-weight:700;text-align:center;outline:none;border:1px solid rgba(255,255,255,.15)">
+              </div>` : ''}
+            </div>
 
-              <input id="locketCapInput" type="text" value="${esc(locketDraftCaption)}" placeholder="Đang làm gì thế? Viết vài chữ ngắn..."
-                class="w-full px-3 py-2 rounded-xl border theme-border bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />
-
-              <button type="button" id="btnPostLocket" class="w-full py-2.5 rounded-2xl theme-head font-cute font-bold text-sm shadow-sm hover:opacity-95 transition flex items-center justify-center gap-1.5">
-                <span>📸</span><span>Gửi Locket ngay</span>
+            ${review ? `
+            <div class="flex items-center justify-around pt-1">
+              <button type="button" id="lk2CancelReview" title="Hủy / Chụp lại" style="width:48px;height:48px;border-radius:9999px;background:#f1f5f9;color:#334155;font-size:20px;font-weight:900;border:none;cursor:pointer" class="active:scale-90 transition">✕</button>
+              <button type="button" id="lk2ConfirmSend" title="Đăng Locket" style="width:72px;height:72px;border-radius:9999px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;box-shadow:0 10px 24px rgba(16,185,129,.35)" class="active:scale-90 transition">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
-              <div class="text-[10px] opacity-60 text-center">Lưu riêng trong trình duyệt thiết bị này — không mất khi Đặt lại</div>
-            </div>
+              <button type="button" id="lk2FocusCaption" title="Nhập chú thích" style="width:48px;height:48px;border-radius:9999px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-size:12px;font-weight:900;border:none;cursor:pointer" class="active:scale-90 transition">Aa✨</button>
+            </div>` : `
+            <div class="flex items-center justify-around pt-1">
+              <button type="button" id="lk2PickFileBtn" title="Chọn ảnh hoặc video" style="width:48px;height:48px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:transparent;color:#1e293b;border:none;cursor:pointer" class="active:scale-90 transition">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="3"></rect><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path><circle cx="8" cy="12" r="1" fill="currentColor"></circle><path d="M17 17l-4-4-6 6"></path></svg>
+              </button>
+              <input id="locketPhotoInput" type="file" accept="image/*,video/*" class="hidden" />
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+                <button type="button" id="lk2Shutter" class="lk2-shutter" oncontextmenu="return false"><div id="lk2ShutterInner" class="lk2-shutter-inner"></div></button>
+                <div style="font-size:10px;font-weight:700;color:#94a3b8">Chạm chụp / Giữ quay 10s</div>
+              </div>
+              <button type="button" id="lk2SwitchCam" title="Đổi camera Trước / Sau" style="width:48px;height:48px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:transparent;color:#1e293b;border:none;cursor:pointer" class="active:scale-90 transition">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
+              </button>
+            </div>`}
 
-            <!-- FEED -->
-            <div class="lg:col-span-8 space-y-3">
-              <div class="card p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${[
-                    { id: 'ALL', label: `Tất cả (${locketList.length})` },
-                    { id: 'xiquach', label: `🌵 ${nickXq}` },
-                    { id: 'mango', label: `🥭 ${nickMg}` }
-                  ].map(f => `
-                    <button type="button" data-locket-filter="${f.id}"
-                      class="px-3 py-1 rounded-full text-xs font-bold transition ${locketFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-amber-50'}">
-                      ${f.label}
-                    </button>
-                  `).join('')}
+            <button type="button" id="lk2HistoryToggle" class="w-full py-2.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.99] transition" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e">
+              <span>📅</span><span>Lịch sử đăng · ${isXqSender ? nickXq : nickMg}</span><span id="lk2HistArrow">⌄</span>
+            </button>
+            <div id="lk2HistoryPanel" style="display:none;border-radius:26px;background:rgba(255,251,235,.85);border:1px solid #fde68a;padding:14px" class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-extrabold" style="color:#1e293b">Tháng ${hist.mo + 1} năm ${hist.y}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="lk2HistPrev" style="width:28px;height:28px;border-radius:9999px;background:#fff;border:1px solid #fde68a;color:#334155;font-size:12px;font-weight:900;cursor:pointer">‹</button>
+                  ${lk2HistOffset < 0 ? '<button type="button" id="lk2HistNow" style="height:28px;padding:0 8px;border-radius:9999px;background:#fff;border:1px solid #fde68a;color:#334155;font-size:10px;font-weight:800;cursor:pointer">Hôm nay</button>' : ''}
+                  <button type="button" id="lk2HistNext" ${canHistNext ? '' : 'disabled'} style="width:28px;height:28px;border-radius:9999px;background:#fff;border:1px solid #fde68a;color:#334155;font-size:12px;font-weight:900;cursor:pointer;${canHistNext ? '' : 'opacity:.35'}">›</button>
                 </div>
               </div>
-
-              ${!locketLoaded ? `<div class="card p-10 text-center text-sm opacity-70">Đang tải Locket...</div>`
-                : filtered.length === 0 ? `
-                  <div class="card p-12 text-center space-y-2 opacity-75">
-                    <div class="text-4xl">📸</div>
-                    <div class="font-bold text-sm">Chưa có khoảnh khắc Locket nào</div>
-                    <div class="text-xs">Chọn hoạt động, địa điểm hoặc chụp một tấm ảnh ở khung bên cạnh để gửi nhé!</div>
-                  </div>
-                ` : `
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    ${filtered.map(m => {
-                      const isMango = m.sender === 'mango';
-                      const mEmoji = isMango ? '🥭' : '🌵';
-                      const reacts = m.reactions && typeof m.reactions === 'object' ? m.reactions : {};
-                      return `
-                        <article class="bg-white rounded-3xl border theme-border shadow-sm overflow-hidden flex flex-col">
-                          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                              <div class="w-8 h-8 rounded-full overflow-hidden border ${isMango ? 'border-amber-300 bg-amber-100' : 'border-pink-300 bg-pink-100'} flex items-center justify-center shrink-0">
-                                ${renderAvatarInner(isMango ? 'mango' : 'xiquach', 'text-sm')}
-                              </div>
-                              <div class="min-w-0">
-                                <div class="text-xs font-bold truncate flex items-center gap-1.5">
-                                  <span>${mEmoji} ${esc(getNick(isMango ? 'mango' : 'xiquach'))}</span>
-                                  <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold ${m.mediaType === 'video' ? 'bg-indigo-100 text-indigo-700' : (m.dataUrl ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600')}">${m.mediaType === 'video' ? '🎬 Video' : (m.dataUrl ? '📸 Ảnh' : '✨ Trạng thái')}</span>
-                                </div>
-                                <div class="text-[10px] opacity-65 font-medium">${fmtRelTime(m.createdAt)}</div>
-                              </div>
-                            </div>
-                            <button type="button" data-locket-del="${m.id}" title="Xóa" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500 text-xs">🗑️</button>
-                          </div>
-
-                          <div class="relative aspect-square mx-3 rounded-3xl overflow-hidden ${(m.dataUrl || m.mediaType === 'video') ? 'bg-slate-900' : (isMango ? 'bg-gradient-to-br from-amber-100 via-orange-100 to-yellow-50' : 'bg-gradient-to-br from-pink-100 via-rose-100 to-fuchsia-50')}">
-                            ${m.mediaType === 'video' && getLocketMediaUrl(m)
-                              ? `<video src="${getLocketMediaUrl(m)}" controls playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video>`
-                              : (m.dataUrl
-                                ? `<img src="${m.dataUrl}" alt="${esc(m.caption || '')}" loading="lazy" class="w-full h-full object-cover" />`
-                                : `<div class="w-full h-full flex flex-col items-center justify-center p-5 text-center gap-2">
-                                     <div class="text-5xl">${m.activity ? esc(m.activity.split(' ')[0]) : mEmoji}</div>
-                                     ${m.activity ? `<div class="text-base font-extrabold text-slate-800">${esc(m.activity)}</div>` : ''}
-                                     ${m.caption ? `<div class="text-sm font-medium text-slate-700 italic">“${esc(m.caption)}”</div>` : ''}
-                                   </div>`)}
-                            ${m.mediaType !== 'video' ? `
-                            <div class="absolute inset-x-0 bottom-0 p-3 ${m.dataUrl ? 'bg-gradient-to-t from-black/75 via-black/35 to-transparent text-white' : 'text-slate-700'} space-y-1 pointer-events-none">
-                              ${m.dataUrl && m.activity ? `<span class="inline-block px-2 py-0.5 rounded-full bg-white/25 text-[10px] font-bold">${esc(m.activity)}</span>` : ''}
-                              ${m.dataUrl && m.caption ? `<div class="text-xs font-semibold leading-snug">${esc(m.caption)}</div>` : ''}
-                            </div>` : ''}
-                          </div>
-
-                          <div class="mx-3 mt-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1 text-[11px]">
-                            <div class="font-bold text-slate-700 flex items-center gap-1 flex-wrap">
-                              <span>🕒 ${fmtExactTime(m.createdAt)}</span>
-                              ${m.videoSize ? `<span class="text-[10px] font-normal text-slate-500">(${fmtFileSizeMB(m.videoSize)})</span>` : ''}
-                            </div>
-                            ${m.mediaType === 'video' && (m.activity || m.caption) ? `
-                              <div class="flex flex-wrap items-center gap-1.5">
-                                ${m.activity ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${esc(m.activity)}</span>` : ''}
-                                ${m.caption ? `<span class="text-slate-700 font-medium">${esc(m.caption)}</span>` : ''}
-                              </div>` : ''}
-                            ${m.location ? `
-                              <div class="text-slate-600 font-semibold flex items-center gap-1.5 flex-wrap">
-                                <span>📍 ${esc(m.location)}</span>
-                                ${m.coords && typeof m.coords.lat === 'number' ? `<a href="https://maps.google.com/?q=${m.coords.lat},${m.coords.lng}" target="_blank" rel="noopener noreferrer" class="text-amber-700 underline text-[10px]">Xem bản đồ</a>` : ''}
-                              </div>` : ''}
-                          </div>
-
-                          <div class="px-3.5 py-2.5 flex flex-wrap items-center gap-1">
-                            ${LOCKET_REACTIONS.map(em => {
-                              const cnt = reacts[em] || 0;
-                              return `
-                                <button type="button" data-locket-react="${m.id}" data-em="${em}"
-                                  class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${cnt > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-200/80 hover:bg-amber-50'}">
-                                  ${em}${cnt > 0 ? ` ${cnt}` : ''}
-                                </button>
-                              `;
-                            }).join('')}
-                          </div>
-                        </article>
-                      `;
-                    }).join('')}
-                  </div>
-                `}
+              <div class="grid grid-cols-7 gap-y-3 justify-items-center items-center py-1">${hist.html}</div>
+              <div class="flex items-center justify-center gap-3 pt-1" style="font-size:11px;font-weight:700;color:#64748b;border-top:1px solid rgba(253,230,138,.9)">
+                <span>💛 <b style="color:#1e293b">${hist.monthCount}</b> Locket tháng này</span><span style="color:#fcd34d">|</span><span>🔥 <b style="color:#1e293b">${streak} ngày</b> chuỗi</span>
+              </div>
+              <div class="text-center" style="font-size:10px;color:#94a3b8">Bấm vào ảnh của một ngày để xem lại khoảnh khắc đó</div>
             </div>
-          </section>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${LOCKET_ACTIVITIES.map(act => `<button type="button" data-lk2-act="${esc(act)}" class="lk2-chip ${locketDraftActivity === act ? 'lk2-chip-on' : ''}">${act}</button>`).join('')}
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="locketLocInput" type="text" value="${esc(locketDraftLocation)}" placeholder="📍 Đang ở đâu? (VD: Highlands Coffee...)" class="flex-1 min-w-0 px-3 py-2 rounded-full border theme-border bg-white text-xs font-semibold outline-none focus:border-amber-400" />
+              <button type="button" id="btnLocketGPS" class="px-3.5 py-2 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition">📍 GPS</button>
+            </div>
+            <input id="locketCapInput" type="text" value="${esc(locketDraftCaption)}" placeholder="Đang làm gì thế? Viết vài chữ ngắn..." class="w-full px-3 py-2 rounded-full border theme-border bg-white text-xs font-semibold outline-none focus:border-amber-400" />
+            ${review ? '' : `<button type="button" id="lk2SendStatusBtn" class="w-full py-2.5 rounded-2xl theme-head font-cute font-bold text-sm shadow-sm hover:opacity-95 transition">✨ Gửi Locket trạng thái (không cần ảnh)</button>`}
+            <div class="text-[10px] opacity-60 text-center">Lưu riêng trong trình duyệt thiết bị này — không mất khi Đặt lại</div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="card p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${[{ id: 'ALL', label: `Tất cả (${locketList.length})` }, { id: 'xiquach', label: `🌵 ${nickXq}` }, { id: 'mango', label: `🥭 ${nickMg}` }].map(f => `
+                  <button type="button" data-locket-filter="${f.id}" class="px-3 py-1 rounded-full text-xs font-bold transition ${locketFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-amber-50'}">${f.label}</button>`).join('')}
+              </div>
+              <button type="button" id="lk2OpenAllMedia" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 border border-amber-200 text-amber-800 active:scale-95 transition">⊞ Tất cả Locket</button>
+            </div>
+
+            ${!locketLoaded ? `<div class="card p-10 text-center text-sm opacity-70">Đang tải Locket...</div>`
+              : filtered.length === 0 ? `
+                <div class="card p-12 text-center space-y-2 opacity-75">
+                  <div class="text-4xl">📸</div>
+                  <div class="font-bold text-sm">Chưa có khoảnh khắc Locket nào</div>
+                  <div class="text-xs">Bấm vào khung camera để chụp, giữ nút tròn để quay 10 giây, hoặc chọn ảnh ở nút 🖼️ bên cạnh nhé!</div>
+                </div>` : `
+                <div class="space-y-3">
+                  ${filtered.map(m => {
+                    const isMango = m.sender === 'mango';
+                    const mEmoji = isMango ? '🥭' : '🌵';
+                    const ownerName = esc(getNick(isMango ? 'mango' : 'xiquach'));
+                    const reacts = m.reactions && typeof m.reactions === 'object' ? m.reactions : {};
+                    const reactKeys = Object.keys(reacts).filter(k => reacts[k] > 0);
+                    const cmts = Array.isArray(m.comments) ? m.comments : [];
+                    const capText = [m.caption, m.activity, m.location ? '📍 ' + m.location : ''].filter(Boolean).join('  ');
+                    const mediaUrl = m.mediaType === 'video' ? getLocketMediaUrl(m) : (m.dataUrl || '');
+                    const mediaHtml = m.mediaType === 'video' && mediaUrl
+                      ? `<video src="${mediaUrl}" autoplay loop muted playsinline class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}" ${lk2CssFilter(m.smoothLevel || 0, !!m.iosStyle, m.iosStyle || 'standard') ? 'style="filter:' + lk2CssFilter(m.smoothLevel || 0, false, 'standard') + '"' : ''}></video>`
+                      : (m.dataUrl
+                        ? `<img src="${m.dataUrl}" alt="${esc(m.caption || '')}" loading="lazy" class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}">`
+                        : `<div class="w-full h-full flex flex-col items-center justify-center p-5 text-center gap-2" style="background:${isMango ? 'linear-gradient(135deg,#fef3c7,#ffedd5,#fef9c3)' : 'linear-gradient(135deg,#fce7f3,#ffe4e6,#fae8ff)'}">
+                             <div style="font-size:48px">${m.activity ? esc(m.activity.split(' ')[0]) : mEmoji}</div>
+                             ${m.activity ? `<div class="text-base font-extrabold text-slate-800">${esc(m.activity)}</div>` : ''}
+                             ${m.caption ? `<div class="text-sm font-medium text-slate-700 italic">“${esc(m.caption)}”</div>` : ''}
+                             ${m.location ? `<div class="text-xs font-semibold text-slate-600">📍 ${esc(m.location)}</div>` : ''}
+                           </div>`);
+                    const shortTime = fmtExactTime(m.createdAt).split('—')[1] ? fmtExactTime(m.createdAt).split('—')[1].trim().slice(0, 5) : '';
+                    return `
+                    <article id="lk2Post_${m.id}" data-lk2-post="${m.id}" class="rounded-3xl bg-white shadow-sm overflow-hidden py-3" style="border:1px solid #fef3c7">
+                      <div class="px-3">
+                        <div class="relative w-full mx-auto overflow-hidden bg-slate-900" style="max-width:360px;aspect-ratio:1;border-radius:40px">
+                          ${mediaHtml}
+                          ${reactKeys.length ? '<div style="position:absolute;top:10px;right:10px;z-index:10;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:85%">' + reactKeys.map(em => `<button type="button" data-lk2-react="${m.id}" data-em="${esc(em)}" style="padding:2px 6px;border-radius:9999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:800;border:none;cursor:pointer">${esc(em)}${reacts[em] > 1 ? ' ' + reacts[em] : ''}</button>`).join('') + '</div>' : ''}
+                          ${capText && m.dataUrl ? `<div style="position:absolute;bottom:10px;left:0;right:0;z-index:10;display:flex;justify-content:center;padding:0 10px"><div style="padding:4px 12px;border-radius:9999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(capText)}</div></div>` : ''}
+                          ${m.mediaType === 'video' ? '<span style="position:absolute;top:10px;left:10px;z-index:10;padding:2px 8px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:800">🎬 Video' + (m.videoSize ? ' · ' + fmtFileSizeMB(m.videoSize) : '') + '</span>' : ''}
+                        </div>
+                      </div>
+                      <div class="w-full mx-auto flex items-center justify-center gap-1.5 py-2" style="max-width:360px">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="font-size:8px;font-weight:900;background:${isMango ? '#fef3c7' : '#d1fae5'};color:${isMango ? '#b45309' : '#047857'}">${isMango ? 'MG' : 'XQ'}</span>
+                        <span class="text-xs font-extrabold text-slate-800">${mEmoji} ${ownerName}</span>
+                        <span class="text-xs font-semibold text-slate-400 shrink-0">${shortTime}</span>
+                        <span class="text-[10px] text-slate-400 truncate">· ${fmtRelTime(m.createdAt)}</span>
+                        <button type="button" data-locket-del="${m.id}" title="Xóa" class="ml-auto p-1.5 rounded-lg hover:bg-rose-50 text-rose-500 text-xs shrink-0">🗑️</button>
+                      </div>
+                      <div class="px-3 pb-1">
+                        <div class="w-full mx-auto flex items-center gap-1.5" style="max-width:360px">
+                          <button type="button" data-lk2-open-all title="Xem tổng hợp tất cả Locket" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm active:scale-90 transition" style="background:#fffbeb;border:1px solid #fde68a;color:#334155">⊞</button>
+                          <div class="flex-1 min-w-0 h-9 flex items-center gap-1 px-2.5 rounded-full shadow-sm" style="background:rgba(255,251,235,.92);border:1px solid #fde68a">
+                            <input id="lk2Cmt_${m.id}" type="text" placeholder="Gửi tin nhắn... (như ${esc(getNick(locketSender))})" class="flex-1 min-w-0 bg-transparent text-[11px] font-semibold outline-none placeholder-slate-400" />
+                            <button type="button" data-lk2-react="${m.id}" data-em="💛" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">💛</button>
+                            <button type="button" data-lk2-react="${m.id}" data-em="😂" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">😂</button>
+                            <button type="button" data-lk2-react="${m.id}" data-em="🔥" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">🔥</button>
+                            <button type="button" data-lk2-emoji="${m.id}" title="Thêm icon cảm xúc" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">😊</button>
+                          </div>
+                          <button type="button" data-lk2-share="${m.id}" title="Chia sẻ Locket" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm active:scale-90 transition" style="background:#fffbeb;border:1px solid #fde68a;color:#334155">⤴</button>
+                        </div>
+                        ${lk2OpenEmojiId === m.id ? `<div class="w-full mx-auto mt-1.5 p-2 grid grid-cols-8 gap-1 justify-items-center" style="max-width:360px;border-radius:16px;background:#fff;border:1px solid #fde68a;box-shadow:0 6px 16px rgba(0,0,0,.08)">` + LK2_EMOJIS.map(em => `<button type="button" data-lk2-react="${m.id}" data-em="${em}" style="background:none;border:none;cursor:pointer;font-size:18px;line-height:1;padding:4px" class="hover:scale-125 transition">${em}</button>`).join('') + '</div>' : ''}
+                        <div class="w-full mx-auto mt-2 px-3 py-2 rounded-2xl space-y-1" style="max-width:360px;font-size:11px;background:#f8fafc;border:1px solid #e2e8f0">
+                          <div class="font-bold text-slate-700 flex items-center gap-1 flex-wrap"><span>🕒 ${fmtExactTime(m.createdAt)}</span>${m.coords && typeof m.coords.lat === 'number' ? `<a href="https://maps.google.com/?q=${m.coords.lat},${m.coords.lng}" target="_blank" rel="noopener noreferrer" class="text-amber-700 underline text-[10px]">📍 Xem bản đồ</a>` : ''}</div>
+                          ${m.mediaType === 'video' && capText ? `<div class="font-semibold text-slate-700">${esc(capText)}</div>` : ''}
+                          ${m.dataUrl && m.location && !capText ? `<div class="text-slate-600 font-semibold">📍 ${esc(m.location)}</div>` : ''}
+                        </div>
+                        ${cmts.length ? '<div class="w-full mx-auto mt-1.5 space-y-1" style="max-width:360px">' + cmts.map((c, ci) => `<div class="flex items-start gap-1 px-2.5 py-1 rounded-xl" style="font-size:11px;background:rgba(255,251,235,.75)"><span><b class="text-slate-800">${esc(c.who)}:</b> <span class="text-slate-700">${esc(c.text)}</span></span><button type="button" data-lk2-cdel="${m.id}" data-ci="${ci}" title="Xóa bình luận" style="margin-left:auto;background:none;border:none;color:#f43f5e;cursor:pointer;font-weight:900">✕</button></div>`).join('') + '</div>' : ''}
+                      </div>
+                    </article>`;
+                  }).join('')}
+                </div>`}
+          </div>
+        </section>
+      </div>
+
+      <div id="lk2AllMediaModal" class="lk2-modal lk2-modal-top" style="background:rgba(20,17,15,.95);flex-direction:column">
+        <div class="w-full mx-auto flex flex-col" style="max-width:448px;height:100%">
+          <div class="flex items-center justify-between px-4 py-3.5" style="border-bottom:1px solid rgba(255,255,255,.1)">
+            <div class="text-sm font-extrabold flex items-center gap-2" style="color:#fff"><span>⊞</span><span>Tất cả Locket (<span id="lk2AllCount">0</span>)</span></div>
+            <button type="button" id="lk2CloseAll" style="width:36px;height:36px;border-radius:9999px;background:rgba(255,255,255,.12);color:#fff;font-weight:900;border:none;cursor:pointer">✕</button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-3"><div id="lk2AllGrid" class="grid grid-cols-3 gap-1.5"></div></div>
         </div>
+      </div>
+
+      <div id="lk2ShareModal" class="lk2-modal">
+        <div class="w-full px-5 pt-3 pb-7 space-y-5" style="max-width:448px;background:#fff;border-radius:32px 32px 0 0;border-top:1px solid #fde68a">
+          <div class="w-10 h-1 rounded-full mx-auto" style="background:#e2e8f0"></div>
+          <div class="flex items-center justify-between">
+            <div class="w-8"></div>
+            <h3 class="text-base font-extrabold text-slate-800">Chia sẻ với bạn bè!</h3>
+            <button type="button" id="lk2CloseShare" style="width:32px;height:32px;border-radius:9999px;background:#fffbeb;color:#475569;font-size:12px;font-weight:900;border:none;cursor:pointer">✕</button>
+          </div>
+          <div class="flex justify-center py-1"><div id="lk2SharePreview" class="overflow-hidden bg-slate-900" style="width:160px;height:160px;border-radius:28px;border:4px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.22);transform:rotate(-3deg)"></div></div>
+          <div class="grid grid-cols-3 gap-3 mx-auto pt-1" style="max-width:260px">
+            <button type="button" data-lk2-share-act="zalo" class="flex flex-col items-center gap-1.5 active:scale-95 transition" style="background:none;border:none;cursor:pointer"><span class="w-14 h-14 rounded-full flex items-center justify-center shadow-sm" style="background:#fff;border:1px solid #bae6fd;color:#0068FF;font-weight:900;font-size:13px">Zalo</span><span class="text-[11px] font-bold text-slate-700">Zalo</span></button>
+            <button type="button" data-lk2-share-act="story" class="flex flex-col items-center gap-1.5 active:scale-95 transition" style="background:none;border:none;cursor:pointer"><span class="w-14 h-14 rounded-full flex items-center justify-center text-white shadow-sm" style="background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);font-size:20px">◎</span><span class="text-[11px] font-bold text-slate-700">Tin</span></button>
+            <button type="button" data-lk2-share-act="save" class="flex flex-col items-center gap-1.5 active:scale-95 transition" style="background:none;border:none;cursor:pointer"><span class="w-14 h-14 rounded-full flex items-center justify-center shadow-sm" style="background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-size:18px">⬇</span><span class="text-[11px] font-bold text-slate-700">Lưu</span></button>
+          </div>
+          <div class="text-center text-[10px]" style="color:#94a3b8">Zalo/Tin: mở máy chia sẻ của hệ thống sau khi bấm Lưu — app chưa kết nối trực tiếp được vào Zalo/Instagram</div>
+        </div>
+      </div>
       `;
     }
 
     function bindLocketEvents() {
-      document.querySelectorAll('[data-locket-sender]').forEach(btn => {
-        btn.addEventListener('click', () => { locketSender = btn.dataset.locketSender; render(); });
-      });
-      document.querySelectorAll('[data-locket-filter]').forEach(btn => {
-        btn.addEventListener('click', () => { locketFilter = btn.dataset.locketFilter; render(); });
-      });
-      document.querySelectorAll('[data-locket-jump]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          locketFilter = locketFilter === btn.dataset.locketJump ? 'ALL' : btn.dataset.locketJump;
-          render();
-        });
-      });
-      document.querySelectorAll('[data-locket-act]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          locketDraftActivity = locketDraftActivity === btn.dataset.locketAct ? '' : btn.dataset.locketAct;
-          render();
-        });
-      });
+      // --- Tài khoản đăng (pill dropdown kiểu Locket) ---
+      const accBtn = document.getElementById('lk2AccountBtn');
+      const accMenu = document.getElementById('lk2AccountMenu');
+      if (accBtn && accMenu) {
+        accBtn.addEventListener('click', (e) => { e.stopPropagation(); accMenu.style.display = accMenu.style.display === 'block' ? 'none' : 'block'; });
+      }
+      const badge = document.getElementById('lk2AccountBadge');
+      if (badge) badge.addEventListener('click', (e) => { e.stopPropagation(); if (accMenu) accMenu.style.display = accMenu.style.display === 'block' ? 'none' : 'block'; });
+      if (!window.__lk2DocBound) {
+        window.__lk2DocBound = true;
+        document.addEventListener('click', () => { const m = document.getElementById('lk2AccountMenu'); if (m) m.style.display = 'none'; });
+      }
+      document.querySelectorAll('[data-lk2-sender]').forEach(btn => btn.addEventListener('click', () => {
+        locketSender = btn.dataset.lk2Sender; lk2SavePrefs(); render();
+        showToast('👤 Đang đăng bằng tài khoản ' + getNick(locketSender) + '!', '📸');
+      }));
+      document.querySelectorAll('[data-locket-sender]').forEach(btn => btn.addEventListener('click', () => { locketSender = btn.dataset.locketSender; lk2SavePrefs(); render(); }));
+      document.querySelectorAll('[data-locket-filter]').forEach(btn => btn.addEventListener('click', () => { locketFilter = btn.dataset.locketFilter; render(); }));
+      document.querySelectorAll('[data-locket-jump]').forEach(btn => btn.addEventListener('click', () => {
+        locketFilter = locketFilter === btn.dataset.locketJump ? 'ALL' : btn.dataset.locketJump; render();
+      }));
+      document.querySelectorAll('[data-lk2-act]').forEach(btn => btn.addEventListener('click', () => {
+        locketDraftActivity = locketDraftActivity === btn.dataset.lk2Act ? '' : btn.dataset.lk2Act;
+        if (locketDraftActivity && !locketDraftCaption) locketDraftCaption = locketDraftActivity;
+        render();
+      }));
       const locInp = document.getElementById('locketLocInput');
       if (locInp) locInp.addEventListener('input', (e) => { locketDraftLocation = e.target.value; });
       const capInp = document.getElementById('locketCapInput');
-      if (capInp) capInp.addEventListener('input', (e) => { locketDraftCaption = e.target.value; });
+      if (capInp) capInp.addEventListener('input', (e) => { locketDraftCaption = e.target.value; const ov = document.getElementById('lk2CaptionOverlay'); if (ov) ov.value = e.target.value; });
+      const capOv = document.getElementById('lk2CaptionOverlay');
+      if (capOv) capOv.addEventListener('input', (e) => { locketDraftCaption = e.target.value; });
 
+      // --- Camera ---
+      const ph = document.getElementById('lk2Placeholder');
+      if (ph) ph.addEventListener('click', lk2StartCamera);
+      const camBox = document.getElementById('lk2CamBox');
+      if (camBox && !lk2IsReview()) camBox.addEventListener('click', (e) => { if (!lk2Stream && !e.target.closest('button')) lk2StartCamera(); });
+      const sw = document.getElementById('lk2SwitchCam');
+      if (sw) sw.addEventListener('click', async () => { lk2Facing = lk2Facing === 'user' ? 'environment' : 'user'; lk2SavePrefs(); lk2StopStream(); lk2ApplyLive(); await lk2StartCamera(); });
+      const flb = document.getElementById('lk2FlashBtn');
+      if (flb) flb.addEventListener('click', async (e) => { e.stopPropagation(); lk2Flash = !lk2Flash; lk2ApplyLive(); await lk2ApplyTorch(); showToast(lk2Flash ? '⚡ Đã bật Flash (cam sau)' : '⚡ Đã tắt Flash', '⚡'); });
+      const smb = document.getElementById('lk2SmoothBtn');
+      if (smb) smb.addEventListener('click', (e) => { e.stopPropagation(); lk2Smooth = (lk2Smooth + 1) % 3; lk2SavePrefs(); lk2ApplyLive(); showToast(['✨ Đã tắt lọc mịn da','✨ Đã bật mịn da nhẹ','✨ Đã bật che khuyết điểm tự nhiên'][lk2Smooth], '✨'); });
+      const iosb = document.getElementById('lk2IosBtn');
+      if (iosb) iosb.addEventListener('click', (e) => { e.stopPropagation(); lk2Ios = !lk2Ios; lk2SavePrefs(); lk2ApplyLive(); showToast(lk2Ios ? ' Đã bật màu Cam iOS 18 PM 4K' : ' Đã tắt màu Cam iOS', '📷'); });
+      document.querySelectorAll('[data-lk2-style]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); lk2Style = b.dataset.lk2Style; lk2SavePrefs(); lk2ApplyLive(); }));
+      document.querySelectorAll('[data-lk2-zoom]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); lk2Zoom = Number(b.dataset.lk2Zoom); lk2SavePrefs(); lk2ApplyLive(); showToast('📷 Ống kính ' + lk2Zoom + 'x', '📷'); }));
+      lk2AttachStream(); lk2ApplyLive();
+
+      // --- Shutter: chạm chụp / giữ quay ---
+      const shutter = document.getElementById('lk2Shutter');
+      if (shutter) {
+        shutter.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (lk2IsReview() || lk2Rec.active || lk2ShutterDown) return;
+          lk2ShutterDown = true; lk2HoldFired = false;
+          try { shutter.setPointerCapture(e.pointerId); } catch (err) {}
+          lk2HoldTimer = setTimeout(() => { lk2HoldFired = true; lk2StartRecording(); }, 300);
+        });
+        const up = (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (!lk2ShutterDown) return;
+          lk2ShutterDown = false;
+          if (lk2HoldTimer) { clearTimeout(lk2HoldTimer); lk2HoldTimer = null; }
+          if (lk2Rec.active) lk2StopRecording(false);
+          else if (!lk2HoldFired && !lk2IsReview()) lk2SnapPhoto();
+        };
+        shutter.addEventListener('pointerup', up);
+        shutter.addEventListener('pointercancel', () => { lk2ShutterDown = false; if (lk2HoldTimer) clearTimeout(lk2HoldTimer); });
+        shutter.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
+
+      // --- Chọn file từ máy (giữ nguyên luồng cũ, đưa vào review) ---
+      const pickBtn = document.getElementById('lk2PickFileBtn');
       const photoInp = document.getElementById('locketPhotoInput');
-      if (photoInp) {
-        photoInp.addEventListener('change', () => {
-          const f = photoInp.files && photoInp.files[0];
-          if (!f) return;
-          if (f.type && f.type.startsWith('video/')) {
-            if (f.size > 25 * 1024 * 1024) {
-              showToast('Video vượt quá 25 MB! Vui lòng chọn clip ngắn hơn.', '⚠️');
-              photoInp.value = '';
-              return;
-            }
-            if (locketDraftVideoUrl) URL.revokeObjectURL(locketDraftVideoUrl);
-            locketDraftPhoto = '';
-            locketDraftVideoBlob = f;
-            locketDraftVideoSize = f.size;
-            locketDraftVideoUrl = URL.createObjectURL(f);
-            render();
-            return;
-          }
-          if (f.type && f.type.startsWith('image/')) {
-            if (locketDraftVideoUrl) { URL.revokeObjectURL(locketDraftVideoUrl); locketDraftVideoUrl = ''; }
-            locketDraftVideoBlob = null;
-            locketDraftVideoSize = 0;
-            compressGalleryPhoto(f, 900, 0.82, (dataUrl) => {
-              if (dataUrl) { locketDraftPhoto = dataUrl; render(); }
-            });
-          } else {
-            showToast('Vui lòng chọn đúng file ảnh hoặc video!', '⚠️');
-          }
-        });
-      }
-      const clrBtn = document.getElementById('btnClearLocketPhoto');
-      if (clrBtn) clrBtn.addEventListener('click', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        locketDraftPhoto = '';
-        if (locketDraftVideoUrl) { URL.revokeObjectURL(locketDraftVideoUrl); locketDraftVideoUrl = ''; }
-        locketDraftVideoBlob = null;
-        locketDraftVideoSize = 0;
-        render();
-      });
-
-      const gpsBtn = document.getElementById('btnLocketGPS');
-      if (gpsBtn) {
-        gpsBtn.addEventListener('click', () => {
-          if (!navigator.geolocation) {
-            showToast('Trình duyệt chưa hỗ trợ GPS, bạn tự nhập địa điểm nhé!', '📍');
-            return;
-          }
-          gpsBtn.textContent = '...';
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              locketDraftCoords = { lat: Number(pos.coords.latitude.toFixed(5)), lng: Number(pos.coords.longitude.toFixed(5)) };
-              if (!locketDraftLocation.trim()) {
-                locketDraftLocation = `Vị trí hiện tại (${locketDraftCoords.lat}, ${locketDraftCoords.lng})`;
-              }
-              render();
-              showToast('Đã gắn tọa độ GPS!', '📍');
-            },
-            () => {
-              gpsBtn.textContent = '📍 GPS';
-              showToast('Chưa lấy được GPS, bạn gõ tay địa điểm nhé!', '⚠️');
-            },
-            { timeout: 8000 }
-          );
-        });
-      }
-
-      const postBtn = document.getElementById('btnPostLocket');
-      if (postBtn) {
-        postBtn.addEventListener('click', async () => {
-          const loc = (locketDraftLocation || '').trim();
-          const cap = (locketDraftCaption || '').trim();
-          if (!locketDraftPhoto && !locketDraftVideoBlob && !locketDraftActivity && !loc && !cap) {
-            showToast('Hãy thêm ảnh, video, hoạt động, vị trí hoặc vài chữ nhé!', '📸');
-            return;
-          }
-          const nowTs = Date.now();
-          const rec = {
-            id: 'lk_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
-            sender: locketSender,
-            mediaType: locketDraftVideoBlob ? 'video' : (locketDraftPhoto ? 'image' : 'status'),
-            dataUrl: locketDraftPhoto,
-            videoBlob: locketDraftVideoBlob || null,
-            videoSize: locketDraftVideoSize || 0,
-            activity: locketDraftActivity,
-            location: loc,
-            coords: locketDraftCoords,
-            caption: cap,
-            reactions: {},
-            createdAt: nowTs,
-            postedLabel: fmtExactTime(nowTs)
-          };
-          locketList.unshift(rec);
-          await putLocketRecord(rec);
-          locketDraftPhoto = '';
+      if (pickBtn && photoInp) pickBtn.addEventListener('click', () => photoInp.click());
+      if (photoInp) photoInp.addEventListener('change', () => {
+        const f = photoInp.files && photoInp.files[0]; if (!f) return;
+        if (f.type && f.type.startsWith('video/')) {
+          if (f.size > 25 * 1024 * 1024) { showToast('Video vượt quá 25 MB! Vui lòng chọn clip ngắn hơn.', '⚠️'); photoInp.value = ''; return; }
+          if (locketDraftVideoUrl) URL.revokeObjectURL(locketDraftVideoUrl);
+          locketDraftPhoto = ''; locketDraftVideoBlob = f; locketDraftVideoSize = f.size; locketDraftVideoUrl = URL.createObjectURL(f);
+          lk2PendingMirror = false; lk2PendingSmooth = 0; lk2Review = true; render(); return;
+        }
+        if (f.type && f.type.startsWith('image/')) {
           if (locketDraftVideoUrl) { URL.revokeObjectURL(locketDraftVideoUrl); locketDraftVideoUrl = ''; }
-          locketDraftVideoBlob = null;
-          locketDraftVideoSize = 0;
-          locketDraftActivity = '';
-          locketDraftLocation = '';
-          locketDraftCaption = '';
-          locketDraftCoords = null;
-          render();
-          showToast('Đã gửi Locket thành công!', '📸');
-        });
-      }
-
-      document.querySelectorAll('[data-locket-react]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const m = locketList.find(x => x.id === btn.dataset.locketReact);
-          if (!m) return;
-          if (!m.reactions || typeof m.reactions !== 'object') m.reactions = {};
-          const em = btn.dataset.em;
-          m.reactions[em] = (m.reactions[em] || 0) + 1;
-          await putLocketRecord(m);
-          render();
-        });
+          locketDraftVideoBlob = null; locketDraftVideoSize = 0;
+          compressGalleryPhoto(f, 900, 0.82, (dataUrl) => { if (dataUrl) { locketDraftPhoto = dataUrl; lk2PendingMirror = false; lk2PendingSmooth = 0; lk2Review = true; render(); } });
+        } else showToast('Vui lòng chọn đúng file ảnh hoặc video!', '⚠️');
+        photoInp.value = '';
       });
 
-      document.querySelectorAll('[data-locket-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.locketDel;
-          openConfirmModal('Xóa khoảnh khắc Locket?', 'Khoảnh khắc này sẽ bị xóa khỏi bảng Locket.', async () => {
-            if (locketBlobUrls[id]) { URL.revokeObjectURL(locketBlobUrls[id]); delete locketBlobUrls[id]; }
-            locketList = locketList.filter(x => x.id !== id);
-            await deleteLocketRecord(id);
-            render();
-            showToast('Đã xóa khoảnh khắc', '🗑️');
-          });
-        });
+      // --- Review ---
+      const cBtn = document.getElementById('lk2CancelReview');
+      if (cBtn) cBtn.addEventListener('click', lk2CancelReview);
+      const okBtn = document.getElementById('lk2ConfirmSend');
+      if (okBtn) okBtn.addEventListener('click', () => { if (Date.now() && lk2PostNow) lk2PostNow(); });
+      const aaBtn = document.getElementById('lk2FocusCaption');
+      if (aaBtn) aaBtn.addEventListener('click', () => { const i = document.getElementById('lk2CaptionOverlay'); if (i) i.focus(); });
+      const dlBtn = document.getElementById('lk2DownloadReview');
+      if (dlBtn) dlBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const a = document.createElement('a');
+        a.href = locketDraftVideoBlob ? locketDraftVideoUrl : locketDraftPhoto;
+        a.download = locketDraftVideoBlob ? 'locket-video.webm' : 'locket-anh.jpg'; a.click();
+        showToast('⬇️ Đã lưu về máy!', '⬇️');
       });
+      const stBtn = document.getElementById('lk2SendStatusBtn');
+      if (stBtn) stBtn.addEventListener('click', lk2PostNow);
+
+      // --- GPS (giữ tọa độ thật + link bản đồ ở feed) ---
+      const gpsBtn = document.getElementById('btnLocketGPS');
+      if (gpsBtn) gpsBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) { showToast('Trình duyệt chưa hỗ trợ GPS, bạn tự nhập địa điểm nhé!', '📍'); return; }
+        const old = gpsBtn.textContent; gpsBtn.textContent = '...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            locketDraftCoords = { lat: Number(pos.coords.latitude.toFixed(5)), lng: Number(pos.coords.longitude.toFixed(5)) };
+            if (!locketDraftLocation.trim()) locketDraftLocation = 'Vị trí hiện tại (' + locketDraftCoords.lat + ', ' + locketDraftCoords.lng + ')';
+            render(); showToast('📍 Đã gắn tọa độ GPS!', '📍');
+          },
+          () => { gpsBtn.textContent = old; showToast('Chưa lấy được GPS, bạn gõ tay địa điểm nhé!', '⚠️'); },
+          { timeout: 8000 }
+        );
+      });
+
+      // --- Lịch sử đăng ---
+      const histT = document.getElementById('lk2HistoryToggle');
+      if (histT) histT.addEventListener('click', () => {
+        const p = document.getElementById('lk2HistoryPanel'); const a = document.getElementById('lk2HistArrow');
+        const open = p && p.style.display !== 'none';
+        if (p) p.style.display = open ? 'none' : 'block';
+        if (a) a.textContent = open ? '⌄' : '⌃';
+      });
+      const hp = document.getElementById('lk2HistPrev'); if (hp) hp.addEventListener('click', () => { lk2HistOffset--; render(); });
+      const hn = document.getElementById('lk2HistNext'); if (hn) hn.addEventListener('click', () => { if (lk2HistOffset < 0) { lk2HistOffset++; render(); } });
+      const hnow = document.getElementById('lk2HistNow'); if (hnow) hnow.addEventListener('click', () => { lk2HistOffset = 0; render(); });
+      document.querySelectorAll('[data-lk2-jump]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.lk2Jump;
+        const target = locketList.find(x => x.id === id);
+        if (target && target.sender !== locketFilter && locketFilter !== 'ALL') { locketFilter = 'ALL'; render(); }
+        setTimeout(() => { const el = document.getElementById('lk2Post_' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80);
+      }));
+
+      // --- Feed: thả cảm xúc ---
+      document.querySelectorAll('[data-lk2-react]').forEach(btn => btn.addEventListener('click', async () => {
+        const m = locketList.find(x => x.id === btn.dataset.lk2React); if (!m) return;
+        if (!m.reactions || typeof m.reactions !== 'object') m.reactions = {};
+        const em = btn.dataset.em; m.reactions[em] = (m.reactions[em] || 0) + 1;
+        lk2OpenEmojiId = '';
+        await putLocketRecord(m); render();
+        showToast(em + ' Đã thả cảm xúc cho ' + getNick(m.sender) + '!', '💛');
+      }));
+      document.querySelectorAll('[data-lk2-emoji]').forEach(btn => btn.addEventListener('click', () => {
+        lk2OpenEmojiId = lk2OpenEmojiId === btn.dataset.lk2Emoji ? '' : btn.dataset.lk2Emoji; render();
+      }));
+
+      // --- Feed: bình luận ---
+      const sendCmt = async (id) => {
+        const inp = document.getElementById('lk2Cmt_' + id); if (!inp) return;
+        const text = inp.value.trim(); if (!text) return;
+        const m = locketList.find(x => x.id === id); if (!m) return;
+        if (!Array.isArray(m.comments)) m.comments = [];
+        m.comments.push({ who: getNick(locketSender), sender: locketSender, text, ts: Date.now() });
+        await putLocketRecord(m); render();
+        showToast('💬 Đã gửi bình luận!', '💬');
+      };
+      locketList.forEach(m => {
+        const inp = document.getElementById('lk2Cmt_' + m.id);
+        if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCmt(m.id); });
+      });
+      document.querySelectorAll('[data-lk2-cdel]').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.dataset.lk2Cdel; const ci = Number(btn.dataset.ci);
+        openConfirmModal('Xóa bình luận này?', '', async () => {
+          const m = locketList.find(x => x.id === id); if (!m || !Array.isArray(m.comments)) return;
+          m.comments.splice(ci, 1); await putLocketRecord(m); render();
+        });
+      }));
+
+      // --- Feed: chia sẻ ---
+      const shareModal = document.getElementById('lk2ShareModal');
+      document.querySelectorAll('[data-lk2-share]').forEach(btn => btn.addEventListener('click', () => {
+        const m = locketList.find(x => x.id === btn.dataset.lk2Share); if (!m) return;
+        lk2ShareId = m.id;
+        const box = document.getElementById('lk2SharePreview');
+        const url = m.mediaType === 'video' ? getLocketMediaUrl(m) : m.dataUrl;
+        if (box) box.innerHTML = m.mediaType === 'video' && url ? `<video src="${url}" autoplay loop muted playsinline class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}"></video>` : (m.dataUrl ? `<img src="${m.dataUrl}" class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}">` : `<div class="w-full h-full flex items-center justify-center text-4xl">📸</div>`);
+        if (shareModal) shareModal.classList.add('open');
+      }));
+      const closeShare = () => { if (shareModal) shareModal.classList.remove('open'); };
+      const cs = document.getElementById('lk2CloseShare'); if (cs) cs.addEventListener('click', closeShare);
+      if (shareModal) shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShare(); });
+      document.querySelectorAll('[data-lk2-share-act]').forEach(btn => btn.addEventListener('click', async () => {
+        const m = locketList.find(x => x.id === lk2ShareId); if (!m) return;
+        const act = btn.dataset.lk2ShareAct;
+        const url = m.mediaType === 'video' ? getLocketMediaUrl(m) : m.dataUrl;
+        if (act === 'save') {
+          if (!url) { showToast('Bài này là trạng thái chữ, chưa có file để lưu.', '💾'); closeShare(); return; }
+          const a = document.createElement('a'); a.href = url; a.download = m.mediaType === 'video' ? 'locket-video.webm' : 'locket-anh.jpg'; a.click();
+          showToast('⬇️ Đã lưu Locket về máy!', '⬇️');
+        } else {
+          // Web không gửi thẳng vào Zalo/Instagram được: tải file + thử Web Share API
+          if (url) { const a = document.createElement('a'); a.href = url; a.download = m.mediaType === 'video' ? 'locket-video.webm' : 'locket-anh.jpg'; a.click(); }
+          if (navigator.share) { try { await navigator.share({ title: 'Locket', text: m.caption || '', url: location.href }); } catch (e) {} }
+          showToast(act === 'zalo' ? '💙 Đã lưu ảnh — mở Zalo để gửi file vừa lưu nhé!' : '📸 Đã lưu ảnh — mở Instagram, chọn Tin và chọn file vừa lưu!', '📤');
+        }
+        closeShare();
+      }));
+
+      // --- Lưới tất cả Locket ---
+      const allModal = document.getElementById('lk2AllMediaModal');
+      const openAll = () => {
+        const media = locketList.filter(m => m.dataUrl || (m.mediaType === 'video' && getLocketMediaUrl(m)));
+        const grid = document.getElementById('lk2AllGrid'); const cnt = document.getElementById('lk2AllCount');
+        if (cnt) cnt.textContent = media.length;
+        if (grid) grid.innerHTML = media.length ? media.map(m => {
+          const url = m.mediaType === 'video' ? getLocketMediaUrl(m) : m.dataUrl;
+          const thumb = m.mediaType === 'video' ? `<video src="${url}" muted playsinline preload="metadata" class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}"></video><span style="position:absolute;top:6px;right:6px;padding:1px 6px;border-radius:9999px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;font-weight:800">▶</span>` : `<img src="${m.dataUrl}" loading="lazy" class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}">`;
+          return `<button type="button" data-lk2-jump="${m.id}" class="relative overflow-hidden active:scale-95 transition" style="aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.1);border:none;cursor:pointer;padding:0">${thumb}</button>`;
+        }).join('') : '<div style="color:rgba(255,255,255,.7);font-size:12px;padding:16px" class="col-span-3 text-center">Chưa có ảnh/video Locket nào</div>';
+        // Gắn lại sự kiện nhảy bài cho lưới vừa dựng
+        if (grid) grid.querySelectorAll('[data-lk2-jump]').forEach(b => b.addEventListener('click', () => {
+          if (allModal) allModal.classList.remove('open');
+          const id = b.dataset.lk2Jump;
+          if (locketFilter !== 'ALL') { const t = locketList.find(x => x.id === id); if (t && t.sender !== locketFilter) { locketFilter = 'ALL'; render(); } }
+          setTimeout(() => { const el = document.getElementById('lk2Post_' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 90);
+        }));
+        if (allModal) allModal.classList.add('open');
+      };
+      const oa = document.getElementById('lk2OpenAllMedia'); if (oa) oa.addEventListener('click', openAll);
+      document.querySelectorAll('[data-lk2-open-all]').forEach(b => b.addEventListener('click', openAll));
+      const ca = document.getElementById('lk2CloseAll'); if (ca) ca.addEventListener('click', () => { if (allModal) allModal.classList.remove('open'); });
+      if (allModal) allModal.addEventListener('click', (e) => { if (e.target === allModal) allModal.classList.remove('open'); });
+
+      // --- Xóa bài ---
+      document.querySelectorAll('[data-locket-del]').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.dataset.locketDel;
+        openConfirmModal('Xóa khoảnh khắc Locket?', 'Khoảnh khắc này sẽ bị xóa khỏi bảng Locket.', async () => {
+          if (locketBlobUrls[id]) { URL.revokeObjectURL(locketBlobUrls[id]); delete locketBlobUrls[id]; }
+          locketList = locketList.filter(x => x.id !== id);
+          await deleteLocketRecord(id);
+          render();
+          showToast('Đã xóa khoảnh khắc', '🗑️');
+        });
+      }));
     }
 
     // MAIN RENDER
@@ -11094,6 +11574,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     // Dual ‹ › Sliders Navigation (zero lag)
     function goToTab(tabId) {
+      if (tabId !== 'locket' && typeof lk2StopStream === 'function') lk2StopStream();
       state.ui.activeTab = tabId;
       saveState();
       render();
