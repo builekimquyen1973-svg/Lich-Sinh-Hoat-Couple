@@ -725,9 +725,10 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     @media(min-width:1024px){.photo-feed-grid{grid-template-columns:repeat(4,1fr);}}
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
     @media(max-width:768px){input,select,textarea{font-size:16px!important;}}
+    #pbCaptionInp{font-size:13px!important;}
     .pb-mtabs{display:none;gap:8px;padding:10px 12px 0;}
     .pb-decor-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:10px;align-items:start;margin-top:14px;}
-    .pb-decor-prev{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;position:sticky;top:8px;background:#ffffff;border:1px solid #fce7f3;border-radius:20px;padding:10px;box-shadow:0 12px 28px -18px rgba(236,72,153,.35);}
+    .pb-decor-prev{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;position:sticky;top:8px;background:#ffffff;border:1px solid #fce7f3;border-radius:20px;padding:8px;box-shadow:0 12px 28px -18px rgba(236,72,153,.35);}
     .pb-decor-controls{display:flex;flex-direction:column;gap:10px;min-width:0;background:#ffffff;border:1px solid #fce7f3;border-radius:20px;padding:10px;box-shadow:0 12px 28px -18px rgba(236,72,153,.35);max-height:min(75vh,560px);overflow:hidden;}
     @media(max-width:767px){
       .pb-decor-controls .pb-btn{padding:5px 7px;font-size:10px;}
@@ -6368,6 +6369,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     function openMemoryUploadModal(preselectedFile = null, existing = null) {
       let chosenFile = preselectedFile;
+      let memEditTag = (existing && existing.tag) || 'couple';
       const defaultTitle = existing ? existing.title : (preselectedFile ? preselectedFile.name.replace(/\.pdf$/i, '') : '');
       openModal(`
         <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-base flex items-center justify-between">
@@ -6393,11 +6395,11 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Phân loại</label>
-              <select name="tag" class="w-full px-3 py-2 rounded-xl border theme-border">
-                <option value="couple" ${(!existing || existing.tag === 'couple') ? 'selected' : ''}>💑 Chung</option>
-                <option value="xiquach" ${existing?.tag === 'xiquach' ? 'selected' : ''}>🌵 ${esc(getNick('xiquach'))}</option>
-                <option value="mango" ${existing?.tag === 'mango' ? 'selected' : ''}>🥭 ${esc(getNick('mango'))}</option>
-              </select>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" data-mem-tag="couple" style="padding:7px 11px;border-radius:9999px;border:1.5px solid ${memEditTag === 'couple' ? '#ec4899' : '#e2e8f0'};background:${memEditTag === 'couple' ? '#ec4899' : '#ffffff'};color:${memEditTag === 'couple' ? '#ffffff' : '#334155'};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">💑 Chung</button>
+                <button type="button" data-mem-tag="xiquach" style="padding:7px 11px;border-radius:9999px;border:1.5px solid ${memEditTag === 'xiquach' ? '#ec4899' : '#e2e8f0'};background:${memEditTag === 'xiquach' ? '#ec4899' : '#ffffff'};color:${memEditTag === 'xiquach' ? '#ffffff' : '#334155'};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">🌵 ${esc(getNick('xiquach'))}</button>
+                <button type="button" data-mem-tag="mango" style="padding:7px 11px;border-radius:9999px;border:1.5px solid ${memEditTag === 'mango' ? '#ec4899' : '#e2e8f0'};background:${memEditTag === 'mango' ? '#ec4899' : '#ffffff'};color:${memEditTag === 'mango' ? '#ffffff' : '#334155'};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">🥭 ${esc(getNick('mango'))}</button>
+              </div>
             </div>
           </div>
           <div>
@@ -6428,12 +6430,21 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         });
       }
 
+      document.querySelectorAll('[data-mem-tag]').forEach(b => b.addEventListener('click', () => {
+        memEditTag = b.dataset.memTag;
+        document.querySelectorAll('[data-mem-tag]').forEach(b2 => {
+          const on = b2.dataset.memTag === memEditTag;
+          b2.style.background = on ? '#ec4899' : '#ffffff';
+          b2.style.color = on ? '#ffffff' : '#334155';
+          b2.style.borderColor = on ? '#ec4899' : '#e2e8f0';
+        });
+      }));
       document.getElementById('formMemory').addEventListener(saveEditEvent, (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
         const title = fd.get('title').trim();
         const date = fd.get('date') || TODAY_STR;
-        const tag = fd.get('tag') || 'couple';
+        const tag = memEditTag || 'couple';
         const note = (fd.get('note') || '').trim();
 
         if (existing) {
@@ -7783,7 +7794,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const row = document.getElementById('pbThumbsRow');
       if (!row) return;
       if (!pbFrames.length) {
-        row.innerHTML = '<span style="font-size:11px;color:#94a3b8;font-style:italic;">Chưa có ảnh nào — chụp hoặc chọn ảnh, các ảnh sẽ hiện ở đây để chỉnh thứ tự.</span>';
+        row.innerHTML = '<span style="font-size:11px;color:#94a3b8;font-style:italic;">Chưa có ảnh nào.</span>';
         return;
       }
       const sb = 'width:22px;height:22px;border-radius:7px;border:1.5px solid #f9a8d4;background:#fff;color:#be185d;font-size:12px;font-weight:800;cursor:pointer;line-height:1;padding:0;';
@@ -8276,20 +8287,20 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="pb-decor-grid" id="pbDecorGrid">
               <div class="pb-decor-prev" id="pbPreviewCol">
                 <div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid #fce7f3;">
-                  <span style="font-size:11px;font-weight:900;letter-spacing:.6px;color:#334155;">XEM HÌNH</span>
+                  <span style="font-size:10px;font-weight:900;letter-spacing:.4px;color:#334155;white-space:nowrap;">XEM HÌNH</span>
                   <span id="pbStatusBadge" style="padding:2px 9px;border-radius:9999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:10px;font-weight:800;white-space:nowrap;">3x Ultra-HD</span>
                 </div>
-                <div style="width:100%;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:6px;border:1px solid #f1f5f9;box-sizing:border-box;">
+                <div style="width:100%;flex:1;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;background:rgba(248,250,252,.8);border-radius:16px;padding:4px;border:1px solid #f1f5f9;box-sizing:border-box;">
                   <canvas id="pbCanvas" width="360" height="1060" style="width:100%;height:auto;max-width:100%;border-radius:16px;box-shadow:0 18px 36px rgba(15,23,42,.22);border:1px solid #e2e8f0;background:#fff;display:block;"></canvas>
                 </div>
                 <div style="width:100%;">
-                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung — chỉnh thứ tự tại đây</div>
+                  <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:6px;">🖼️ Ảnh trong khung</div>
                   <div id="pbThumbsRow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;"></div>
                   <input id="pbReplaceInput" type="file" accept="image/*" style="display:none;" />
                 </div>
-                <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
-                  <button type="button" id="pbMagicBtn" class="pb-btn" style="width:100%;padding:9px 10px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;">✨ Phối nhanh</button>
-                  <button type="button" id="pbResetBtn" class="pb-btn" style="width:100%;padding:8px 10px;background:#fff1f2;color:#be185d;border-color:#fbcfe4;">↺ Đặt lại</button>
+                <div style="display:flex;gap:6px;width:100%;">
+                  <button type="button" id="pbResetBtn" class="pb-btn" style="flex:1;padding:7px 6px;background:#fff1f2;color:#be185d;border-color:#fbcfe4;font-size:10px;">↺ Đặt lại</button>
+                  <button type="button" id="pbMagicBtn" class="pb-btn" style="flex:1;padding:7px 6px;background:linear-gradient(135deg,#d946ef,#ec4899);color:#fff;border-color:#ec4899;font-size:10px;">✨ Phối nhanh</button>
                 </div>
               </div>
               <div class="pb-decor-controls" id="pbShootCol">
@@ -8570,6 +8581,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function openPhotoEditModal(id) {
       const p = photosList.find(x => x.id === id);
       if (!p) return;
+      let editTag = p.tag || 'couple';
+      let editOwner = (p.owner === 'mango' || p.owner === 'xiquach') ? p.owner : '';
+      let editStyle = getPhotoPostStyle(p);
+      const editChipSty = (on) => `padding:7px 11px;border-radius:9999px;border:1.5px solid ${on ? '#ec4899' : '#e2e8f0'};background:${on ? '#ec4899' : '#ffffff'};color:${on ? '#ffffff' : '#334155'};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;`;
       openModal(`
         <div class="theme-banner px-5 py-3.5 text-white font-cute font-bold text-lg flex items-center justify-between">
           <span>✏️ Sửa thông tin ảnh</span>
@@ -8579,19 +8594,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="w-full h-40 rounded-xl overflow-hidden bg-pink-50 flex items-center justify-center">
             <img src="${p.dataUrl}" alt="" class="max-h-full max-w-full object-contain" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold mb-1">Phân loại</label>
-              <select name="tag" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
-                <option value="couple" ${p.tag === 'couple' ? 'selected' : ''}>💑 Chung</option>
-                <option value="xiquach" ${p.tag === 'xiquach' ? 'selected' : ''}>🌵 ${esc(getNick('xiquach'))}</option>
-                <option value="mango" ${p.tag === 'mango' ? 'selected' : ''}>🥭 ${esc(getNick('mango'))}</option>
-              </select>
+          <div>
+            <label class="block text-xs font-bold mb-1">Phân loại</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" data-edit-tag="couple" style="${editChipSty(editTag === 'couple')}">💑 Chung</button>
+              <button type="button" data-edit-tag="xiquach" style="${editChipSty(editTag === 'xiquach')}">🌵 ${esc(getNick('xiquach'))}</button>
+              <button type="button" data-edit-tag="mango" style="${editChipSty(editTag === 'mango')}">🥭 ${esc(getNick('mango'))}</button>
             </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Ngày chụp / lưu</label>
-              <input type="date" name="date" value="${esc(p.date || '')}" class="w-full px-3 py-2 rounded-xl border theme-border" />
-            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Ngày chụp / lưu</label>
+            <input type="date" name="date" value="${esc(p.date || '')}" class="w-full px-3 py-2 rounded-xl border theme-border" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">Chú thích</label>
@@ -8599,19 +8612,19 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">Người đăng bài này (để phân loại theo từng người)</label>
-            <select name="owner" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
-              <option value="" ${!p.owner ? 'selected' : ''}>Chưa rõ người đăng (chỉ hiện ở Tất cả)</option>
-              <option value="mango" ${p.owner === 'mango' ? 'selected' : ''}>🥭 ${esc(getNick('mango'))}</option>
-              <option value="xiquach" ${p.owner === 'xiquach' ? 'selected' : ''}>🌵 ${esc(getNick('xiquach'))}</option>
-            </select>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" data-edit-owner="" style="${editChipSty(editOwner === '')}">Chưa rõ người đăng</button>
+              <button type="button" data-edit-owner="mango" style="${editChipSty(editOwner === 'mango')}">🥭 ${esc(getNick('mango'))}</button>
+              <button type="button" data-edit-owner="xiquach" style="${editChipSty(editOwner === 'xiquach')}">🌵 ${esc(getNick('xiquach'))}</button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">Kiểu hiển thị bài đăng</label>
-            <select name="postStyle" class="w-full px-3 py-2 rounded-xl border theme-border bg-white">
-              <option value="instagram" ${getPhotoPostStyle(p) === 'instagram' ? 'selected' : ''}>📸 Instagram</option>
-              <option value="facebook" ${getPhotoPostStyle(p) === 'facebook' ? 'selected' : ''}>👍 Facebook</option>
-              <option value="zalo" ${getPhotoPostStyle(p) === 'zalo' ? 'selected' : ''}>💬 Zalo</option>
-            </select>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" data-edit-style="instagram" style="${editChipSty(editStyle === 'instagram')}display:inline-flex;align-items:center;gap:5px;">${PHOTO_VIEW_LOGOS.instagram}<span>Instagram</span></button>
+              <button type="button" data-edit-style="facebook" style="${editChipSty(editStyle === 'facebook')}display:inline-flex;align-items:center;gap:5px;">${PHOTO_VIEW_LOGOS.facebook}<span>Facebook</span></button>
+              <button type="button" data-edit-style="zalo" style="${editChipSty(editStyle === 'zalo')}display:inline-flex;align-items:center;gap:5px;">${PHOTO_VIEW_LOGOS.zalo}<span>Zalo</span></button>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -8629,14 +8642,23 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           </div>
         </form>
       `);
+      const paintEditGroup = (sel, key, val) => document.querySelectorAll(sel).forEach(b => {
+        const on = b.dataset[key] === val;
+        b.style.background = on ? '#ec4899' : '#ffffff';
+        b.style.color = on ? '#ffffff' : '#334155';
+        b.style.borderColor = on ? '#ec4899' : '#e2e8f0';
+      });
+      document.querySelectorAll('[data-edit-tag]').forEach(b => b.addEventListener('click', () => { editTag = b.dataset.editTag; paintEditGroup('[data-edit-tag]', 'editTag', editTag); }));
+      document.querySelectorAll('[data-edit-owner]').forEach(b => b.addEventListener('click', () => { editOwner = b.dataset.editOwner; paintEditGroup('[data-edit-owner]', 'editOwner', editOwner); }));
+      document.querySelectorAll('[data-edit-style]').forEach(b => b.addEventListener('click', () => { editStyle = b.dataset.editStyle; paintEditGroup('[data-edit-style]', 'editStyle', editStyle); }));
       document.getElementById('formEditPhoto').addEventListener(saveEditEvent, async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        p.tag = fd.get('tag') || 'couple';
+        p.tag = editTag || 'couple';
         p.date = fd.get('date') || '';
         p.caption = (fd.get('caption') || '').trim();
-        p.postStyle = ['instagram', 'facebook', 'zalo'].includes(fd.get('postStyle')) ? fd.get('postStyle') : 'instagram';
-        p.owner = ['mango', 'xiquach'].includes(fd.get('owner')) ? fd.get('owner') : '';
+        p.postStyle = ['instagram', 'facebook', 'zalo'].includes(editStyle) ? editStyle : 'instagram';
+        p.owner = ['mango', 'xiquach'].includes(editOwner) ? editOwner : '';
         p.favs = { xiquach: fd.get('favXq') === 'on', mango: fd.get('favMg') === 'on' };
         p.fav = !!(p.favs.xiquach || p.favs.mango);
         await putPhotoRecord(p);
@@ -8704,7 +8726,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <form id="lbCommentForm" class="flex flex-wrap items-center gap-2 pt-3 pb-4">
                 <button type="button" data-lb-who="xiquach" class="lb-who-chip px-2.5 py-1.5 rounded-lg text-xs font-bold" style="background:${lbCmtWho === 'xiquach' ? '#ffffff' : 'rgba(255,255,255,.15)'};color:${lbCmtWho === 'xiquach' ? '#0f172a' : '#ffffff'};">🌵 ${esc(getNick('xiquach'))}</button>
                 <button type="button" data-lb-who="mango" class="lb-who-chip px-2.5 py-1.5 rounded-lg text-xs font-bold" style="background:${lbCmtWho === 'mango' ? '#ffffff' : 'rgba(255,255,255,.15)'};color:${lbCmtWho === 'mango' ? '#0f172a' : '#ffffff'};">🥭 ${esc(getNick('mango'))}</button>
-                <input id="lbCommentInput" type="text" maxlength="300" placeholder="Viết bình luận cho ảnh này..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-pink-400" autocomplete="off" />
+                <input id="lbCommentInput" type="text" maxlength="300" placeholder="Viết bình luận cho ảnh này..." class="flex-1 min-w-[120px] px-3 py-2 rounded-xl focus:outline-none" style="background:rgba(255,255,255,.10);color:#ffffff;border:1px solid rgba(255,255,255,.25);font-size:16px;" autocomplete="off" />
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-xs font-bold text-white">Gửi</button>
               </form>
             </div>
