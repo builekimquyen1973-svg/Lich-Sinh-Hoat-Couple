@@ -9172,6 +9172,14 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (smooth === 1) return 'brightness(1.015) contrast(0.99) saturate(1.02)';
       return '';
     }
+    function lk2FmtVi(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      const dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0'), mi = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+      return days[d.getDay()] + ', ' + dd + '/' + mm + '/' + d.getFullYear() + ' - ' + hh + ':' + mi + ':' + ss;
+    }
     function lk2StopStream() {
       try {
         if (lk2Rec.active) lk2StopRecording(true);
@@ -9587,53 +9595,58 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                     const cmts = Array.isArray(m.comments) ? m.comments : [];
                     const capText = [m.caption, m.activity, m.location ? '📍 ' + m.location : ''].filter(Boolean).join('  ');
                     const mediaUrl = m.mediaType === 'video' ? getLocketMediaUrl(m) : (m.dataUrl || '');
+                    const statusTitle = m.activity || m.location || m.caption || mEmoji;
+                    const pillText = (m.dataUrl || m.mediaType === 'video')
+                      ? capText
+                      : ((m.caption && m.caption !== statusTitle) ? m.caption : ((m.location && m.location !== statusTitle) ? '\u{1F4CD} ' + m.location : ''));
                     const mediaHtml = m.mediaType === 'video' && mediaUrl
                       ? `<video src="${mediaUrl}" autoplay loop muted playsinline class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}" ${lk2CssFilter(m.smoothLevel || 0, !!m.iosStyle, m.iosStyle || 'standard') ? 'style="filter:' + lk2CssFilter(m.smoothLevel || 0, false, 'standard') + '"' : ''}></video>`
                       : (m.dataUrl
                         ? `<img src="${m.dataUrl}" alt="${esc(m.caption || '')}" loading="lazy" class="w-full h-full object-cover ${m.mirror ? 'lk2-mirror' : ''}">`
-                        : `<div class="w-full h-full flex flex-col items-center justify-center p-5 text-center gap-2" style="background:${isMango ? 'linear-gradient(135deg,#fef3c7,#ffedd5,#fef9c3)' : 'linear-gradient(135deg,#fce7f3,#ffe4e6,#fae8ff)'}">
-                             <div style="font-size:48px">${m.activity ? esc(m.activity.split(' ')[0]) : mEmoji}</div>
-                             ${m.activity ? `<div class="text-base font-extrabold text-slate-800">${esc(m.activity)}</div>` : ''}
-                             ${m.caption ? `<div class="text-sm font-medium text-slate-700 italic">“${esc(m.caption)}”</div>` : ''}
-                             ${m.location ? `<div class="text-xs font-semibold text-slate-600">📍 ${esc(m.location)}</div>` : ''}
+                        : `<div class="w-full h-full flex items-center justify-center" style="background:#fef3c7;padding:24px">
+                             <div style="font-size:clamp(26px,7vw,36px);font-weight:800;color:#92400e;line-height:1.3;text-align:center;word-break:break-word">${esc(statusTitle)}</div>
                            </div>`);
                     const shortTime = fmtExactTime(m.createdAt).split('—')[1] ? fmtExactTime(m.createdAt).split('—')[1].trim().slice(0, 5) : '';
                     return `
-                    <article id="lk2Post_${m.id}" data-lk2-post="${m.id}" class="rounded-3xl bg-white shadow-sm overflow-hidden py-3" style="border:1px solid #fef3c7">
+                    <article id="lk2Post_${m.id}" data-lk2-post="${m.id}" style="background:transparent">
                       <div class="px-3">
-                        <div class="relative w-full mx-auto overflow-hidden bg-slate-900" style="max-width:360px;aspect-ratio:1;border-radius:40px">
+                        <div class="relative w-full overflow-hidden" style="aspect-ratio:1;border-radius:36px;background:#fef3c7;box-shadow:0 2px 12px rgba(0,0,0,.07)">
                           ${mediaHtml}
                           ${reactKeys.length ? '<div style="position:absolute;top:10px;right:10px;z-index:10;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:85%">' + reactKeys.map(em => `<button type="button" data-lk2-react="${m.id}" data-em="${esc(em)}" style="padding:2px 6px;border-radius:9999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;font-size:10px;font-weight:800;border:none;cursor:pointer">${esc(em)}${reacts[em] > 1 ? ' ' + reacts[em] : ''}</button>`).join('') + '</div>' : ''}
-                          ${capText && m.dataUrl ? `<div style="position:absolute;bottom:10px;left:0;right:0;z-index:10;display:flex;justify-content:center;padding:0 10px"><div style="padding:4px 12px;border-radius:9999px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(capText)}</div></div>` : ''}
+                          ${pillText ? `<div style="position:absolute;bottom:18px;left:0;right:0;z-index:10;display:flex;justify-content:center;padding:0 16px;pointer-events:none"><div style="padding:9px 22px;border-radius:9999px;background:rgba(87,83,78,.85);backdrop-filter:blur(6px);color:#fff;font-size:14px;font-weight:800;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.18)">${esc(pillText)}</div></div>` : ''}
                           ${m.mediaType === 'video' ? '<span style="position:absolute;top:10px;left:10px;z-index:10;padding:2px 8px;border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:800">🎬 Video' + (m.videoSize ? ' · ' + fmtFileSizeMB(m.videoSize) : '') + '</span>' : ''}
                         </div>
                       </div>
-                      <div class="w-full mx-auto flex items-center justify-center gap-1.5 py-2" style="max-width:360px">
-                        <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="font-size:8px;font-weight:900;background:${isMango ? '#fef3c7' : '#d1fae5'};color:${isMango ? '#b45309' : '#047857'}">${isMango ? 'MG' : 'XQ'}</span>
-                        <span class="text-xs font-extrabold text-slate-800">${mEmoji} ${ownerName}</span>
-                        <span class="text-xs font-semibold text-slate-400 shrink-0">${shortTime}</span>
-                        <span class="text-[10px] text-slate-400 truncate">· ${fmtRelTime(m.createdAt)}</span>
-                        <button type="button" data-locket-del="${m.id}" title="Xóa" class="ml-auto p-1.5 rounded-lg hover:bg-rose-50 text-rose-500 text-xs shrink-0">🗑️</button>
+                      <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;padding:10px 2px 8px">
+                        <span></span>
+                        <span style="display:flex;align-items:center;gap:6px;justify-content:center;min-width:0">
+                          <span style="font-size:15px;line-height:1">${mEmoji}</span>
+                          <span style="font-size:15px;font-weight:800;color:#111827;white-space:nowrap">${ownerName}</span>
+                          <span style="font-size:13px;color:#9ca3af;font-weight:600;white-space:nowrap">${fmtRelTime(m.createdAt)}</span>
+                        </span>
+                        <button type="button" data-locket-del="${m.id}" title="Xóa" style="justify-self:end;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;color:#9ca3af;padding:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
                       </div>
-                      <div class="px-3 pb-1">
-                        <div class="w-full mx-auto flex items-center gap-1.5" style="max-width:360px">
-                          <button type="button" data-lk2-open-all title="Xem tổng hợp tất cả Locket" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm active:scale-90 transition" style="background:#fffbeb;border:1px solid #fde68a;color:#334155">⊞</button>
-                          <div class="flex-1 min-w-0 h-9 flex items-center gap-1 px-2.5 rounded-full shadow-sm" style="background:rgba(255,251,235,.92);border:1px solid #fde68a">
-                            <input id="lk2Cmt_${m.id}" type="text" placeholder="Gửi tin nhắn... (như ${esc(getNick(locketSender))})" class="flex-1 min-w-0 bg-transparent text-[11px] font-semibold outline-none placeholder-slate-400" />
+                      <div style="padding:2px 0 10px">
+                        <div style="display:flex;align-items:center;gap:8px;width:100%">
+                          <button type="button" data-lk2-open-all title="Xem tổng hợp tất cả Locket" style="width:42px;height:42px;border-radius:9999px;background:#fff;border:1px solid #e5e7eb;color:#374151;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.05)" class="active:scale-90 transition"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+                          <div style="flex:1;min-width:0;height:42px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:9999px;background:#fff;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+                            <input id="lk2Cmt_${m.id}" type="text" placeholder="Gửi tin nhắn..." class="flex-1 min-w-0 bg-transparent text-[11px] font-semibold outline-none placeholder-slate-400" />
                             <button type="button" data-lk2-react="${m.id}" data-em="💛" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">💛</button>
                             <button type="button" data-lk2-react="${m.id}" data-em="😂" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">😂</button>
                             <button type="button" data-lk2-react="${m.id}" data-em="🔥" class="active:scale-90 transition" style="background:none;border:none;cursor:pointer;font-size:14px">🔥</button>
-                            <button type="button" data-lk2-emoji="${m.id}" title="Thêm icon cảm xúc" style="width:29px;height:29px;border-radius:9999px;background:#27403c;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;border:none;padding:0" class="active:scale-90 transition"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="13.5" r="6"/><circle cx="7.6" cy="12.4" r="1.1" fill="#ffffff" stroke="none"/><circle cx="11.4" cy="12.4" r="1.1" fill="#ffffff" stroke="none"/><path d="M7.4 15.9c.6.9 1.3 1.3 2.1 1.3s1.5-.4 2.1-1.3"/><path d="M18.8 2.8v4.4M16.6 5h4.4"/></svg></button>
+                            <button type="button" data-lk2-emoji="${m.id}" title="Thêm icon cảm xúc" style="width:32px;height:32px;border-radius:9999px;background:#27403c;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;border:none;padding:0" class="active:scale-90 transition"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="13.5" r="6"/><circle cx="7.6" cy="12.4" r="1.1" fill="#ffffff" stroke="none"/><circle cx="11.4" cy="12.4" r="1.1" fill="#ffffff" stroke="none"/><path d="M7.4 15.9c.6.9 1.3 1.3 2.1 1.3s1.5-.4 2.1-1.3"/><path d="M18.8 2.8v4.4M16.6 5h4.4"/></svg></button>
                           </div>
-                          <button type="button" data-lk2-share="${m.id}" title="Chia sẻ Locket" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm active:scale-90 transition" style="background:#fffbeb;border:1px solid #fde68a;color:#334155">⤴</button>
+                          <button type="button" data-lk2-share="${m.id}" title="Chia sẻ Locket" style="width:42px;height:42px;border-radius:9999px;background:#fff;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.05)" class="active:scale-90 transition"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
                         </div>
-                        ${lk2OpenEmojiId === m.id ? `<div class="w-full mx-auto mt-1.5 p-2 grid grid-cols-8 gap-1 justify-items-center" style="max-width:360px;border-radius:16px;background:#fff;border:1px solid #fde68a;box-shadow:0 6px 16px rgba(0,0,0,.08)">` + LK2_EMOJIS.map(em => `<button type="button" data-lk2-react="${m.id}" data-em="${em}" style="background:none;border:none;cursor:pointer;font-size:18px;line-height:1;padding:4px" class="hover:scale-125 transition">${em}</button>`).join('') + '</div>' : ''}
-                        <div class="w-full mx-auto mt-2 px-3 py-2 rounded-2xl space-y-1" style="max-width:360px;font-size:11px;background:#f8fafc;border:1px solid #e2e8f0">
-                          <div class="font-bold text-slate-700 flex items-center gap-1 flex-wrap"><span>🕒 ${fmtExactTime(m.createdAt)}</span>${m.coords && typeof m.coords.lat === 'number' ? `<a href="https://maps.google.com/?q=${m.coords.lat},${m.coords.lng}" target="_blank" rel="noopener noreferrer" class="text-amber-700 underline text-[10px]">📍 Xem bản đồ</a>` : ''}</div>
-                          ${m.mediaType === 'video' && capText ? `<div class="font-semibold text-slate-700">${esc(capText)}</div>` : ''}
-                          ${m.dataUrl && m.location && !capText ? `<div class="text-slate-600 font-semibold">📍 ${esc(m.location)}</div>` : ''}
+                        ${lk2OpenEmojiId === m.id ? `<div class="w-full mx-auto mt-1.5 p-2 grid grid-cols-8 gap-1 justify-items-center" style="width:100%;border-radius:16px;background:#fff;border:1px solid #e5e7eb;box-shadow:0 6px 16px rgba(0,0,0,.08)">` + LK2_EMOJIS.map(em => `<button type="button" data-lk2-react="${m.id}" data-em="${em}" style="background:none;border:none;cursor:pointer;font-size:18px;line-height:1;padding:4px" class="hover:scale-125 transition">${em}</button>`).join('') + '</div>' : ''}
+                        <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e5e7eb;border-radius:9999px;padding:11px 16px;box-shadow:0 1px 4px rgba(0,0,0,.04);width:100%;box-sizing:border-box">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                          <span style="font-size:13px;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lk2FmtVi(m.createdAt)}</span>
+                          <span style="margin-left:auto;flex:none">
+                            ${m.coords && typeof m.coords.lat === 'number' ? `<a href="https://maps.google.com/?q=${m.coords.lat},${m.coords.lng}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;background:#f3f4f6;border-radius:9999px;padding:5px 12px;font-size:12px;font-weight:800;color:#374151;text-decoration:none;white-space:nowrap"><span style="color:#e11d48">\u{1F4CD}</span>GPS</a>` : (m.location ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#f3f4f6;border-radius:9999px;padding:5px 12px;font-size:12px;font-weight:700;color:#374151;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.location)}</span>` : '')}
+                          </span>
                         </div>
-                        ${cmts.length ? '<div class="w-full mx-auto mt-1.5 space-y-1" style="max-width:360px">' + cmts.map((c, ci) => `<div class="flex items-start gap-1 px-2.5 py-1 rounded-xl" style="font-size:11px;background:rgba(255,251,235,.75)"><span><b class="text-slate-800">${esc(c.who)}:</b> <span class="text-slate-700">${esc(c.text)}</span></span><button type="button" data-lk2-cdel="${m.id}" data-ci="${ci}" title="Xóa bình luận" style="margin-left:auto;background:none;border:none;color:#f43f5e;cursor:pointer;font-weight:900">✕</button></div>`).join('') + '</div>' : ''}
+                        ${cmts.length ? '<div style="width:100%;margin-top:6px">' + cmts.map((c, ci) => `<div class="flex items-start gap-1 px-2.5 py-1 rounded-xl" style="font-size:11px;background:rgba(255,251,235,.75)"><span><b class="text-slate-800">${esc(c.who)}:</b> <span class="text-slate-700">${esc(c.text)}</span></span><button type="button" data-lk2-cdel="${m.id}" data-ci="${ci}" title="Xóa bình luận" style="margin-left:auto;background:none;border:none;color:#f43f5e;cursor:pointer;font-weight:900">✕</button></div>`).join('') + '</div>' : ''}
                       </div>
                     </article>`;
                   }).join('')}
