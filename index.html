@@ -644,7 +644,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
   .month-grid .cal-day-cell > .relative:nth-of-type(2) > div:nth-child(n+4) {display:none}
   .month-grid .cal-day-cell.cal-love > .relative:nth-of-type(2) > div, .month-grid .cal-day-cell.cal-bday > .relative:nth-of-type(2) > div {background:#db2777}
   .month-grid .cal-day-cell.cal-nye > .relative:nth-of-type(2) > div {background:#fde047}
-  .month-grid .bday-cake-wrap {position:absolute;right:0;bottom:1px;width:16px;height:16px;opacity:.86}
+  .month-grid .bday-cake-wrap {position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:30px;height:30px;opacity:.95;}
   .month-grid .tet-tree-bg {width:28px;height:28px;opacity:.5}
   .month-grid .nye-fw {opacity:.7;bottom:4px}
   .month-grid .nye-fw-1 {right:0}
@@ -722,6 +722,14 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     .pb-layouts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
     .photo-feed-grid{display:grid;grid-template-columns:1fr;gap:14px;}
     @media(min-width:640px){.photo-feed-grid{grid-template-columns:repeat(2,1fr);}}
+    @media(max-width:767px){
+      .month-grid{min-width:0!important;width:100%!important;}
+      .month-scroll{overflow-x:hidden!important;}
+      .month-grid>.grid{grid-template-columns:repeat(7,minmax(0,1fr))!important;}
+      .month-compact-events button{min-width:0;overflow-wrap:anywhere;}
+      .scroll-x{scroll-padding-inline:12px;}
+      .subtab-3d-stage{scroll-padding-inline:12px;}
+    }
     @media(min-width:1024px){.photo-feed-grid{grid-template-columns:repeat(4,1fr);}}
     @media(min-width:640px){.pb-layouts{grid-template-columns:repeat(4,1fr);}}
     @media(max-width:768px){input,select,textarea{font-size:16px!important;}}
@@ -7558,7 +7566,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                         ${headHtml}
                         ${imgHtml}
                         <div class="p-2.5 flex flex-col justify-between flex-1 gap-1.5">
-                          <div class="text-[11px] leading-snug line-clamp-2 ${p.caption ? '' : 'opacity-50 italic'}"><span class="font-black">${esc(ownerName)}</span> ${esc(p.caption || 'Chưa có chú thích')}</div>
+                          <div class="text-[11px] leading-snug line-clamp-2 ${p.caption ? '' : 'opacity-50 italic'}">${esc(p.caption || 'Chưa có chú thích')}</div>
                           ${cmtPreview}
                           ${reactHtml}
                         </div>
