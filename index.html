@@ -5121,12 +5121,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               ${letterDesignTab === 'custom' ? `
               <div style="margin-top:12px">
-                <div class="${writePt.cls}" style="position:relative;height:150px;border-radius:18px;background-color:${writeEnv.main};border:2px solid ${writeEnv.dark};overflow:hidden">
-                  <div style="position:absolute;left:0;right:0;top:0;height:56%;background:${writeEnv.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
-                  <div style="position:absolute;left:0;right:0;bottom:0;height:54%;background:rgba(255,255,255,.28);clip-path:polygon(0 100%,50% 10%,100% 100%);"></div>
-                  <span style="position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 2px 6px rgba(0,0,0,.16);">${activeDesign.seal}</span>
-                  ${(activeDesign.stickers || [])[0] ? `<span style="position:absolute;left:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[0])}</span>` : ''}
-                  ${(activeDesign.stickers || [])[1] ? `<span style="position:absolute;right:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[1])}</span>` : ''}
+                <div style="position:relative;height:106px;width:210px;max-width:100%;margin:0 auto;border-radius:16px;background:${writeEnv.dark};border:2px solid #ffffff;box-shadow:0 10px 24px -12px rgba(0,0,0,.20);overflow:hidden">
+                  <div class="${writePt.cls}" style="position:absolute;inset:0;background-color:${writeEnv.main};clip-path:polygon(0 0,50% 72%,100% 0,100% 100%,0 100%);"></div>
+                  <div style="position:absolute;left:0;right:0;top:0;height:76px;background:${writeEnv.flap};clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
+                  <span style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(0,0,0,.16);">${activeDesign.seal}</span>
+                  ${(activeDesign.stickers || [])[0] ? `<span style="position:absolute;left:7px;bottom:6px;font-size:15px;line-height:1;">${esc((activeDesign.stickers || [])[0])}</span>` : ''}
+                  ${(activeDesign.stickers || [])[1] ? `<span style="position:absolute;right:7px;bottom:6px;font-size:15px;line-height:1;">${esc((activeDesign.stickers || [])[1])}</span>` : ''}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
                   <div style="display:flex;align-items:center;gap:8px">
@@ -9179,9 +9179,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     const LK2_CAM_FILTERS = {
       normal: { label: 'Gốc', css: 'none', smooth: 0, ios: false, style: 'standard' },
       smooth: { label: 'Mịn da', css: 'brightness(1.06) contrast(0.94) saturate(1.04) blur(0.4px)', smooth: 2, ios: true, style: 'standard' },
-      ip18: { label: 'IOS - 18PM', css: 'brightness(1.03) contrast(1.04) saturate(1.05) sepia(0.02)', smooth: 1, ios: true, style: 'standard' },
-      sony: { label: 'Sony A3600', css: 'brightness(1.01) contrast(1.14) saturate(0.95) hue-rotate(-4deg)', smooth: 0, ios: true, style: 'warm' },
-      canon: { label: 'Canon R50', css: 'brightness(1.06) contrast(1.02) saturate(1.12) sepia(0.12) hue-rotate(-6deg)', smooth: 0, ios: true, style: 'bright' }
+      ip18: { label: 'iPhone 18 Pro Max', css: 'contrast(1.06) saturate(1.04) brightness(1.01)', smooth: 1, ios: true, style: 'standard' },
+      sony: { label: 'Sony A6300', css: 'contrast(1.12) saturate(0.98) brightness(1.02) hue-rotate(-3deg)', smooth: 1, ios: true, style: 'standard' },
+      canon: { label: 'Canon R50', css: 'brightness(1.04) contrast(0.98) saturate(1.10) sepia(0.06) hue-rotate(-4deg)', smooth: 1, ios: true, style: 'bright' }
     };
     const LK2_CAPTION_PRESETS = ['', '\u{2B50} 5/5 Đánh giá', '\u{1F3B5} Đang phát nhạc', '\u{2615} Cà phê', '\u{1F4A4} Sắp ngủ', '\u{1F4DA} Học bài', '\u{1F6CD}\u{FE0F} Đi chơi'];
     function lk2PresetCss(id) { const f = LK2_CAM_FILTERS[id || lk2FilterId]; return f && f.css !== 'none' ? f.css : ''; }
