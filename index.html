@@ -8748,14 +8748,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const meWho = currentPhotoCommentWho();
         if (meWho && markPhotoSeen(p, meWho)) { putPhotoRecord(p).then(() => render()); }
         const seenAfter = getPhotoSeen(p);
-        const seenLine = [seenAfter.xiquach ? `🌵 ${esc(getNick('xiquach'))} đã xem ${fmtCommentTime(seenAfter.xiquach)}` : '', seenAfter.mango ? `🥭 ${esc(getNick('mango'))} đã xem ${fmtCommentTime(seenAfter.mango)}` : ''].filter(Boolean).join(' · ') || 'Chưa ai xem ảnh này';
         openModal(`
           <div class="bg-slate-950 text-white overflow-hidden rounded-2xl">
             <div class="relative flex items-center justify-center bg-black min-h-[260px] max-h-[66vh] p-2">
-              ${list.length > 1 ? `<button type="button" id="lbPrev" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 hover:bg-white/35 text-white text-xl font-bold flex items-center justify-center">‹</button>` : ''}
-              <img src="${p.dataUrl}" alt="${esc(p.caption || '')}" class="max-h-[62vh] max-w-full object-contain rounded-lg" />
-              ${list.length > 1 ? `<button type="button" id="lbNext" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 hover:bg-white/35 text-white text-xl font-bold flex items-center justify-center">›</button>` : ''}
-              <button type="button" onclick="closeModal()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 text-white font-bold flex items-center justify-center">✕</button>
+              ${list.length > 1 ? `<button type="button" id="lbPrev" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl font-black flex items-center justify-center" style="background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.45);">‹</button>` : ''}
+              <img src="${p.dataUrl}" alt="${esc(p.caption || '')}" class="max-h-[54vh] max-w-full object-contain rounded-lg" />
+              ${list.length > 1 ? `<button type="button" id="lbNext" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl font-black flex items-center justify-center" style="background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.45);">›</button>` : ''}
+              <button type="button" onclick="closeModal()" title="Đóng" aria-label="Đóng" class="absolute top-2.5 right-2.5 w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-lg font-black flex items-center justify-center shadow-lg" style="border:2px solid #ffffff;box-shadow:0 4px 14px rgba(0,0,0,.5);">✕</button>
               ${list.length > 1 ? `<span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/55 text-[11px] font-bold">${idx + 1} / ${list.length}</span>` : ''}
             </div>
             <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
@@ -8765,18 +8764,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                   <span class="text-[11px] text-white/65">${p.date ? fmtDateVN(p.date) : ''}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-medium text-white/95">${esc(p.caption || 'Không có chú thích')}</div>
-                <div class="text-[11px] text-white/55">👁️ ${seenLine}</div>
               </div>
               <div class="flex items-center gap-1.5">
-                <button type="button" id="lbFavXq" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">🌵 ${getPhotoFavs(p).xiquach ? '❤️ Đã tim' : heartOutlineSvg(14) + ' Tim'}</button>
-                <button type="button" id="lbFavMg" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">🥭 ${getPhotoFavs(p).mango ? '❤️ Đã tim' : heartOutlineSvg(14) + ' Tim'}</button>
+                <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow">✕ Đóng</button>
                 <a href="${p.dataUrl}" download="ky_niem_${p.date || 'anh'}.jpg" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">⬇️ Tải</a>
                 <button type="button" id="lbEdit" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">✏️</button>
               </div>
             </div>
             <div class="px-4 pt-3 bg-slate-900">
               <div class="text-xs font-bold text-white/90 mb-2">💬 Bình luận (${cmts.length})</div>
-              <div class="space-y-2 max-h-[26vh] overflow-y-auto pr-1">
+              <div class="space-y-2 max-h-[20vh] overflow-y-auto pr-1">
                 ${cmts.length ? cmts.map(c => `
                   <div class="flex gap-2 items-start">
                     <span class="text-base leading-none mt-0.5">${c.who === 'mango' ? '🥭' : '🌵'}</span>
@@ -8793,7 +8790,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <form id="lbCommentForm" class="flex flex-wrap items-center gap-2 pt-3 pb-4">
                 <button type="button" data-lb-who="xiquach" class="lb-who-chip px-2.5 py-1.5 rounded-lg text-xs font-bold" style="background:${lbCmtWho === 'xiquach' ? '#ffffff' : 'rgba(255,255,255,.15)'};color:${lbCmtWho === 'xiquach' ? '#0f172a' : '#ffffff'};">🌵 ${esc(getNick('xiquach'))}</button>
                 <button type="button" data-lb-who="mango" class="lb-who-chip px-2.5 py-1.5 rounded-lg text-xs font-bold" style="background:${lbCmtWho === 'mango' ? '#ffffff' : 'rgba(255,255,255,.15)'};color:${lbCmtWho === 'mango' ? '#0f172a' : '#ffffff'};">🥭 ${esc(getNick('mango'))}</button>
-                <input id="lbCommentInput" type="text" maxlength="300" placeholder="Viết bình luận cho ảnh này..." class="flex-1 min-w-[120px] px-3 py-2 rounded-xl focus:outline-none" style="background:rgba(255,255,255,.10);color:#ffffff;border:1px solid rgba(255,255,255,.25);font-size:16px;" autocomplete="off" />
+                <input id="lbCommentInput" type="text" maxlength="300" placeholder="Viết bình luận..." class="flex-1 min-w-[90px] px-3 py-2 rounded-xl focus:outline-none" style="background:rgba(255,255,255,.10);color:#ffffff;border:1px solid rgba(255,255,255,.25);font-size:16px;" autocomplete="off" />
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-xs font-bold text-white">Gửi</button>
               </form>
             </div>
@@ -8803,16 +8800,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const nextBtn = document.getElementById('lbNext');
         if (prevBtn) prevBtn.addEventListener('click', () => { idx = (idx - 1 + list.length) % list.length; show(); });
         if (nextBtn) nextBtn.addEventListener('click', () => { idx = (idx + 1) % list.length; show(); });
-        ['xiquach', 'mango'].forEach(who => {
-          const lbBtn = document.getElementById(who === 'xiquach' ? 'lbFavXq' : 'lbFavMg');
-          if (lbBtn) lbBtn.addEventListener('click', async () => {
-            togglePhotoFav(p, who);
-            await putPhotoRecord(p);
-            show();
-            render();
-            if (photoHeartCount(p) === 2) showToast('Đủ 2 tim rồi 💕', '❤️');
-          });
-        });
         document.getElementById('lbEdit').addEventListener('click', () => openPhotoEditModal(p.id));
         document.querySelectorAll('[data-lb-who]').forEach(chip => {
           chip.addEventListener('click', () => {
