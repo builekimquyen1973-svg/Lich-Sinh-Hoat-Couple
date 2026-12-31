@@ -762,6 +762,9 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left:env(safe-area-in
     .pat-dots{background-image:radial-gradient(rgba(236,72,153,.18) 1.5px,transparent 1.5px);background-size:14px 14px;}
     .pat-grid{background-image:linear-gradient(rgba(236,72,153,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(236,72,153,.12) 1px,transparent 1px);background-size:18px 18px;}
     .pat-gingham{background-image:linear-gradient(90deg,rgba(255,255,255,.35) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.35) 50%,transparent 50%);background-size:18px 18px;}
+    .pat-diag{background-image:repeating-linear-gradient(45deg,rgba(236,72,153,.16) 0 2px,transparent 2px 10px);}
+    .pat-glitter{background-image:radial-gradient(rgba(245,158,11,.55) 1px,transparent 1.4px),radial-gradient(rgba(236,72,153,.4) 1px,transparent 1.4px);background-size:12px 12px,18px 18px;}
+    .pat-wave{background-image:radial-gradient(circle at 10px -4px,transparent 12px,rgba(96,165,250,.25) 13px,transparent 14px);background-size:22px 14px;}
     .letter-frozen{border-color:#7dd3fc !important;box-shadow:0 0 0 2px rgba(125,211,252,.45),0 12px 26px -12px rgba(14,165,233,.35) !important;}
     .letter-frozen::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.75) 0%,transparent 32%),radial-gradient(circle at 80% 75%,rgba(186,230,253,.55) 0%,transparent 38%);}
     .env-stage{perspective:1000px;}
@@ -4299,6 +4302,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     let capsuleOpenId = '';
     let capsuleTone = 'ngot';
     let capsuleDecorOpen = false;
+    let letterDesignTab = 'preset';
     let capsuleDraft = '';
     let capsuleDaysSel = 30;
     let letterSoundOn = true;
@@ -4362,10 +4366,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       { id: 'cream', name: 'Kem Sữa', bg: '#fffbeb', text: '#78350f', border: '#fde68a' }
     ];
     const LETTER_PATS = [
-      { id: 'none', name: 'Trơn', cls: '' },
       { id: 'dots', name: 'Chấm bi', cls: 'pat-dots' },
-      { id: 'grid', name: 'Ô ly', cls: 'pat-grid' },
-      { id: 'gingham', name: 'Caro', cls: 'pat-gingham' }
+      { id: 'gingham', name: 'Caro', cls: 'pat-gingham' },
+      { id: 'grid', name: 'Kẻ ô', cls: 'pat-grid' },
+      { id: 'diag', name: 'Sọc chéo', cls: 'pat-diag' },
+      { id: 'glitter', name: 'Kim tuyến', cls: 'pat-glitter' },
+      { id: 'wave', name: 'Sóng', cls: 'pat-wave' },
+      { id: 'none', name: 'Trơn', cls: '' }
     ];
     const LETTER_ENVS_MAU = [
       { id: 'pink', name: 'Hồng pastel', main: '#f9a8d4', dark: '#f472b6', flap: '#fbcfe8' },
@@ -4392,10 +4399,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     const LETTER_SEALS = LETTER_SEALS_MAU;
     const LETTER_STICKERS = ['💖', '🌸', '🎀', '🧸', '✨', '🥭', '🌵', '🍓', '🧋', '🦋', '☁️', '💕'];
     const PAPER_ID_MAP = { hong: 'pink', vang: 'mango', tim: 'xq', may: 'cloud', kem: 'cream', mint: 'mint', pink: 'pink', mango: 'mango', xq: 'xq', cloud: 'cloud', cream: 'cream' };
-    const PAT_ID_MAP = { plain: 'none', caro: 'gingham', oly: 'grid', none: 'none', dots: 'dots', grid: 'grid', gingham: 'gingham' };
+    const PAT_ID_MAP = { plain: 'none', caro: 'gingham', oly: 'grid', none: 'none', dots: 'dots', grid: 'grid', gingham: 'gingham', diag: 'diag', glitter: 'glitter', wave: 'wave' };
     const ENV_ID_MAP = { hong: 'pink', vang: 'cream', tim: 'lavender', mint: 'mint', pink: 'pink', cream: 'cream', lavender: 'lavender' };
     function mauThemeOf(design) { const id = (design && PAPER_ID_MAP[design.paper]) || 'pink'; return LETTER_THEMES.find(t => t.id === id) || LETTER_THEMES[0]; }
-    function mauPatOf(design) { const id = (design && PAT_ID_MAP[design.pattern]) || 'dots'; return LETTER_PATS.find(t => t.id === id) || LETTER_PATS[1]; }
+    function mauPatOf(design) { const id = (design && PAT_ID_MAP[design.pattern]) || 'dots'; return LETTER_PATS.find(t => t.id === id) || LETTER_PATS.find(t => t.id === 'dots') || LETTER_PATS[0]; }
     function mauEnvOf(design, sender) {
       let id = design && ENV_ID_MAP[design.env];
       if (!id) id = sender === 'mango' ? 'lavender' : 'pink';
@@ -4408,6 +4415,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       if (pt.id === 'dots') { img = 'radial-gradient(rgba(236,72,153,.18) 1.5px, transparent 1.5px)'; sz = '14px 14px'; }
       else if (pt.id === 'grid') { img = 'linear-gradient(rgba(236,72,153,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(236,72,153,.12) 1px, transparent 1px)'; sz = '18px 18px'; }
       else if (pt.id === 'gingham') { img = 'linear-gradient(90deg, rgba(255,255,255,.35) 50%, transparent 50%), linear-gradient(rgba(255,255,255,.35) 50%, transparent 50%)'; sz = '18px 18px'; }
+      else if (pt.id === 'diag') { img = 'repeating-linear-gradient(45deg, rgba(236,72,153,.16) 0 2px, transparent 2px 10px)'; sz = 'auto'; }
+      else if (pt.id === 'glitter') { img = 'radial-gradient(rgba(245,158,11,.55) 1px, transparent 1.4px), radial-gradient(rgba(236,72,153,.4) 1px, transparent 1.4px)'; sz = '12px 12px, 18px 18px'; }
+      else if (pt.id === 'wave') { img = 'radial-gradient(circle at 10px -4px, transparent 12px, rgba(96,165,250,.25) 13px, transparent 14px)'; sz = '22px 14px'; }
       return { bg: th.bg, ring: th.border, text: th.text, patCls: pt.cls, theme: th, pat: pt, style: `background-color:${th.bg};background-image:${img};background-size:${sz};border:2px solid ${th.border};color:${th.text};` };
     }
     function letterStickersHtml(stickers) {
@@ -5054,48 +5064,16 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const ev = mauEnvOf(card.design, 'xiquach');
         const active = letterDesignKey(card.design) === currentKey;
         return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}">
-          <div class="${pt.cls}" style="position:relative;height:46px;border-radius:10px;background-color:${th.bg};border:1.5px solid ${th.border};overflow:hidden;">
-            <div style="position:absolute;left:0;right:0;top:0;height:31px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
-            <span style="position:absolute;left:50%;top:31px;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
+          <div class="${pt.cls}" style="position:relative;height:66px;border-radius:12px;background-color:${th.bg};border:1.5px solid ${th.border};overflow:hidden;">
+            <div style="position:absolute;left:0;right:0;top:0;height:42px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+            <span style="position:absolute;left:50%;top:42px;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
             ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:5px;bottom:3px;' : 'right:5px;bottom:3px;'}font-size:11px;">${st}</span>`).join('')}
           </div>
           <div style="font-size:10px;font-weight:800;color:#475569;margin-top:5px;line-height:1.2;">${card.icon} ${card.name}</div>
         </button>`;
       };
-      const decorSection = `
-            <div id="decorOverlay" data-action="decor-close" style="position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.4);${capsuleDecorOpen ? '' : 'visibility:hidden;'}">
-              <div class="decor-panel ${capsuleDecorOpen ? 'open' : ''}">
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                  <div style="font-size:14px;font-weight:900;color:#1e293b;">🎨 Trang trí thư &amp; phong bì</div>
-                  <button type="button" data-action="letter-decor-toggle" style="width:32px;height:32px;border-radius:9999px;background:#f1f5f9;color:#475569;font-weight:800;">✕</button>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">💌 Kiểu thiệp</div>
-                  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">${LETTER_CARD_PRESETS.map(card => cardPresetBtn(card)).join('')}</div>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Màu giấy</div>
-                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${LETTER_THEMES.map(t => themeBtn(t)).join('')}</div>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Họa tiết giấy</div>
-                  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">${LETTER_PATS.map(pt => patBtn(pt)).join('')}</div>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Màu phong bì</div>
-                  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">${LETTER_ENVS_MAU.map(ev => envBtn(ev)).join('')}</div>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Con dấu sáp</div>
-                  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${LETTER_SEALS_MAU.map(em => sealBtn(em)).join('')}</div>
-                </div>
-                <div>
-                  <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:6px;">Thả sticker lên thư <span style="color:#db2777;font-weight:800;">(đã thả ${(activeDesign.stickers || []).length}/8)</span></div>
-                  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${LETTER_STICKERS.map(em => stickerBtn(em)).join('')}</div>
-                </div>
-                <button type="button" data-action="letter-apply" style="width:100%;padding:11px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);">✨ Áp dụng thiết kế này</button>
-              </div>
-            </div>`;
+      const decorSection = '';
+      const matchedPreset = LETTER_CARD_PRESETS.find(c => letterDesignKey(c.design) === currentKey);
       const isCustomDays = capsuleDaysSel === 'custom';
       const submitLabel = isCustomDays ? '📅 Hẹn ngày &amp; Gửi thư' : (capsuleDaysSel === 0 ? '💌 Gửi thư ngay' : '🔒 Niêm phong &amp; Gửi thư');
       return `
@@ -5120,10 +5098,61 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <span class="font-cute font-bold text-base sm:text-lg theme-text">✍️ Viết thư gửi tương lai</span>
                 <span id="capsuleCharCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">${capsuleDraft.length} chữ · không giới hạn</span>
               </div>
-              <div style="display:flex;gap:8px;width:100%;">
+              <div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;align-items:center;">
                 ${tonePill('ngot', '💖 Ngọt ngào')}${tonePill('dong', '🌟 Động viên')}
-                <button type="button" data-action="letter-decor-toggle" class="rounded-full text-white font-extrabold shadow-md transition active:scale-95" style="background:#111827;border:2px solid #111827;flex:1;min-width:0;height:38px;padding-left:6px;padding-right:6px;font-size:12px;white-space:nowrap;">🎨 Trang trí</button>
+                <span style="font-size:11px;font-weight:800;color:#94a3b8;white-space:nowrap;margin-left:auto">Giấy bên trong</span>${LETTER_THEMES.map(t => `<button type="button" data-action="letter-paper" data-value="${t.id}" title="${t.name}" style="width:26px;height:26px;border-radius:9999px;background:${t.bg};border:2px solid ${t.border};flex:none;cursor:pointer;padding:0;${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #111827;transform:scale(1.12);' : ''}"></button>`).join('')}
               </div>
+            </div>
+
+            <div style="margin-top:12px;border:2px solid #fce7f3;border-radius:24px;padding:12px;background:linear-gradient(180deg,#fff7fb,#ffffff)">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-size:12px;font-weight:800;color:#db2777">💌 Thiệp bên ngoài</span>
+                <button type="button" data-action="letter-design-tab" data-value="preset" style="padding:6px 14px;border-radius:9999px;font-size:11px;font-weight:800;cursor:pointer;border:2px solid ${letterDesignTab === 'preset' ? '#111827' : '#e2e8f0'};background:${letterDesignTab === 'preset' ? '#111827' : '#ffffff'};color:${letterDesignTab === 'preset' ? '#ffffff' : '#475569'}">Có sẵn</button>
+                <button type="button" data-action="letter-design-tab" data-value="custom" style="padding:6px 14px;border-radius:9999px;font-size:11px;font-weight:800;cursor:pointer;border:2px solid ${letterDesignTab === 'custom' ? '#111827' : '#e2e8f0'};background:${letterDesignTab === 'custom' ? '#111827' : '#ffffff'};color:${letterDesignTab === 'custom' ? '#ffffff' : '#475569'}">Tự thiết kế</button>
+                <span style="margin-left:auto;font-size:11px;font-weight:700;color:#64748b;background:#fdf2f8;border:1px solid #fce7f3;border-radius:9999px;padding:4px 10px">${letterDesignTab === 'custom' ? '🎨 Thiệp tự thiết kế' : (matchedPreset ? esc(matchedPreset.name) : '🎨 Thiệp tự thiết kế')}</span>
+              </div>
+              ${letterDesignTab === 'custom' ? `
+              <div style="margin-top:12px">
+                <div class="${writePt.cls}" style="position:relative;height:150px;border-radius:18px;background-color:${writeTh.bg};border:2px solid ${writeTh.border};overflow:hidden">
+                  <div style="position:absolute;left:0;right:0;top:0;height:56%;background:${writeEnv.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+                  <div style="position:absolute;left:0;right:0;bottom:0;height:54%;background:rgba(255,255,255,.28);clip-path:polygon(0 100%,50% 10%,100% 100%);"></div>
+                  <span style="position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 2px 6px rgba(0,0,0,.16);">${activeDesign.seal}</span>
+                  ${(activeDesign.stickers || [])[0] ? `<span style="position:absolute;left:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[0])}</span>` : ''}
+                  ${(activeDesign.stickers || [])[1] ? `<span style="position:absolute;right:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[1])}</span>` : ''}
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;font-weight:800;color:#475569;width:58px;flex:none">Màu nền</span>
+                    <div style="display:flex;gap:7px;flex-wrap:wrap">${LETTER_THEMES.map(t => `<button type="button" data-action="letter-paper" data-value="${t.id}" title="${t.name}" style="width:28px;height:28px;border-radius:9999px;background:${t.bg};border:2px solid ${t.border};cursor:pointer;padding:0;flex:none;${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #111827;' : ''}"></button>`).join('')}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;font-weight:800;color:#475569;width:58px;flex:none">Họa tiết</span>
+                    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">${LETTER_PATS.map(pt => `<button type="button" data-action="letter-pattern" data-value="${pt.id}" style="padding:6px 12px;border-radius:9999px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;flex:none;border:1.5px solid ${activeDesign.pattern === pt.id ? '#111827' : '#e2e8f0'};background:${activeDesign.pattern === pt.id ? '#111827' : '#ffffff'};color:${activeDesign.pattern === pt.id ? '#ffffff' : '#475569'}">${pt.name}</button>`).join('')}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;font-weight:800;color:#475569;width:58px;flex:none">Con dấu</span>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">${LETTER_SEALS_MAU.map(em => `<button type="button" data-action="letter-seal" data-value="${em}" style="width:36px;height:36px;border-radius:10px;background:#ffffff;border:2px solid ${activeDesign.seal === em ? '#ec4899' : '#e2e8f0'};${activeDesign.seal === em ? 'box-shadow:0 0 0 2px #ec4899;' : ''}font-size:18px;line-height:1;cursor:pointer;flex:none;padding:0">${em}</button>`).join('')}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;font-weight:800;color:#475569;width:58px;flex:none">Góc trái</span>
+                    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+                      <button type="button" data-action="letter-corner" data-corner="left" data-value="" style="width:34px;height:34px;border-radius:10px;background:#ffffff;border:2px solid ${!(activeDesign.stickers || [])[0] ? '#ec4899' : '#e2e8f0'};${!(activeDesign.stickers || [])[0] ? 'box-shadow:0 0 0 2px #ec4899;' : ''}font-size:15px;font-weight:800;color:#64748b;line-height:1;cursor:pointer;flex:none;padding:0">∅</button>
+                      ${LETTER_STICKERS.map(em => `<button type="button" data-action="letter-corner" data-corner="left" data-value="${em}" style="width:34px;height:34px;border-radius:10px;background:#ffffff;border:2px solid ${(activeDesign.stickers || [])[0] === em ? '#ec4899' : '#e2e8f0'};${(activeDesign.stickers || [])[0] === em ? 'box-shadow:0 0 0 2px #ec4899;' : ''}font-size:17px;line-height:1;cursor:pointer;flex:none;padding:0">${em}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;font-weight:800;color:#475569;width:58px;flex:none">Góc phải</span>
+                    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+                      <button type="button" data-action="letter-corner" data-corner="right" data-value="" style="width:34px;height:34px;border-radius:10px;background:#ffffff;border:2px solid ${!(activeDesign.stickers || [])[1] ? '#ec4899' : '#e2e8f0'};${!(activeDesign.stickers || [])[1] ? 'box-shadow:0 0 0 2px #ec4899;' : ''}font-size:15px;font-weight:800;color:#64748b;line-height:1;cursor:pointer;flex:none;padding:0">∅</button>
+                      ${LETTER_STICKERS.map(em => `<button type="button" data-action="letter-corner" data-corner="right" data-value="${em}" style="width:34px;height:34px;border-radius:10px;background:#ffffff;border:2px solid ${(activeDesign.stickers || [])[1] === em ? '#ec4899' : '#e2e8f0'};${(activeDesign.stickers || [])[1] === em ? 'box-shadow:0 0 0 2px #ec4899;' : ''}font-size:17px;line-height:1;cursor:pointer;flex:none;padding:0">${em}</button>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              ` : `
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px">${LETTER_CARD_PRESETS.map(card => cardPresetBtn(card)).join('')}</div>
+              `}
+              <button type="button" data-action="letter-apply" style="width:100%;padding:11px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);margin-top:12px">✨ Áp dụng thiết kế này</button>
             </div>
             <form id="formCapsule" class="mt-1">
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
@@ -11495,6 +11524,18 @@ ${review ? '' : `
             const ix = arr.indexOf(st);
             if (ix >= 0) arr.splice(ix, 1);
             else if (arr.length < 8) arr.push(st);
+            d.stickers = arr;
+            render();
+          } else if (action === 'letter-design-tab') {
+            letterDesignTab = el.dataset.value === 'custom' ? 'custom' : 'preset';
+            ensureLetterDraft();
+            render();
+          } else if (action === 'letter-corner') {
+            const d = ensureLetterDraft();
+            const arr = [...(d.stickers || [])];
+            const v = el.dataset.value || '';
+            if (el.dataset.corner === 'left') arr[0] = v; else arr[1] = v;
+            while (arr.length && !arr[arr.length - 1]) arr.pop();
             d.stickers = arr;
             render();
           } else if (action === 'chill-filter') {
