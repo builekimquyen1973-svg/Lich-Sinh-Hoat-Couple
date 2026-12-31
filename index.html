@@ -9440,6 +9440,50 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       showToast('💛 Đã đăng Locket cho ' + getNick(locketSender) + '!', '📸');
       setTimeout(() => { const el = document.getElementById('lk2Post_' + rec.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
     }
+    async function lk2BackupAll() {
+      try {
+        showToast('Đang tạo file sao lưu Locket…', '💾');
+        let records = [];
+        try {
+          const db = await openLocketDB();
+          records = await new Promise((res, rej) => {
+            const tx = db.transaction(LOCKET_STORE, 'readonly');
+            const r = tx.objectStore(LOCKET_STORE).getAll();
+            r.onsuccess = () => res(r.result || []);
+            r.onerror = () => rej(r.error);
+          });
+          db.close();
+        } catch (e) { records = [...locketList]; }
+        if (!records.length) { showToast('Chưa có bài Locket nào để sao lưu', '⚠️'); return; }
+        records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const out = [];
+        for (const rec of records) {
+          const copy = { ...rec };
+          if (copy.videoBlob && typeof copy.videoBlob.arrayBuffer === 'function') {
+            try {
+              copy.videoDataUrl = await new Promise((res, rej) => {
+                const fr = new FileReader();
+                fr.onload = () => res(String(fr.result || ''));
+                fr.onerror = () => rej(fr.error);
+                fr.readAsDataURL(copy.videoBlob);
+              });
+            } catch (e) {}
+          }
+          delete copy.videoBlob;
+          out.push(copy);
+        }
+        const payload = { app: 'LichSinhHoatCouple-LocketBackup', version: 1, exportedAt: new Date().toISOString(), count: out.length, locket: out };
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        const d = new Date(); const p2 = n => String(n).padStart(2, '0');
+        const fname = `sao-luu-locket-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.json`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        showToast(`Đã tải sao lưu ${out.length} bài Locket!`, '💾');
+      } catch (e) { showToast('Không tạo được file sao lưu', '⚠️'); }
+    }
     function lk2HistBase() {
       const n = new Date();
       return new Date(n.getFullYear(), n.getMonth() + lk2HistOffset, 1);
@@ -9634,6 +9678,8 @@ ${review ? '' : `
             </div>`}
 
             <button type="button" id="lk2HistoryToggle" title="Lịch sử đăng" style="width:100%;background:transparent;border:none;color:#18181b;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:6px 0 2px"><span style="background:#fbbf24;color:#000;font-size:11px;font-weight:900;border-radius:8px;padding:2px 8px;line-height:1.4">${locketList.filter(mm => mm.sender === locketSender).length}</span><span>Lịch sử</span><span id="lk2HistArrow" style="font-size:14px;color:#71717a">⌄</span></button>
+            <button type="button" id="lk2BackupBtn" title="Tải toàn bộ Locket xuống một file sao lưu" style="width:100%;height:38px;border-radius:9999px;border:none;cursor:pointer;background:linear-gradient(135deg,#ec4899,#f43f5e);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 4px 12px rgba(244,63,94,.35);margin:2px 0 4px" class="active:scale-95 transition">⬇ Sao lưu toàn bộ Locket (${locketList.length} bài)</button>
+            <div style="text-align:center;font-size:10px;color:#64748b;padding-bottom:4px">Bấm để tải file sao lưu (.json) xuống máy — giữ file này để khôi phục nếu bị mất dữ liệu</div>
             <div id="lk2HistoryPanel" style="display:none;border-radius:26px;background:rgba(255,251,235,.85);border:1px solid #fde68a;padding:14px" class="space-y-3">
               <div class="flex items-center justify-between px-1">
                 <span class="text-xs font-extrabold" style="color:#1e293b">Tháng ${hist.mo + 1} năm ${hist.y}</span>
@@ -9904,6 +9950,7 @@ ${review ? '' : `
         if (p) p.style.display = open ? 'none' : 'block';
         if (a) a.textContent = open ? '⌄' : '⌃';
       });
+      const bkBtn = document.getElementById('lk2BackupBtn'); if (bkBtn) bkBtn.addEventListener('click', () => lk2BackupAll());
       const hp = document.getElementById('lk2HistPrev'); if (hp) hp.addEventListener('click', () => { lk2HistOffset--; render(); });
       const hn = document.getElementById('lk2HistNext'); if (hn) hn.addEventListener('click', () => { if (lk2HistOffset < 0) { lk2HistOffset++; render(); } });
       const hnow = document.getElementById('lk2HistNow'); if (hnow) hnow.addEventListener('click', () => { lk2HistOffset = 0; render(); });
