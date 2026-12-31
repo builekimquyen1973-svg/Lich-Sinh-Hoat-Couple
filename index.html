@@ -4965,7 +4965,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div id="envWrapper" class="env-stage" style="position:relative;width:280px;max-width:100%;height:185px;margin-top:145px;margin-bottom:20px;cursor:pointer;">
             <div style="position:absolute;inset:0;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6);background:${env.dark};"></div>
             <div id="envCard" class="env-letter-slide ${pt.cls}" style="position:absolute;left:12px;right:12px;top:8px;height:150px;border-radius:16px;border:2px solid ${th.border};padding:16px;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;background-color:${th.bg};color:${th.text};">
-              ${letterStickersHtml(des.stickers)}
               <div style="font-size:11px;font-weight:800;opacity:.75;position:relative;z-index:1;">Từ: ${senderLabel}</div>
               <div style="font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.55;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;">${esc(c.text)}</div>
               <div style="text-align:center;font-size:10px;font-weight:800;opacity:.7;">💕 YÊU THƯƠNG 💕</div>
@@ -5103,7 +5102,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2" style="flex-wrap:wrap;min-width:0">
                 <span class="font-cute font-bold text-base sm:text-lg theme-text">✍️ Viết thư gửi tương lai</span>
-                <span id="capsuleCharCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">${capsuleDraft.length} chữ · không giới hạn</span>
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;width:100%">
                 <div style="display:flex;gap:8px;width:100%">${tonePill('ngot', '💖 Ngọt ngào')}${tonePill('dong', '🌟 Động viên')}</div>
@@ -5118,7 +5116,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 <span style="font-size:12px;font-weight:800;color:#db2777">💌 Thiệp bên ngoài</span>
                 <button type="button" data-action="letter-design-tab" data-value="preset" style="padding:6px 14px;border-radius:9999px;font-size:11px;font-weight:800;cursor:pointer;border:2px solid ${letterDesignTab === 'preset' ? '#111827' : '#e2e8f0'};background:${letterDesignTab === 'preset' ? '#111827' : '#ffffff'};color:${letterDesignTab === 'preset' ? '#ffffff' : '#475569'}">Có sẵn</button>
                 <button type="button" data-action="letter-design-tab" data-value="custom" style="padding:6px 14px;border-radius:9999px;font-size:11px;font-weight:800;cursor:pointer;border:2px solid ${letterDesignTab === 'custom' ? '#111827' : '#e2e8f0'};background:${letterDesignTab === 'custom' ? '#111827' : '#ffffff'};color:${letterDesignTab === 'custom' ? '#ffffff' : '#475569'}">Tự thiết kế</button>
-                <span style="margin-left:auto;font-size:11px;font-weight:700;color:#64748b;background:#fdf2f8;border:1px solid #fce7f3;border-radius:9999px;padding:4px 10px">${letterDesignTab === 'custom' ? '🎨 Thiệp tự thiết kế' : (matchedPreset ? esc(matchedPreset.name) : '🎨 Thiệp tự thiết kế')}</span>
               </div>
               ${letterDesignTab === 'custom' ? `
               <div style="margin-top:12px">
@@ -5165,9 +5162,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
             <form id="formCapsule" class="mt-1">
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
-                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;padding-left:34px;">Gửi đến: ${partnerPlain}</div>
+                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;">Gửi đến: ${partnerPlain}</div>
                 <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
-                ${letterStickersHtml(activeDesign.stickers)}
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
                   <span id="paperEnvPreview">Phong bì: ${writeEnv.name} ${activeDesign.seal}</span>
                   <span>💕 YÊU THƯƠNG 💕</span>
