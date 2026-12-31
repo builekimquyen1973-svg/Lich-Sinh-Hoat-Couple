@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#cb58c7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,700&family=Pacifico&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Pacifico&family=Space+Mono:wght@700&family=Caveat:wght@500;600;700&family=Itim&family=Kalam:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="application-name" content="Lịch 2 người" />
@@ -4319,11 +4319,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             pattern: parsed.pattern || 'dots',
             env: parsed.env || 'pink',
             seal: parsed.seal || '❤️',
+            font: parsed.font || 'quicksand',
             stickers: Array.isArray(parsed.stickers) ? parsed.stickers.slice(0, 8) : []
           };
         }
       } catch (e) {}
-      return { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] };
+      return { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', font: 'quicksand', stickers: [] };
     })();
     function saveLetterDesign() { try { calendarStorage.setItem(LETTER_DESIGN_KEY, JSON.stringify(letterDesign)); } catch (e) {} }
     let letterDraft = null;
@@ -4344,19 +4345,19 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       return '';
     }
     const LETTER_CARD_PRESETS = [
-      { id: 'sweet-pink', name: 'Hồng ngọt ngào', icon: '💗', design: { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', stickers: [] } },
+      { id: 'sweet-pink', name: 'Hồng ngọt ngào', icon: '💗', design: { paper: 'pink', pattern: 'dots', env: 'pink', seal: '❤️', font: 'dancing', stickers: [] } },
       { id: 'mango-garden', name: 'Vườn Mango', icon: '🥭', design: { paper: 'mango', pattern: 'gingham', env: 'cream', seal: '🧸', stickers: ['🥭', '✨'] } },
       { id: 'xiquach-dream', name: 'Xí Quách mộng mơ', icon: '🌵', design: { paper: 'xq', pattern: 'dots', env: 'lavender', seal: '🦋', stickers: ['🌵', '💖'] } },
       { id: 'mint-spring', name: 'Sương mai Mint', icon: '🌸', design: { paper: 'mint', pattern: 'grid', env: 'mint', seal: '🌸', stickers: ['🌸', '🍓'] } },
       { id: 'cloud-sky', name: 'Mây trời dịu êm', icon: '☁️', design: { paper: 'cloud', pattern: 'dots', env: 'pink', seal: '⭐', stickers: ['☁️', '💕'] } },
-      { id: 'cream-vintage', name: 'Kem sữa vintage', icon: '🎀', design: { paper: 'cream', pattern: 'gingham', env: 'cream', seal: '🎀', stickers: ['🎀', '✨'] } },
-      { id: 'classic-love', name: 'Thư tình cổ điển', icon: '💌', design: { paper: 'cream', pattern: 'grid', env: 'lavender', seal: '❤️', stickers: ['💕', '🎀'] } },
+      { id: 'cream-vintage', name: 'Kem sữa vintage', icon: '🎀', design: { paper: 'cream', pattern: 'gingham', env: 'cream', seal: '🎀', font: 'caveat', stickers: ['🎀', '✨'] } },
+      { id: 'classic-love', name: 'Thư tình cổ điển', icon: '💌', design: { paper: 'cream', pattern: 'grid', env: 'lavender', seal: '❤️', font: 'playfair', stickers: ['💕', '🎀'] } },
       { id: 'starry-night', name: 'Đêm sao lãng mạn', icon: '🌙', design: { paper: 'xq', pattern: 'none', env: 'lavender', seal: '⭐', stickers: ['✨', '💕'] } }
     ];
-    function letterDesignKey(d) { return [d.paper, d.pattern, d.env, d.seal, [...(d.stickers || [])].sort().join(',')].join('|'); }
+    function letterDesignKey(d) { return [d.paper, d.pattern, d.env, d.seal, d.font || 'quicksand', [...(d.stickers || [])].sort().join(',')].join('|'); }
     function letterDraftOrCurrent() { return letterDraft || letterDesign; }
     function ensureLetterDraft() {
-      if (!letterDraft) letterDraft = { paper: letterDesign.paper, pattern: letterDesign.pattern, env: letterDesign.env, seal: letterDesign.seal, stickers: [...(letterDesign.stickers || [])] };
+      if (!letterDraft) letterDraft = { paper: letterDesign.paper, pattern: letterDesign.pattern, env: letterDesign.env, seal: letterDesign.seal, font: letterDesign.font || 'quicksand', stickers: [...(letterDesign.stickers || [])] };
       return letterDraft;
     }
     const LETTER_THEMES = [
@@ -4401,6 +4402,17 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     };
     const LETTER_SEALS = LETTER_SEALS_MAU;
     const LETTER_STICKERS = ['💖', '🌸', '🎀', '🧸', '✨', '🥭', '🌵', '🍓', '🧋', '🦋', '☁️', '💕'];
+    const LETTER_FONTS = [
+      { id: 'quicksand', name: 'Mềm mại', family: "'Quicksand','Be Vietnam Pro',system-ui,sans-serif", size: 24, lh: 1.6 },
+      { id: 'dancing', name: 'Viết tay bay', family: "'Dancing Script',cursive", size: 27, lh: 1.45 },
+      { id: 'caveat', name: 'Viết tay đáng yêu', family: "'Caveat',cursive", size: 30, lh: 1.35 },
+      { id: 'playfair', name: 'Thư cổ điển', family: "'Playfair Display','Be Vietnam Pro',serif", size: 22, lh: 1.55 },
+      { id: 'patrick', name: 'Nét bút tròn', family: "'Patrick Hand','Be Vietnam Pro',cursive", size: 24, lh: 1.5 },
+      { id: 'itim', name: 'Chữ tròn ngộ nghĩnh', family: "'Itim','Be Vietnam Pro',cursive", size: 25, lh: 1.5 },
+      { id: 'kalam', name: 'Viết bút chì', family: "'Kalam','Be Vietnam Pro',cursive", size: 23, lh: 1.55 },
+      { id: 'bevietnam', name: 'Sạch dễ đọc', family: "'Be Vietnam Pro',system-ui,sans-serif", size: 21, lh: 1.6 }
+    ];
+    function letterFontOf(id) { return LETTER_FONTS.find(f => f.id === id) || LETTER_FONTS[0]; }
     const PAPER_ID_MAP = { hong: 'pink', vang: 'mango', tim: 'xq', may: 'cloud', kem: 'cream', mint: 'mint', pink: 'pink', mango: 'mango', xq: 'xq', cloud: 'cloud', cream: 'cream' };
     const PAT_ID_MAP = { plain: 'none', caro: 'gingham', oly: 'grid', none: 'none', dots: 'dots', grid: 'grid', gingham: 'gingham', diag: 'diag', glitter: 'glitter', wave: 'wave' };
     const ENV_ID_MAP = { hong: 'pink', vang: 'cream', tim: 'lavender', mint: 'mint', pink: 'pink', cream: 'cream', lavender: 'lavender', cloud: 'cloud' };
@@ -4951,6 +4963,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         pattern: (c.design && c.design.pattern) || (c.sender === 'mango' ? 'gingham' : 'dots'),
         env: (c.design && c.design.env) || (c.sender === 'mango' ? 'lavender' : 'pink'),
         seal: (c.design && c.design.seal) || (c.sender === 'mango' ? '🧸' : '❤️'),
+        font: (c.design && c.design.font) || 'quicksand',
         stickers: (c.design && c.design.stickers) || []
       };
       const th = mauThemeOf(des);
@@ -4968,7 +4981,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             <div style="position:absolute;inset:0;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6);background:${env.dark};"></div>
             <div id="envCard" class="env-letter-slide ${pt.cls}" style="position:absolute;left:12px;right:12px;top:8px;height:150px;border-radius:16px;border:2px solid ${th.border};padding:16px;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;background-color:${th.bg};color:${th.text};">
               <div style="font-size:11px;font-weight:800;opacity:.75;position:relative;z-index:1;">Từ: ${senderLabel}</div>
-              <div style="font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.55;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;">${esc(c.text)}</div>
+              <div style="font-family:${letterFontOf(des.font).family};font-size:${letterFontOf(des.font).size}px;line-height:${letterFontOf(des.font).lh};text-align:center;flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;">${esc(c.text)}</div>
               <div style="text-align:center;font-size:10px;font-weight:800;opacity:.7;">💕 YÊU THƯƠNG 💕</div>
             </div>
             <div style="position:absolute;inset:0;border-radius:16px;z-index:4;pointer-events:none;background:${env.main};clip-path:polygon(0 0, 50% 70%, 100% 0, 100% 100%, 0 100%);"></div>
@@ -5055,6 +5068,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const writeTh = mauThemeOf(activeDesign);
       const writePt = mauPatOf(activeDesign);
       const writeEnv = mauEnvOf(activeDesign, myWho || 'xiquach');
+      const writeFont = letterFontOf(activeDesign.font);
       const tonePill = (v, label) => `<button type="button" data-action="capsule-tone" data-tone="${v}" class="rounded-full font-extrabold transition active:scale-95" style="flex:1;min-width:0;height:38px;padding-left:6px;padding-right:6px;font-size:12px;white-space:nowrap;${STD42}${capsuleTone === v ? (v === 'dong' ? 'background:#fff3bf;color:#92400e;border:2px solid #fcd34d;' : 'background:#ffe4ef;color:#db2777;border:2px solid #f9a8d4;') : 'background:#ffffff;color:#64748b;border:2px solid #fce7f3;'}">${label}</button>`;
       const themeBtn = (t) => `<button type="button" data-action="letter-paper" data-value="${t.id}" class="rounded-2xl font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;background:${t.bg};color:${t.text};border:2px solid ${t.border};${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${t.name}</button>`;
       const patBtn = (pt) => `<button type="button" data-action="letter-pattern" data-value="${pt.id}" class="rounded-2xl bg-slate-50 font-bold transition active:scale-95" style="padding:7px 4px;font-size:10px;line-height:1.2;border:2px solid ${activeDesign.pattern === pt.id ? '#ec4899' : '#e2e8f0'};color:#334155;${activeDesign.pattern === pt.id ? 'box-shadow:0 0 0 2px #ec4899;transform:scale(1.05);' : ''}">${pt.name}</button>`;
@@ -5163,9 +5177,13 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               <button type="button" data-action="letter-apply" style="width:100%;padding:11px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);margin-top:12px">✨ Áp dụng thiết kế này</button>
             </div>
             <form id="formCapsule" class="mt-1">
+              <div style="margin-top:10px">
+                <div style="font-size:12px;font-weight:800;color:#db2777;margin-bottom:6px">✒️ Kiểu chữ khi viết thư</div>
+                <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">${LETTER_FONTS.map(f => `<button type="button" data-action="letter-font" data-value="${f.id}" title="${f.name}" style="flex:none;padding:7px 13px;border-radius:9999px;background:#ffffff;cursor:pointer;font-size:17px;line-height:1.3;font-family:${f.family};border:2px solid ${writeFont.id === f.id ? '#ec4899' : '#fce7f3'};color:${writeFont.id === f.id ? '#be185d' : '#475569'};${writeFont.id === f.id ? 'box-shadow:0 0 0 2px rgba(236,72,153,.25);' : ''}" class="active:scale-95 transition">${f.name}</button>`).join('')}</div>
+              </div>
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
                 <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;">Gửi đến: ${partnerPlain}</div>
-                <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
+                <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:${writeFont.family};font-size:${writeFont.size}px;line-height:${writeFont.lh};color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
                   <span id="paperEnvPreview">Phong bì: ${writeEnv.name} ${activeDesign.seal}</span>
                   <span>💕 YÊU THƯƠNG 💕</span>
@@ -5320,7 +5338,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             unlockAt = now + days * 86400000;
           }
           const _sd = letterDraftOrCurrent();
-          letterDesign = { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, stickers: [...(_sd.stickers || [])] };
+          letterDesign = { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, font: letterFontOf(_sd.font).id, stickers: [...(_sd.stickers || [])] };
           saveLetterDesign();
           ensureBonding().capsules.unshift({
             id: uid('cap'),
@@ -5328,7 +5346,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             text,
             days,
             tone: capsuleTone,
-            design: { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, stickers: [...(_sd.stickers || [])] },
+            design: { paper: _sd.paper, pattern: _sd.pattern, env: _sd.env, seal: _sd.seal, font: letterFontOf(_sd.font).id, stickers: [...(_sd.stickers || [])] },
             read: false,
             createdAt: now,
             unlockAt
@@ -11545,7 +11563,7 @@ ${review ? '' : `
             }
           } else if (action === 'letter-apply') {
             if (letterDraft) {
-              letterDesign = { paper: letterDraft.paper, pattern: letterDraft.pattern, env: letterDraft.env, seal: letterDraft.seal, stickers: [...(letterDraft.stickers || [])] };
+              letterDesign = { paper: letterDraft.paper, pattern: letterDraft.pattern, env: letterDraft.env, seal: letterDraft.seal, font: letterFontOf(letterDraft.font).id, stickers: [...(letterDraft.stickers || [])] };
               saveLetterDesign();
             }
             letterDraft = null;
@@ -11563,6 +11581,10 @@ ${review ? '' : `
             render();
           } else if (action === 'letter-env') {
             ensureLetterDraft().env = el.dataset.value;
+            render();
+          } else if (action === 'letter-font') {
+            const taF = document.getElementById('capsuleTextInput'); if (taF) capsuleDraft = taF.value;
+            ensureLetterDraft().font = letterFontOf(el.dataset.value).id;
             render();
           } else if (action === 'letter-seal') {
             ensureLetterDraft().seal = el.dataset.value;
