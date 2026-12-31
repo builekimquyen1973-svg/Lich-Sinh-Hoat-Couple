@@ -8750,11 +8750,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const seenAfter = getPhotoSeen(p);
         openModal(`
           <div class="bg-slate-950 text-white overflow-hidden rounded-2xl">
-            <div class="relative flex items-center justify-center bg-black min-h-[260px] max-h-[66vh] p-2">
+            <div id="lbImgWrap" class="relative flex items-center justify-center bg-black min-h-[260px] max-h-[66vh] p-2" style="touch-action:pan-y">
               ${list.length > 1 ? `<button type="button" id="lbPrev" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl font-black flex items-center justify-center" style="background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.45);">‹</button>` : ''}
               <img src="${p.dataUrl}" alt="${esc(p.caption || '')}" class="max-h-[54vh] max-w-full object-contain rounded-lg" />
               ${list.length > 1 ? `<button type="button" id="lbNext" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl font-black flex items-center justify-center" style="background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.45);">›</button>` : ''}
               <button type="button" onclick="closeModal()" title="Đóng" aria-label="Đóng" class="absolute top-2.5 right-2.5 w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-lg font-black flex items-center justify-center shadow-lg" style="border:2px solid #ffffff;box-shadow:0 4px 14px rgba(0,0,0,.5);">✕</button>
+              ${list.length > 1 ? `<span class="absolute bottom-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/45 text-[10px] font-bold text-white/85 whitespace-nowrap pointer-events-none">Vuốt ← → để chuyển ảnh</span>` : ''}
               ${list.length > 1 ? `<span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/55 text-[11px] font-bold">${idx + 1} / ${list.length}</span>` : ''}
             </div>
             <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
@@ -8800,6 +8801,21 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const nextBtn = document.getElementById('lbNext');
         if (prevBtn) prevBtn.addEventListener('click', () => { idx = (idx - 1 + list.length) % list.length; show(); });
         if (nextBtn) nextBtn.addEventListener('click', () => { idx = (idx + 1) % list.length; show(); });
+        const lbWrap = document.getElementById('lbImgWrap');
+        if (lbWrap && list.length > 1) {
+          let lbTX = 0, lbTY = 0, lbTracking = false;
+          lbWrap.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; if (!t) return; lbTX = t.clientX; lbTY = t.clientY; lbTracking = true; }, { passive: true });
+          lbWrap.addEventListener('touchend', (e) => {
+            if (!lbTracking) return; lbTracking = false;
+            const t = e.changedTouches[0]; if (!t) return;
+            const dx = t.clientX - lbTX, dy = t.clientY - lbTY;
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+              idx = dx < 0 ? (idx + 1) % list.length : (idx - 1 + list.length) % list.length;
+              show();
+            }
+          }, { passive: true });
+          lbWrap.addEventListener('touchcancel', () => { lbTracking = false; }, { passive: true });
+        }
         document.getElementById('lbEdit').addEventListener('click', () => openPhotoEditModal(p.id));
         document.querySelectorAll('[data-lb-who]').forEach(chip => {
           chip.addEventListener('click', () => {
