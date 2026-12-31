@@ -4378,7 +4378,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       { id: 'pink', name: 'Hồng pastel', main: '#f9a8d4', dark: '#f472b6', flap: '#fbcfe8' },
       { id: 'cream', name: 'Vàng kem', main: '#fde68a', dark: '#f59e0b', flap: '#fef3c7' },
       { id: 'lavender', name: 'Tím lavender', main: '#d8b4fe', dark: '#c084fc', flap: '#f3e8ff' },
-      { id: 'mint', name: 'Xanh mint', main: '#6ee7b7', dark: '#10b981', flap: '#d1fae5' }
+      { id: 'mint', name: 'Xanh mint', main: '#6ee7b7', dark: '#10b981', flap: '#d1fae5' },
+      { id: 'cloud', name: 'Xanh mây', main: '#7dd3fc', dark: '#38bdf8', flap: '#e0f2fe' }
     ];
     const LETTER_SEALS_MAU = ['❤️', '🧸', '⭐', '🦋', '🌸', '🎀'];
     const LETTER_PAPERS = {
@@ -4400,7 +4401,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     const LETTER_STICKERS = ['💖', '🌸', '🎀', '🧸', '✨', '🥭', '🌵', '🍓', '🧋', '🦋', '☁️', '💕'];
     const PAPER_ID_MAP = { hong: 'pink', vang: 'mango', tim: 'xq', may: 'cloud', kem: 'cream', mint: 'mint', pink: 'pink', mango: 'mango', xq: 'xq', cloud: 'cloud', cream: 'cream' };
     const PAT_ID_MAP = { plain: 'none', caro: 'gingham', oly: 'grid', none: 'none', dots: 'dots', grid: 'grid', gingham: 'gingham', diag: 'diag', glitter: 'glitter', wave: 'wave' };
-    const ENV_ID_MAP = { hong: 'pink', vang: 'cream', tim: 'lavender', mint: 'mint', pink: 'pink', cream: 'cream', lavender: 'lavender' };
+    const ENV_ID_MAP = { hong: 'pink', vang: 'cream', tim: 'lavender', mint: 'mint', pink: 'pink', cream: 'cream', lavender: 'lavender', cloud: 'cloud' };
     function mauThemeOf(design) { const id = (design && PAPER_ID_MAP[design.paper]) || 'pink'; return LETTER_THEMES.find(t => t.id === id) || LETTER_THEMES[0]; }
     function mauPatOf(design) { const id = (design && PAT_ID_MAP[design.pattern]) || 'dots'; return LETTER_PATS.find(t => t.id === id) || LETTER_PATS.find(t => t.id === 'dots') || LETTER_PATS[0]; }
     function mauEnvOf(design, sender) {
@@ -5027,7 +5028,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const th = mauThemeOf(des);
         const pt = mauPatOf(des);
         const backColor = ev.dark;
-        const bodyColor = th.bg;
+        const bodyColor = ev.main;
         const flapColor = ev.flap;
         const senderLabel = c.sender === 'mango' ? '🥭 Mango' : c.sender === 'xiquach' ? '🌵 Xí Quách' : '💌 Lá thư';
         return `
@@ -5068,10 +5069,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const ev = mauEnvOf(card.design, 'xiquach');
         const active = letterDesignKey(card.design) === currentKey;
         return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}">
-          <div class="${pt.cls}" style="position:relative;height:66px;border-radius:12px;background-color:${th.bg};border:1.5px solid ${th.border};overflow:hidden;">
-            <div style="position:absolute;left:0;right:0;top:0;height:42px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
-            <span style="position:absolute;left:50%;top:42px;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
-            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:5px;bottom:3px;' : 'right:5px;bottom:3px;'}font-size:11px;">${st}</span>`).join('')}
+          <div class="${pt.cls}" style="position:relative;aspect-ratio:16/10;border-radius:14px;background-color:${ev.main};border:1.5px solid ${ev.dark};overflow:hidden;">
+            <div style="position:absolute;left:0;right:0;top:0;height:62%;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+            <span style="position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
+            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:7px;bottom:5px;' : 'right:7px;bottom:5px;'}font-size:14px;">${st}</span>`).join('')}
           </div>
           <div style="font-size:10px;font-weight:800;color:#475569;margin-top:5px;line-height:1.2;">${card.icon} ${card.name}</div>
         </button>`;
@@ -5117,12 +5118,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>
               ${letterDesignTab === 'custom' ? `
               <div style="margin-top:12px">
-                <div class="${writePt.cls}" style="position:relative;height:150px;border-radius:18px;background-color:${writeTh.bg};border:2px solid ${writeTh.border};overflow:hidden">
+                <div class="${writePt.cls}" style="position:relative;aspect-ratio:2/1;border-radius:18px;background-color:${writeEnv.main};border:2px solid ${writeEnv.dark};overflow:hidden">
                   <div style="position:absolute;left:0;right:0;top:0;height:56%;background:${writeEnv.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
                   <div style="position:absolute;left:0;right:0;bottom:0;height:54%;background:rgba(255,255,255,.28);clip-path:polygon(0 100%,50% 10%,100% 100%);"></div>
-                  <span style="position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 2px 6px rgba(0,0,0,.16);">${activeDesign.seal}</span>
-                  ${(activeDesign.stickers || [])[0] ? `<span style="position:absolute;left:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[0])}</span>` : ''}
-                  ${(activeDesign.stickers || [])[1] ? `<span style="position:absolute;right:12px;bottom:9px;font-size:21px;line-height:1;">${esc((activeDesign.stickers || [])[1])}</span>` : ''}
+                  <span style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 2px 6px rgba(0,0,0,.16);">${activeDesign.seal}</span>
+                  ${(activeDesign.stickers || [])[0] ? `<span style="position:absolute;left:12px;bottom:9px;font-size:24px;line-height:1;">${esc((activeDesign.stickers || [])[0])}</span>` : ''}
+                  ${(activeDesign.stickers || [])[1] ? `<span style="position:absolute;right:12px;bottom:9px;font-size:24px;line-height:1;">${esc((activeDesign.stickers || [])[1])}</span>` : ''}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
                   <div style="display:flex;align-items:center;gap:8px">
@@ -5154,7 +5155,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
                 </div>
               </div>
               ` : `
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px">${LETTER_CARD_PRESETS.map(card => cardPresetBtn(card)).join('')}</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px">${LETTER_CARD_PRESETS.map(card => cardPresetBtn(card)).join('')}</div>
               `}
               <button type="button" data-action="letter-apply" style="width:100%;padding:11px 0;border-radius:16px;background:linear-gradient(90deg,#ec4899,#f59e0b);color:#ffffff;font-size:12px;font-weight:800;box-shadow:0 4px 14px rgba(236,72,153,.3);margin-top:12px">✨ Áp dụng thiết kế này</button>
             </div>
@@ -11510,7 +11511,10 @@ ${review ? '' : `
             render();
             showToast('✨ Đã áp dụng thiết kế thiệp!', '💌');
           } else if (action === 'letter-paper') {
-            ensureLetterDraft().paper = el.dataset.value;
+            const d = ensureLetterDraft();
+            d.paper = el.dataset.value;
+            const envMap = { pink: 'pink', mango: 'cream', xq: 'lavender', mint: 'mint', cloud: 'cloud', cream: 'cream' };
+            if (envMap[d.paper]) d.env = envMap[d.paper];
             render();
           } else if (action === 'letter-pattern') {
             ensureLetterDraft().pattern = el.dataset.value;
