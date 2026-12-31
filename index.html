@@ -9104,10 +9104,6 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     function fmtRelTime(ts) {
       if (!ts) return '';
-      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-      if (diff < 60) return 'Vừa xong';
-      if (diff < 3600) return `${Math.floor(diff / 60)} phút trước`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)} giờ trước`;
       const d = new Date(ts);
       const dd = String(d.getDate()).padStart(2, '0');
       const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -9545,7 +9541,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
           <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="font-cute font-bold text-2xl sm:text-3xl">📸 LOCKET CỦA HAI ĐỨA</h2>
-              <p class="text-xs sm:text-sm text-white/95 italic mt-0.5">“Chạm chụp · Giữ quay 10 giây · Gửi ngay lúc này”</p>
+              <p class="text-xs sm:text-sm text-white/95 italic mt-0.5">“Chạm chụp Giữ quay 10 giây Gửi ngay lúc này”</p>
             </div>
             <div class="bg-white/25 px-4 py-1.5 rounded-2xl text-center shrink-0">
               <div class="text-xl font-extrabold leading-none">${locketList.length}</div>
