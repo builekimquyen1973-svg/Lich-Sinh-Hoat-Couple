@@ -5002,6 +5002,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
     function bondingCapsuleHtml(b, myWho) {
       const sortedAll = [...b.capsules].sort((a, b2) => (a.unlockAt || 0) - (b2.unlockAt || 0));
       const partnerLabel = myWho ? bondingWhoLabel(myWho === 'mango' ? 'xiquach' : 'mango') : 'người thương';
+      const partnerPlain = myWho === 'mango' ? 'Xí Quách' : (myWho === 'xiquach' ? 'Mango' : 'người thương');
       const designOf = (c) => ({
         paper: (c.design && c.design.paper) || (c.sender === 'mango' ? 'xq' : 'pink'),
         pattern: (c.design && c.design.pattern) || (c.sender === 'mango' ? 'gingham' : 'dots'),
@@ -5161,7 +5162,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
             </div>
             <form id="formCapsule" class="mt-1">
               <div class="relative mt-3 p-4 overflow-hidden shadow-sm ${writePt.cls}" style="background-color:${writeTh.bg};color:${writeTh.text};border:2px solid ${writeTh.border};border-radius:24px;">
-                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;padding-left:34px;">Gửi đến: ${partnerLabel}</div>
+                <div class="relative text-[13px] font-extrabold" style="color:${writeTh.border};position:relative;z-index:1;padding-left:34px;">Gửi đến: ${partnerPlain}</div>
                 <textarea id="capsuleTextInput" name="capsuleText" rows="8" required placeholder="Viết lời nhắn gửi cho người thương hoặc cho 2 đứa ở tương lai..." class="relative z-[1] w-full mt-1.5 bg-transparent outline-none resize-none" style="position:relative;z-index:1;font-family:'Quicksand','Be Vietnam Pro',system-ui,sans-serif;font-size:24px;line-height:1.6;color:${writeTh.text};">${esc(capsuleDraft)}</textarea>
                 ${letterStickersHtml(activeDesign.stickers)}
                 <div class="relative z-[1] flex items-center justify-between" style="font-size:11px;font-weight:800;opacity:.8;padding-top:8px;border-top:1px solid rgba(0,0,0,.1);">
