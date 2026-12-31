@@ -5070,10 +5070,10 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const ev = mauEnvOf(card.design, 'xiquach');
         const active = letterDesignKey(card.design) === currentKey;
         return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}">
-          <div class="${pt.cls}" style="position:relative;height:46px;border-radius:10px;background-color:${ev.main};border:1.5px solid ${ev.dark};overflow:hidden;">
-            <div style="position:absolute;left:0;right:0;top:0;height:31px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
-            <span style="position:absolute;left:50%;top:31px;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:9999px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 3px rgba(0,0,0,.15);">${card.design.seal}</span>
-            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:5px;bottom:3px;' : 'right:5px;bottom:3px;'}font-size:11px;">${st}</span>`).join('')}
+          <div class="${pt.cls}" style="position:relative;height:106px;border-radius:16px;background-color:${ev.main};border:1.5px solid ${ev.dark};overflow:hidden;">
+            <div style="position:absolute;left:0;right:0;top:0;height:76px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+            <span style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(0,0,0,.16);">${card.design.seal}</span>
+            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:7px;bottom:6px;' : 'right:7px;bottom:6px;'}font-size:15px;">${st}</span>`).join('')}
           </div>
           <div style="font-size:10px;font-weight:800;color:#475569;margin-top:5px;line-height:1.2;">${card.icon} ${card.name}</div>
         </button>`;
