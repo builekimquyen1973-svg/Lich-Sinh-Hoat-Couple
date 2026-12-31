@@ -9104,12 +9104,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
 
     function fmtRelTime(ts) {
       if (!ts) return '';
-      const d = new Date(ts);
-      const dd = String(d.getDate()).padStart(2, '0');
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mi = String(d.getMinutes()).padStart(2, '0');
-      return `${dd}/${mm} — ${hh}:${mi}`;
+      const hours = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 3600000));
+      return `${hours} giờ`;
     }
 
     function renderLocketStatusWidget(userKey) {
