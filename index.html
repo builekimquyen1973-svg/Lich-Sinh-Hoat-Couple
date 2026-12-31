@@ -9504,7 +9504,7 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         .lk2-chip{padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:700;border:1px solid var(--accent-border,#fde68a);background:#fff;cursor:pointer}
         .lk2-chip-on{background:#f59e0b!important;color:#fff!important;border-color:#f59e0b!important}
       </style>
-      <div class="space-y-4" style="background:linear-gradient(135deg,#bae6fd 0%,#e0f2fe 28%,#fce7f3 72%,#fbcfe8 100%);border-radius:28px;padding:14px">
+      <div class="space-y-4" style="background:radial-gradient(circle at 12% 8%,rgba(244,114,182,.55),rgba(244,114,182,0) 46%),radial-gradient(circle at 88% 22%,rgba(96,165,250,.55),rgba(96,165,250,0) 48%),radial-gradient(circle at 78% 88%,rgba(216,180,254,.5),rgba(216,180,254,0) 46%),radial-gradient(circle at 18% 85%,rgba(125,211,252,.5),rgba(125,211,252,0) 44%),linear-gradient(135deg,#fbcfe8 0%,#e0f2fe 55%,#bfdbfe 100%);border-radius:28px;padding:14px">
         <section class="card overflow-hidden">
           <div class="theme-banner px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -9595,7 +9595,7 @@ ${review ? '' : `
               <button type="button" id="lk2FocusCaption" title="Nhập chú thích" style="justify-self:center;margin-top:14px;width:48px;height:48px;background:transparent;border:none;color:#1e293b;cursor:pointer;line-height:1" class="active:scale-90 transition"><span style="font-size:21px;font-weight:800">Aa</span><span style="font-size:11px;vertical-align:top">✨</span></button>
             </div>` : `
             <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:start;width:100%;padding-top:4px">
-              <button type="button" id="lk2PickFileBtn" title="Thư viện Locket — bấm để xem tất cả Locket" style="margin-top:14px;justify-self:center;width:46px;height:46px;border-radius:14px;overflow:hidden;background:#ffffff;border:1px solid #e4e4e7;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.08)" class="active:scale-90 transition"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2.5" width="13" height="13" rx="3.5"/><rect x="2.5" y="8" width="13" height="13" rx="3.5" fill="#ffffff"/><circle cx="6.2" cy="11.8" r="1.3" fill="#1e293b" stroke="none"/><path d="M4.8 18.6l3.2-3.3 2.2 2.2 2.8-2.8 2.2 2.3"/></svg></button>
+              <button type="button" id="lk2PickFileBtn" title="Chọn ảnh/video từ máy để đăng lên Locket" style="margin-top:14px;justify-self:center;width:46px;height:46px;border-radius:14px;overflow:hidden;background:#ffffff;border:1px solid #e4e4e7;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.08)" class="active:scale-90 transition"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2.5" width="13" height="13" rx="3.5"/><rect x="2.5" y="8" width="13" height="13" rx="3.5" fill="#ffffff"/><circle cx="6.2" cy="11.8" r="1.3" fill="#1e293b" stroke="none"/><path d="M4.8 18.6l3.2-3.3 2.2 2.2 2.8-2.8 2.2 2.3"/></svg></button>
               <input id="locketPhotoInput" type="file" accept="image/*,video/*" class="hidden" />
               <div style="display:flex;flex-direction:column;align-items:center;gap:6px;justify-self:center">
                 <button type="button" id="lk2Shutter" class="lk2-shutter" oncontextmenu="return false"><div id="lk2ShutterInner" class="lk2-shutter-inner"></div></button>
@@ -9631,7 +9631,6 @@ ${review ? '' : `
                 ${[{ id: 'ALL', label: `Tất cả (${locketList.length})` }, { id: 'xiquach', label: `🌵 ${nickXq}` }, { id: 'mango', label: `🥭 ${nickMg}` }].map(f => `
                   <button type="button" data-locket-filter="${f.id}" class="px-3 py-1 rounded-full text-xs font-bold transition ${locketFilter === f.id ? 'theme-head shadow-sm' : 'bg-white border theme-border hover:bg-amber-50'}">${f.label}</button>`).join('')}
               </div>
-              <button type="button" id="lk2OpenAllMedia" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 border border-amber-200 text-amber-800 active:scale-95 transition">⊞ Tất cả Locket</button>
             </div>
 
             ${!locketLoaded ? `<div class="card p-10 text-center text-sm opacity-70">Đang tải Locket...</div>`
@@ -9818,11 +9817,7 @@ ${review ? '' : `
       // --- Chọn file từ máy (giữ nguyên luồng cũ, đưa vào review) ---
       const pickBtn = document.getElementById('lk2PickFileBtn');
       const photoInp = document.getElementById('locketPhotoInput');
-      if (pickBtn) pickBtn.addEventListener('click', () => {
-        const hasMedia = locketList.some(m => m.dataUrl || (m.mediaType === 'video' && getLocketMediaUrl(m)));
-        if (hasMedia && typeof openAllMediaNow === 'function') openAllMediaNow();
-        else if (photoInp) photoInp.click();
-      });
+      if (pickBtn) pickBtn.addEventListener('click', () => { if (photoInp) photoInp.click(); });
       if (photoInp) photoInp.addEventListener('change', () => {
         const f = photoInp.files && photoInp.files[0]; if (!f) return;
         if (f.type && f.type.startsWith('video/')) {
