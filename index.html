@@ -9211,6 +9211,8 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
       const f = LK2_CAM_FILTERS[id]; if (!f) return;
       lk2FilterId = id; lk2Smooth = f.smooth; lk2Ios = f.ios; lk2Style = f.style; lk2SavePrefs();
       document.querySelectorAll('[data-lk2flt]').forEach(b => b.classList.toggle('lk2flt-on', b.dataset.lk2flt === id));
+      document.querySelectorAll('[data-lk2fltdot]').forEach(d => { const on = d.dataset.lk2fltdot === id; d.style.width = on ? '24px' : '7px'; d.style.background = on ? '#fbbf24' : '#cbd5e1'; });
+      const fltChosenEl = document.getElementById('lk2FltChosen'); if (fltChosenEl) fltChosenEl.textContent = f.label;
       lk2ApplyLive(); lk2CenterFilter();
       if (!silent) showToast('Đã chọn màu: ' + f.label, '📷');
     }
@@ -9555,14 +9557,18 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
               </div>` : ''}
             </div>
 ${review ? '' : `
-            <div style="display:flex;align-items:center;gap:6px;width:100%;padding:2px 0">
-              <button type="button" id="lk2FltPrev" title="Màu trước" class="lk2-glass-pill" style="width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#27272a;cursor:pointer;flex:none;padding:0;font-size:15px">‹</button>
-              <div id="lk2FltViewport" style="flex:1;min-width:0;overflow:hidden;position:relative;padding:10px 0;display:flex;align-items:center">
-                <div id="lk2FltTrack" style="display:flex;align-items:center;gap:12px;width:max-content;transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform">
-                  ${Object.keys(LK2_CAM_FILTERS).map(fid => `<button type="button" data-lk2flt="${fid}" class="lk2flt-btn ${lk2FilterId === fid ? 'lk2flt-on' : ''}">${LK2_CAM_FILTERS[fid].label}</button>`).join('')}
+            <div style="background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 4px 16px rgba(148,163,184,.14);padding:12px 12px 10px;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px;width:100%">
+                <button type="button" id="lk2FltPrev" title="Màu trước" style="width:40px;height:40px;border-radius:9999px;background:#eef4f8;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#64748b;cursor:pointer;flex:none;padding:0;font-size:19px">‹</button>
+                <div id="lk2FltViewport" style="flex:1;min-width:0;overflow:hidden;position:relative;background:#edf3f8;border-radius:9999px;padding:8px 10px;display:flex;align-items:center">
+                  <div id="lk2FltTrack" style="display:flex;align-items:center;gap:12px;width:max-content;transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform">
+                    ${Object.keys(LK2_CAM_FILTERS).map(fid => `<button type="button" data-lk2flt="${fid}" class="lk2flt-btn ${lk2FilterId === fid ? 'lk2flt-on' : ''}">${LK2_CAM_FILTERS[fid].label}</button>`).join('')}
+                  </div>
                 </div>
+                <button type="button" id="lk2FltNext" title="Màu sau" style="width:40px;height:40px;border-radius:9999px;background:#eef4f8;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#64748b;cursor:pointer;flex:none;padding:0;font-size:19px">›</button>
               </div>
-              <button type="button" id="lk2FltNext" title="Màu sau" class="lk2-glass-pill" style="width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#27272a;cursor:pointer;flex:none;padding:0;font-size:15px">›</button>
+              <div id="lk2FltDots" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px">${Object.keys(LK2_CAM_FILTERS).map(fid => `<span data-lk2fltdot="${fid}" style="width:${lk2FilterId === fid ? '24px' : '7px'};height:7px;border-radius:9999px;background:${lk2FilterId === fid ? '#fbbf24' : '#cbd5e1'};transition:all .3s"></span>`).join('')}</div>
+              <div style="text-align:center;font-size:13.5px;color:#475569;margin-top:7px">Đang chọn: <b id="lk2FltChosen" style="color:#1e293b;font-weight:800">${LK2_CAM_FILTERS[lk2FilterId].label}</b></div>
             </div>`}
                         ${review ? `
             ${review ? `
