@@ -5070,8 +5070,9 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const ev = mauEnvOf(card.design, 'xiquach');
         const active = letterDesignKey(card.design) === currentKey;
         return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}">
-          <div class="${pt.cls}" style="position:relative;height:106px;border-radius:16px;background-color:${ev.main};border:1.5px solid ${ev.dark};overflow:hidden;">
-            <div style="position:absolute;left:0;right:0;top:0;height:76px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);"></div>
+          <div style="position:relative;height:106px;border-radius:16px;background:${ev.dark};border:1.5px solid ${ev.dark};overflow:hidden;">
+            <div class="${pt.cls}" style="position:absolute;inset:0;background-color:${ev.main};clip-path:polygon(0 0,50% 72%,100% 0,100% 100%,0 100%);"></div>
+            <div style="position:absolute;left:0;right:0;top:0;height:76px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
             <span style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(0,0,0,.16);">${card.design.seal}</span>
             ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:7px;bottom:6px;' : 'right:7px;bottom:6px;'}font-size:15px;">${st}</span>`).join('')}
           </div>
@@ -5100,13 +5101,15 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         <section class="card overflow-hidden" id="capsuleWriteSection" style="scroll-margin-top:12px;">
           <div class="p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2" style="flex-wrap:wrap;min-width:0">
                 <span class="font-cute font-bold text-base sm:text-lg theme-text">✍️ Viết thư gửi tương lai</span>
                 <span id="capsuleCharCount" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">${capsuleDraft.length} chữ · không giới hạn</span>
               </div>
-              <div style="display:flex;gap:8px;width:100%;flex-wrap:wrap;align-items:center;">
-                ${tonePill('ngot', '💖 Ngọt ngào')}${tonePill('dong', '🌟 Động viên')}
-                <span style="font-size:11px;font-weight:800;color:#94a3b8;white-space:nowrap;margin-left:auto">Giấy bên trong</span>${LETTER_THEMES.map(t => `<button type="button" data-action="letter-paper" data-value="${t.id}" title="${t.name}" style="width:26px;height:26px;border-radius:9999px;background:${t.bg};border:2px solid ${t.border};flex:none;cursor:pointer;padding:0;${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #111827;transform:scale(1.12);' : ''}"></button>`).join('')}
+              <div style="display:flex;flex-direction:column;gap:8px;width:100%">
+                <div style="display:flex;gap:8px;width:100%">${tonePill('ngot', '💖 Ngọt ngào')}${tonePill('dong', '🌟 Động viên')}</div>
+                <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;flex-wrap:wrap">
+                  <span style="font-size:11px;font-weight:800;color:#94a3b8;white-space:nowrap;margin-right:auto">Giấy bên trong</span>${LETTER_THEMES.map(t => `<button type="button" data-action="letter-paper" data-value="${t.id}" title="${t.name}" style="width:26px;height:26px;border-radius:9999px;background:${t.bg};border:2px solid ${t.border};flex:none;cursor:pointer;padding:0;${activeDesign.paper === t.id ? 'box-shadow:0 0 0 2px #111827;transform:scale(1.12);' : ''}"></button>`).join('')}
+                </div>
               </div>
             </div>
 
