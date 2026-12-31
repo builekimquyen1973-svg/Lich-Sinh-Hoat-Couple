@@ -5024,18 +5024,22 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const mine = !!myWho && c.sender === myWho;
         const des = designOf(c);
         const ev = mauEnvOf({ env: des.env, paper: des.paper, pattern: des.pattern }, c.sender);
+        const th = mauThemeOf(des);
+        const pt = mauPatOf(des);
         const backColor = isOpen ? ev.dark : '#cbd5e1';
-        const bodyColor = isOpen ? ev.main : '#e2e8f0';
+        const bodyColor = isOpen ? th.bg : '#e2e8f0';
         const flapColor = isOpen ? ev.flap : '#cbd5e1';
         const senderLabel = c.sender === 'mango' ? '🥭 Mango' : c.sender === 'xiquach' ? '🌵 Xí Quách' : '💌 Lá thư';
         return `
             <div data-action="${isOpen ? 'capsule-open' : 'capsule-locked'}" data-id="${c.id}" style="cursor:pointer;position:relative;">
               ${mine ? `<button type="button" data-action="capsule-delete" data-id="${c.id}" title="Xóa lá thư" style="position:absolute;top:6px;left:6px;z-index:10;width:26px;height:26px;border-radius:9999px;background:rgba(255,255,255,.88);border:1px solid #fecdd3;color:#f43f5e;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.12);"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
               <div class="${frozen ? 'letter-frozen' : ''}" style="position:relative;width:100%;height:106px;border-radius:16px;overflow:hidden;border:2px solid ${frozen ? '#7dd3fc' : '#ffffff'};background:${backColor};box-shadow:0 10px 24px -12px rgba(0,0,0,.20);transition:transform .2s;">
-                <div style="position:absolute;inset:0;background:${bodyColor};clip-path:polygon(0 0, 50% 72%, 100% 0, 100% 100%, 0 100%);"></div>
+                <div class="${isOpen ? pt.cls : ''}" style="position:absolute;inset:0;background-color:${bodyColor};clip-path:polygon(0 0, 50% 72%, 100% 0, 100% 100%, 0 100%);"></div>
                 <div style="position:absolute;top:0;left:0;right:0;height:76px;background:${flapColor};clip-path:polygon(0 0, 100% 0, 50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
                 ${frozen ? '<span style="position:absolute;top:6px;right:6px;z-index:4;padding:2px 7px;border-radius:9999px;background:#0ea5e9;color:#ffffff;font-size:8px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.15);">❄️ Mới</span>' : ''}
                 <div style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#ffffff;border:2px solid #f9a8d4;box-shadow:0 4px 12px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;z-index:4;">${isOpen ? esc(des.seal) : '🔒'}</div>
+                ${isOpen && des.stickers[0] ? `<span style="position:absolute;left:7px;bottom:6px;z-index:4;font-size:15px;line-height:1;">${esc(des.stickers[0])}</span>` : ''}
+                ${isOpen && des.stickers[1] ? `<span style="position:absolute;right:7px;bottom:6px;z-index:4;font-size:15px;line-height:1;">${esc(des.stickers[1])}</span>` : ''}
                 ${c.read ? `<div style="position:absolute;right:6px;top:6px;transform:rotate(-12deg);z-index:5;pointer-events:none;">${daXemStampHtml(c.id, 42)}</div>` : ''}
               </div>
               <div style="text-align:center;padding:6px 4px 0;">
