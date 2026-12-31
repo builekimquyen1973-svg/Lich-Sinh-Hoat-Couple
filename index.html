@@ -5070,12 +5070,12 @@ lucide.createIcons({icons});\``);if(typeof document=="undefined")throw new Error
         const pt = mauPatOf(card.design);
         const ev = mauEnvOf(card.design, 'xiquach');
         const active = letterDesignKey(card.design) === currentKey;
-        return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}" style="flex:0 0 auto;width:150px;scroll-snap-align:start;padding:6px;border-radius:18px;border:2.5px solid ${active ? '#111827' : 'transparent'};background:transparent;cursor:pointer;text-align:left;">
-          <div style="position:relative;height:84px;border-radius:12px;background:${ev.dark};border:1.5px solid ${ev.dark};overflow:hidden;">
+        return `<button type="button" data-action="letter-card-preset" data-value="${card.id}" class="letter-preset-btn${active ? ' active' : ''}" title="${card.name}" style="flex:0 0 auto;width:210px;scroll-snap-align:start;padding:6px;border-radius:18px;border:2.5px solid ${active ? '#111827' : 'transparent'};background:transparent;cursor:pointer;text-align:left;">
+          <div style="position:relative;height:106px;border-radius:16px;background:${ev.dark};border:2px solid #ffffff;box-shadow:0 10px 24px -12px rgba(0,0,0,.20);overflow:hidden;">
             <div class="${pt.cls}" style="position:absolute;inset:0;background-color:${ev.main};clip-path:polygon(0 0,50% 72%,100% 0,100% 100%,0 100%);"></div>
-            <div style="position:absolute;left:0;right:0;top:0;height:60px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
-            <span style="position:absolute;left:50%;top:59px;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:9999px;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.16);">${card.design.seal}</span>
-            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:6px;bottom:5px;' : 'right:6px;bottom:5px;'}font-size:12px;">${st}</span>`).join('')}
+            <div style="position:absolute;left:0;right:0;top:0;height:76px;background:${ev.flap};clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.08));"></div>
+            <span style="position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:9999px;background:#fff;border:2px solid #f9a8d4;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(0,0,0,.16);">${card.design.seal}</span>
+            ${(card.design.stickers || []).slice(0,2).map((st, i) => `<span style="position:absolute;${i === 0 ? 'left:7px;bottom:6px;' : 'right:7px;bottom:6px;'}font-size:15px;">${st}</span>`).join('')}
           </div>
           <div style="font-size:10px;font-weight:800;color:#475569;margin-top:5px;line-height:1.2;">${card.icon} ${card.name}</div>
         </button>`;
